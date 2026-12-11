@@ -30,12 +30,11 @@
 
 #### **CI/CD & Operations**
 
-- [**CI/CD Pipeline**](./CI_CD_PIPELINE.md) — Comprehensive pipeline architecture with 5-stage validation
-  - _Evidence:_ `.gitlab-ci.yml`, `job:test:results`, `deployment:gigalixir`
-  - _Metrics:_ 0 errors, 0 warnings, 100% test coverage
-  - _Status:_ ✅ Production-ready
+- [**CI/CD Pipeline**](./CI_CD_PIPELINE.md) — GitHub Actions CI (`elixir`, `rust`, `wasm`,
+  `assets` jobs) and the GitHub Pages deploy
+  - _Evidence:_ [`.github/workflows/ci.yml`](https://github.com/korczis/sig/blob/main/.github/workflows/ci.yml)
 
-- [**Documentation Ecosystem Dashboard (DocsLive)**](../lib/sig_web/live/docs_live.ex) — Real-time health monitoring and validation system
+- [**Documentation Ecosystem Dashboard (DocsLive)**](https://github.com/korczis/sig/blob/main/lib/sig_web/live/docs_live.ex) — Real-time health monitoring and validation system
   - _Evidence:_ `SigWeb.DocsLive`, `test:docs_live_test.exs`, `regression:prevention`
   - _Metrics:_ Health score visualization, link validation workflows, tab navigation
   - _Status:_ ✅ Production-ready with comprehensive regression tests
@@ -55,9 +54,9 @@
 
 ### 📈 **Changelog & Versioning**
 
-> _Versioned changelog system with automated generation and GitLab integration_
+> _Versioned changelog system with automated generation_
 
-- [**Changelog Directory**](./changelog/) — Version-specific changelogs with commit traceability
+- [**Changelog Directory**](https://github.com/korczis/sig/tree/main/docs/changelog) — Version-specific changelogs with commit traceability
   - _Evidence:_ `mix:changelog:generate`, `git:commit:links`
   - _Coverage:_ All releases from v0.2.0+
   - _Status:_ ✅ Automated
@@ -66,7 +65,7 @@
 
 > _Read-only archive of legacy concepts and explorations_
 
-- [**Garden Index**](./garden/) — Historical project concepts and prototypes
+- [**Garden Index**](https://github.com/korczis/sig/tree/main/docs/garden) — Historical project concepts and prototypes
   - _Evidence:_ `adr-0008:garden-read-only-legacy-integration`
   - _Status:_ 📚 Archived (Read-only)
   - _Notable Projects:_ Comtesse (commit analysis), Prismatic (data processing)
@@ -243,7 +242,7 @@ mix version.bump minor
 
 ## 📞 **Support & Contact**
 
-- **Documentation Issues:** File GitLab issue with `documentation` label
+- **Documentation Issues:** File a [GitHub issue](https://github.com/korczis/sig/issues) with the `documentation` label
 - **ADR Process Questions:** Contact ADR owners listed in individual files
 - **CI/CD Documentation:** See [CI/CD Pipeline](./CI_CD_PIPELINE.md)
 - **Tool Support:** Run `mix help` for available documentation commands

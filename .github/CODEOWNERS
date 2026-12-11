@@ -1,0 +1,76 @@
+# Code owners: GitHub requests a review from the owners of every path a pull request touches.
+# The last matching pattern wins. korczis/sig is a personal repository, so it has no teams: the
+# team handles of the GitLab file (@team-leads, @devops-team, ...) were not valid GitHub owners,
+# and every area below is owned by @korczis. The areas stay listed so a reviewer can be added
+# per area.
+
+# Everything
+* @korczis
+
+# Build, dependencies and toolchain pins
+mix.exs @korczis
+mix.lock @korczis
+.tool-versions @korczis
+.node-version @korczis
+Cargo.toml @korczis
+Cargo.lock @korczis
+
+# CI, deployment (GitHub Pages) and the dormant Fly.io configuration
+.github/ @korczis
+Dockerfile* @korczis
+docker-compose*.yml @korczis
+.dockerignore @korczis
+fly.toml @korczis
+meilisearch-fly.toml @korczis
+
+# Git configuration and hooks
+.gitignore @korczis
+.githooks/ @korczis
+
+# Configuration and environment
+config/ @korczis
+.credo.exs @korczis
+.formatter.exs @korczis
+.sobelow-conf @korczis
+.envrc @korczis
+.envrc.example @korczis
+
+# Database
+priv/repo/migrations/ @korczis
+priv/repo/seeds.exs @korczis
+lib/*/schemas/ @korczis
+lib/*/repo.ex @korczis
+
+# Application
+lib/sig/ @korczis
+lib/blackboard/ @korczis
+lib/*_web/controllers/ @korczis
+lib/*_web/plugs/ @korczis
+lib/*_web/live/ @korczis
+lib/*_web/components/ @korczis
+lib/*/telemetry/ @korczis
+
+# Rust workspace and its behaviour as data
+crates/ @korczis
+share/ @korczis
+
+# Front end
+assets/ @korczis
+priv/static/ @korczis
+
+# Tests
+test/ @korczis
+
+# Documentation, ADRs and the Majordomus layer
+docs/ @korczis
+*.md @korczis
+.ai/ @korczis
+
+# Mix tasks and scripts
+lib/mix/tasks/ @korczis
+scripts/ @korczis
+
+# Licence and agent instructions
+LICENSE* @korczis
+AGENTS.md @korczis
+CLAUDE.md @korczis

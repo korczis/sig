@@ -94,7 +94,7 @@ defmodule SigWeb.SmokeTest do
       IO.puts("  ❌ Failed: #{length(failed_routes)}/#{total_count}")
       IO.puts("  📈 Success Rate: #{Float.round(success_count / total_count * 100, 1)}%")
 
-      assert length(failed_routes) == 0, "#{length(failed_routes)} routes failed smoke tests"
+      assert failed_routes == [], "#{length(failed_routes)} routes failed smoke tests"
     end
   end
 
@@ -119,7 +119,7 @@ defmodule SigWeb.SmokeTest do
         end)
       end
 
-      assert length(failed_apis) == 0, "#{length(failed_apis)} API endpoints failed"
+      assert failed_apis == [], "#{length(failed_apis)} API endpoints failed"
     end
   end
 
@@ -134,7 +134,7 @@ defmodule SigWeb.SmokeTest do
 
       failed_mounts = Enum.filter(results, &(&1.status == :failed))
 
-      assert length(failed_mounts) == 0, "#{length(failed_mounts)} LiveViews failed to mount"
+      assert failed_mounts == [], "#{length(failed_mounts)} LiveViews failed to mount"
     end
   end
 
@@ -283,7 +283,7 @@ defmodule SigWeb.SmokeTest do
 
         failed_validations = Enum.filter(validation_results, &(&1 == :failed))
 
-        if length(failed_validations) == 0 do
+        if failed_validations == [] do
           %{
             path: route.path,
             method: route.method,

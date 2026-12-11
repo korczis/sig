@@ -9,7 +9,6 @@ The project includes a rich set of mix tasks organized into several categories:
 - **Version Management** - Semantic versioning and release preparation
 - **Changelog Generation** - Automated changelog from conventional commits
 - **Release Management** - End-to-end release workflow
-- **GitLab Integration** - CI/CD and project management
 - **Git Flow** - Enhanced git workflow utilities
 - **Development Tools** - Environment setup and health checks
 - **Documentation** - ADR validation and doc generation
@@ -143,7 +142,7 @@ Validate existing changelog format and content.
 
 ### mix changelog.publish [options]
 
-Publish changelog (future: integrate with GitLab releases).
+Publish changelog.
 
 ### Conventional Commits Support
 
@@ -204,57 +203,12 @@ Publish the prepared release:
 
 1. Final validation checks
 2. Create and push git tags
-3. Create GitLab release (if configured)
-4. Publish to Hex (if configured)
+3. Publish to Hex (if configured)
 
 **Options:**
 
 - `--force` - Skip final validation
 - `--dry-run` - Preview publication
-
-## GitLab Integration
-
-### mix gitlab.status
-
-Show GitLab project status and recent activity.
-
-### mix gitlab.create.mr [options]
-
-Create merge request via GitLab API.
-
-**Options:**
-
-- `--source <branch>` - Source branch
-- `--target <branch>` - Target branch (default: main)
-- `--title <title>` - MR title
-- `--description <desc>` - MR description
-- `--assignee <user>` - Assignee username
-- `--labels <labels>` - Comma-separated labels
-- `--draft` - Create as draft MR
-- `--dry-run` - Preview MR creation
-
-### mix gitlab.create.issue [options]
-
-Create issue via GitLab API.
-
-**Options:**
-
-- `--title <title>` - Issue title (required)
-- `--description <desc>` - Issue description
-- `--assignee <user>` - Assignee username
-- `--labels <labels>` - Comma-separated labels
-- `--dry-run` - Preview issue creation
-
-### mix gitlab.create.release [options]
-
-Create GitLab release for current version.
-
-**Options:**
-
-- `--tag <tag>` - Git tag (defaults to current version)
-- `--name <name>` - Release name
-- `--description <desc>` - Release description
-- `--dry-run` - Preview release creation
 
 ## Git Flow Utilities
 
@@ -375,51 +329,12 @@ def project do
 end
 ```
 
-### GitLab Configuration
-
-Set environment variables:
-
-```bash
-export GITLAB_TOKEN="your-gitlab-token"
-export GITLAB_PROJECT_ID="your-project-id"
-export GITLAB_BASE_URL="https://gitlab.com"  # Optional
-```
-
-Or configure in `config/dev.exs`:
-
-```elixir
-config :sig, :gitlab,
-  token: System.get_env("GITLAB_TOKEN"),
-  project_id: System.get_env("GITLAB_PROJECT_ID"),
-  base_url: System.get_env("GITLAB_BASE_URL", "https://gitlab.com")
-```
-
 ## CI/CD Integration
 
-### GitLab CI Example
+### GitHub Actions
 
-```yaml
-# .gitlab-ci.yml
-stages:
-  - validate
-  - test
-  - release
-
-validate:
-  stage: validate
-  script:
-    - mix check.all
-
-release:
-  stage: release
-  script:
-    - mix release.check
-    - mix release.publish
-  only:
-    - tags
-```
-
-### GitHub Actions Example
+The repository's CI is `.github/workflows/ci.yml` (see `docs/CI_CD_PIPELINE.md`); it sets up
+Erlang and Elixir from `.tool-versions`. A release workflow would read the same pins:
 
 ```yaml
 # .github/workflows/release.yml
@@ -432,11 +347,11 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
       - uses: erlef/setup-beam@v1
         with:
-          elixir-version: "1.18.4"
-          otp-version: "28"
+          version-file: .tool-versions
+          version-type: strict
       - run: mix deps.get
       - run: mix release.check
       - run: mix release.publish
@@ -497,12 +412,6 @@ chore(deps): bump lodash from 4.17.20 to 4.17.21
 - Check git history exists (`git log`)
 - Verify git tags exist for range detection
 
-**GitLab API errors:**
-
-- Verify `GITLAB_TOKEN` is set and valid
-- Check `GITLAB_PROJECT_ID` is correct
-- Ensure token has required permissions
-
 **Test failures in CI:**
 
 - Check database setup in CI environment
@@ -516,7 +425,6 @@ Run any task with `--help` for detailed options:
 ```bash
 mix version.bump --help
 mix changelog.generate --help
-mix gitlab.create.mr --help
 ```
 
 Check task documentation:
@@ -543,7 +451,7 @@ When adding new mix tasks:
 
 Planned improvements:
 
-- **Enhanced GitLab Integration**: Full release automation
+- **GitHub Releases**: Full release automation
 - **Hex Publishing**: Automated package publishing
 - **Multi-repository Support**: Monorepo tooling
 - **Advanced Analytics**: Release metrics and insights

@@ -20,6 +20,10 @@ This directory contains:
 
 - **Agent System** ([`agents/`](agents/README.md)): Core agent protocols and behaviors for cognitive modeling
 - **LLM Integration** ([`llm/`](llm/README.md)): Comprehensive LLM backend system with fault tolerance
+- **Static site** ([`site.ex`](site.ex), [`site/`](site/)): `Sig.Site`, the GitHub Pages
+  build behind `mix site.build`: derived facts (`Facts`), ADR rendering (`Adrs`), assets and
+  `sig_core.wasm` (`Assets`), the EEx pages in `site/templates/` (`Pages`) and the internal link
+  check (`LinkCheck`)
 - **Database Integration**: Ecto repositories and database access patterns
 - **Core Services**: Application-level services and business logic
 - **Garden Transfers**: Production-ready components transferred from Prismatic garden

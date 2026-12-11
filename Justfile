@@ -5,7 +5,8 @@
 # 🚨 CRITICAL COMPILATION REQUIREMENTS (ADR-0007):
 # - MANDATORY: Always use `mix compile --strict --all --force --warnings-as-errors`
 # - MANDATORY: Run `mix precommit` before EVERY commit - MUST NOT commit when it fails
-# - ZERO TOLERANCE: precommit MUST mirror GitLab CI pipeline exactly
+# - ZERO TOLERANCE: precommit runs the staged-file subset of the gates in
+#   .github/workflows/ci.yml; CI runs every gate and the whole test suite
 
 # Set shell and error handling
 set shell := ["bash", "-euo", "pipefail", "-c"]
@@ -263,11 +264,11 @@ test-teardown environment="test":
 # DEVELOPMENT WORKFLOW COMMANDS
 # ============================================================================
 
-# MANDATORY pre-commit validation - MUST mirror GitLab CI pipeline exactly
+# MANDATORY pre-commit validation - the staged-file subset of .github/workflows/ci.yml
 # ZERO TOLERANCE: MUST NOT commit when this fails
 precommit:
     #!/usr/bin/env bash
-    echo "🔍 Running MANDATORY pre-commit validation (mirrors CI pipeline)..."
+    echo "🔍 Running MANDATORY pre-commit validation (a subset of .github/workflows/ci.yml)..."
     echo "⚠️  ZERO TOLERANCE: MUST NOT commit if this fails"
 
     # MANDATORY: Use strict compilation as single source of truth

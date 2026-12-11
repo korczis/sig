@@ -36,7 +36,7 @@ defmodule Sig.Deploy.Validator.Blackboard do
 
   ## Parameters
 
-  - `base_url` - Base URL of the API (e.g. "http://localhost:4000")
+  - `base_url` - Base URL of the API (e.g. `"http://localhost:4000"`)
   - `options` - A keyword list of options:
     - `:threshold` - Response time threshold in milliseconds (defaults to 2000ms)
     - `:headers` - Additional headers to include in requests

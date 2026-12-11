@@ -10,11 +10,11 @@
 <!-- NAV_START -->
 ## Navigation
 
-**Current Location**: [Home](../../README.md) > [ADRs](../adrs/) > ADR-0006
+**Current Location**: [Home](../../README.md) > [ADRs](https://github.com/korczis/sig/tree/main/docs/adrs) > ADR-0006
 
 ### Quick Links
 
-- **📚 [ADR Directory](./)** - Return to ADRs index
+- **📚 [ADR Directory](https://github.com/korczis/sig/tree/main/docs/adrs)** - Return to ADRs index
 - **🏠 [Documentation Home](../../README.md)** - Main project documentation
 - **🏗️ Project Plan** - Current project status and coordination
 - **🤖 [Agent Rules](../../AGENTS.md)** - Agent development guidelines
@@ -23,8 +23,8 @@
 
 - [ADR-0001: Core System Instructions](./adr-0001-core-system-instructions.md) - Foundational system requirements
 - [ADR-0002: Project Instructions & Workflow](./adr-0002-project-instructions-and-workflow.md) - Alpine-climbing methodology
-- [Documentation Standards](../root/DOCUMENTATION_STANDARDS.md) - Documentation formatting standards
-- [Development Tooling](../../lib/mix/TOOLING.md) - Comprehensive tooling documentation
+- [Documentation Standards](https://github.com/korczis/sig/blob/main/docs/root/DOCUMENTATION_STANDARDS.md) - Documentation formatting standards
+- [Development Tooling](https://github.com/korczis/sig/blob/main/lib/mix/TOOLING.md) - Comprehensive tooling documentation
 <!-- NAV_END -->
 
 ## Overview
@@ -587,9 +587,9 @@ If failure criteria are met, this ADR should be marked as "Failed" and a new ADR
 - [ADR-0005: LLM Client Architecture](./adr-0005-llm-client-architecture.md) - Agent interface requirements
 
 ### Documentation Standards
-- [Documentation Standards](../root/DOCUMENTATION_STANDARDS.md) - Formatting and cross-referencing standards
+- [Documentation Standards](https://github.com/korczis/sig/blob/main/docs/root/DOCUMENTATION_STANDARDS.md) - Formatting and cross-referencing standards
 - [Agent Rules](../../AGENTS.md) - Agent development guidelines and requirements
-- [Development Tooling](../../lib/mix/TOOLING.md) - Comprehensive tooling documentation
+- [Development Tooling](https://github.com/korczis/sig/blob/main/lib/mix/TOOLING.md) - Comprehensive tooling documentation
 
 ### External Resources
 - [Just Command Runner](https://just.systems/) - Official Just documentation and best practices
@@ -600,7 +600,7 @@ If failure criteria are met, this ADR should be marked as "Failed" and a new ADR
 ### Tools and Implementation References
 - Documentation Validation Tools - Implementation reference
 - ADR Management System - Existing ADR tooling integration
-- [Environment Setup](../../scripts/setup-env.sh) - Environment integration patterns
+- [Environment Setup](https://github.com/korczis/sig/blob/main/scripts/setup-env.sh) - Environment integration patterns
 
 ---
 

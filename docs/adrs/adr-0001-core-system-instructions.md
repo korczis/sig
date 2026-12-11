@@ -214,8 +214,8 @@ Overall, this constraint set is worth it. It encodes culture into code. Without 
 
 - [x] [AGENTS.md](../../AGENTS.md) - Core constraints section
 - [x] [README.md](../../README.md) - Project guidelines
-- [x] [SYSTEM_INSTRUCTIONS.md](../root/SYSTEM_INSTRUCTIONS.md) - System rules
-- [x] [PROJECT_INSTRUCTIONS.md](../root/PROJECT_INSTRUCTIONS.md) - Workflow rules
+- [x] [SYSTEM_INSTRUCTIONS.md](https://github.com/korczis/sig/blob/main/docs/root/SYSTEM_INSTRUCTIONS.md) - System rules
+- [x] [PROJECT_INSTRUCTIONS.md](https://github.com/korczis/sig/blob/main/docs/root/PROJECT_INSTRUCTIONS.md) - Workflow rules
 
 ### New Documentation Required
 
@@ -237,10 +237,10 @@ Overall, this constraint set is worth it. It encodes culture into code. Without 
 
 ### Internal Resources
 
-- [`SYSTEM_INSTRUCTIONS.md`](../root/SYSTEM_INSTRUCTIONS.md)
-- [`PROJECT_INSTRUCTIONS.md`](../root/PROJECT_INSTRUCTIONS.md)
-- [`DOCUMENTATION_STANDARDS.md`](../root/DOCUMENTATION_STANDARDS.md)
-- [ADR Template](../../priv/templates/adr-template.md)
+- [`SYSTEM_INSTRUCTIONS.md`](https://github.com/korczis/sig/blob/main/docs/root/SYSTEM_INSTRUCTIONS.md)
+- [`PROJECT_INSTRUCTIONS.md`](https://github.com/korczis/sig/blob/main/docs/root/PROJECT_INSTRUCTIONS.md)
+- [`DOCUMENTATION_STANDARDS.md`](https://github.com/korczis/sig/blob/main/docs/root/DOCUMENTATION_STANDARDS.md)
+- [ADR Template](https://github.com/korczis/sig/blob/main/priv/templates/adr-template.md)
 
 ### External Resources
 

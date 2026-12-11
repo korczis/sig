@@ -506,7 +506,7 @@ defmodule Mix.Tasks.Dev.Setup do
         export DATABASE_URL="ecto://postgres:postgres@localhost/sig_dev"
 
         # Add your local environment variables here
-        # export GITLAB_API_TOKEN="your-token-here"
+        # export ANTHROPIC_API_KEY="..."  (better: read it from the macOS Keychain)
         """
 
         File.write!(envrc_local, envrc_content)

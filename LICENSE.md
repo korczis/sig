@@ -32,43 +32,43 @@
 16. [Computational Scope and Environmental Constraints](#section-16-computational-scope-and-environmental-constraints)
 17. [Integration Boundaries and Third-Party Containment](#section-17-integration-boundaries-and-third-party-containment)
 18. [Mutation, Composition, and Derivative Genesis](#section-18-mutation-composition-and-derivative-genesis)
-19. [Dependency Containment and Third-Party Inheritance](#section-19-dependency-containment-and-third-party-inheritance)
-20. [Simulation, Emulation, and Cognitive Surrogacy](#section-20-simulation-emulation-and-cognitive-surrogacy)
+19. Dependency Containment and Third-Party Inheritance
+20. Simulation, Emulation, and Cognitive Surrogacy
 
 ### 🔹 Temporal, Spatial, and Jurisdictional Frameworks
 
-21. [Archival, Immutability, and Digital Eternity](#section-21-archival-immutability-and-digital-eternity)
-22. [Jurisdictional Containment and Cross-Border Invocation](#section-22-jurisdictional-containment-and-cross-border-invocation)
-23. [Organizational Context and Entity Transfer](#section-23-organizational-context-and-entity-transfer)
-24. [Network Execution, API Proxying, and Virtualization](#section-24-network-execution-api-proxying-and-virtualization)
-25. [Security Responsibilities and Intrusion Containment](#section-25-security-responsibilities-and-intrusion-containment)
+21. Archival, Immutability, and Digital Eternity
+22. Jurisdictional Containment and Cross-Border Invocation
+23. Organizational Context and Entity Transfer
+24. Network Execution, API Proxying, and Virtualization
+25. Security Responsibilities and Intrusion Containment
 
 ### 🔹 Ethical and Philosophical Boundaries
 
-26. [Ethical Boundary Conditions and Epistemic Misuse](#section-26-ethical-boundary-conditions-and-epistemic-misuse)
-27. [Attribution, Visibility, and Branding Control](#section-27-attribution-visibility-and-branding-control)
-28. [Execution Boundaries and Hardware Affinity](#section-28-execution-boundaries-and-hardware-affinity)
-29. [Time, Recursion, and Temporal Re-entry](#section-29-time-recursion-and-temporal-re-entry)
-30. [Semantic Drift, Interpretation, and Misrepresentation](#section-30-semantic-drift-interpretation-and-misrepresentation)
+26. Ethical Boundary Conditions and Epistemic Misuse
+27. Attribution, Visibility, and Branding Control
+28. Execution Boundaries and Hardware Affinity
+29. Time, Recursion, and Temporal Re-entry
+30. Semantic Drift, Interpretation, and Misrepresentation
 
 ### 🔹 Sovereignty, Legacy, and Finality
 
-31. [Sovereign Expiry, Legacy Status, and Posthumous Mutation](#section-31-sovereign-expiry-legacy-status-and-posthumous-mutation)
-32. [Invocation Rituals, Licensing as Ceremony, and Role of Oath](#section-32-invocation-rituals-licensing-as-ceremony-and-role-of-oath)
-33. [Canonical Interpretation and Final Sovereign Word](#section-33-canonical-interpretation-and-final-sovereign-word)
+31. Sovereign Expiry, Legacy Status, and Posthumous Mutation
+32. Invocation Rituals, Licensing as Ceremony, and Role of Oath
+33. Canonical Interpretation and Final Sovereign Word
 
 ### 🔹 Ceremonial and Philosophical Appendices
 
-34. [Oath of Licensed Invocation (Appendix I)](#section-34-oath-of-licensed-invocation-appendix-i)
-35. [Philosophical Underpinnings and Interpretive Framework](#section-35-philosophical-underpinnings-and-interpretive-framework)
-36. [Autonomous System Interaction](#section-36-autonomous-system-interaction)
-37. [Temporal Boundaries and Posthumous Considerations](#section-37-temporal-boundaries-and-posthumous-considerations)
-38. [Memory Residency and Data Extraction](#section-38-memory-residency-and-data-extraction)
-39. [Formal Verification and Correctness Claims](#section-39-formal-verification-and-correctness-claims)
-40. [Quantum Computing and Post-Quantum Considerations](#section-40-quantum-computing-and-post-quantum-considerations)
-41. [Final Supersession and Conceptual Integrity](#section-41-final-supersession-and-conceptual-integrity)
-42. [License Grant Template](#section-42-license-grant-template)
-43. [Acknowledgment of Comprehension](#section-43-acknowledgment-of-comprehension)
+34. Oath of Licensed Invocation (Appendix I)
+35. Philosophical Underpinnings and Interpretive Framework
+36. Autonomous System Interaction
+37. Temporal Boundaries and Posthumous Considerations
+38. Memory Residency and Data Extraction
+39. Formal Verification and Correctness Claims
+40. Quantum Computing and Post-Quantum Considerations
+41. Final Supersession and Conceptual Integrity
+42. License Grant Template
+43. Acknowledgment of Comprehension
 
 ---
 
@@ -2076,31 +2076,31 @@ The GHL ecosystem is designed for **organic growth** and **principled adaptation
 18. [Computational Scope and Environmental Constraints](#section-16-computational-scope-and-environmental-constraints)
 19. [Integration Boundaries and Third-Party Containment](#section-17-integration-boundaries-and-third-party-containment)
 20. [Mutation, Composition, and Derivative Genesis](#section-18-mutation-composition-and-derivative-genesis)
-21. [Dependency Containment and Third-Party Inheritance](#section-19-dependency-containment-and-third-party-inheritance)
-22. [Simulation, Emulation, and Cognitive Surrogacy](#section-20-simulation-emulation-and-cognitive-surrogacy)
-23. [Archival, Immutability, and Digital Eternity](#section-21-archival-immutability-and-digital-eternity)
-24. [Jurisdictional Containment and Cross-Border Invocation](#section-22-jurisdictional-containment-and-cross-border-invocation)
-25. [Organizational Context and Entity Transfer](#section-23-organizational-context-and-entity-transfer)
-26. [Network Execution, API Proxying, and Virtualization](#section-24-network-execution-api-proxying-and-virtualization)
-27. [Security Responsibilities and Intrusion Containment](#section-25-security-responsibilities-and-intrusion-containment)
-28. [Ethical Boundary Conditions and Epistemic Misuse](#section-26-ethical-boundary-conditions-and-epistemic-misuse)
-29. [Attribution, Visibility, and Branding Control](#section-27-attribution-visibility-and-branding-control)
-30. [Execution Boundaries and Hardware Affinity](#section-28-execution-boundaries-and-hardware-affinity)
-31. [Time, Recursion, and Temporal Re-entry](#section-29-time-recursion-and-temporal-re-entry)
-32. [Semantic Drift, Interpretation, and Misrepresentation](#section-30-semantic-drift-interpretation-and-misrepresentation)
-33. [Sovereign Expiry, Legacy Status, and Posthumous Mutation](#section-31-sovereign-expiry-legacy-status-and-posthumous-mutation)
-34. [Invocation Rituals, Licensing as Ceremony, and Role of Oath](#section-32-invocation-rituals-licensing-as-ceremony-and-role-of-oath)
-35. [Canonical Interpretation and Final Sovereign Word](#section-33-canonical-interpretation-and-final-sovereign-word)
-36. [Oath of Licensed Invocation (Appendix I)](#section-34-oath-of-licensed-invocation-appendix-i)
-37. [Philosophical Underpinnings and Interpretive Framework](#section-35-philosophical-underpinnings-and-interpretive-framework)
-38. [Autonomous System Interaction](#section-36-autonomous-system-interaction)
-39. [Temporal Boundaries and Posthumous Considerations](#section-37-temporal-boundaries-and-posthumous-considerations)
-40. [Memory Residency and Data Extraction](#section-38-memory-residency-and-data-extraction)
-41. [Formal Verification and Correctness Claims](#section-39-formal-verification-and-correctness-claims)
-42. [Quantum Computing and Post-Quantum Considerations](#section-40-quantum-computing-and-post-quantum-considerations)
-43. [Final Supersession and Conceptual Integrity](#section-41-final-supersession-and-conceptual-integrity)
-44. [License Grant Template](#section-42-license-grant-template)
-45. [Acknowledgment of Comprehension](#section-43-acknowledgment-of-comprehension)
+21. Dependency Containment and Third-Party Inheritance
+22. Simulation, Emulation, and Cognitive Surrogacy
+23. Archival, Immutability, and Digital Eternity
+24. Jurisdictional Containment and Cross-Border Invocation
+25. Organizational Context and Entity Transfer
+26. Network Execution, API Proxying, and Virtualization
+27. Security Responsibilities and Intrusion Containment
+28. Ethical Boundary Conditions and Epistemic Misuse
+29. Attribution, Visibility, and Branding Control
+30. Execution Boundaries and Hardware Affinity
+31. Time, Recursion, and Temporal Re-entry
+32. Semantic Drift, Interpretation, and Misrepresentation
+33. Sovereign Expiry, Legacy Status, and Posthumous Mutation
+34. Invocation Rituals, Licensing as Ceremony, and Role of Oath
+35. Canonical Interpretation and Final Sovereign Word
+36. Oath of Licensed Invocation (Appendix I)
+37. Philosophical Underpinnings and Interpretive Framework
+38. Autonomous System Interaction
+39. Temporal Boundaries and Posthumous Considerations
+40. Memory Residency and Data Extraction
+41. Formal Verification and Correctness Claims
+42. Quantum Computing and Post-Quantum Considerations
+43. Final Supersession and Conceptual Integrity
+44. License Grant Template
+45. Acknowledgment of Comprehension
 
 ---
 
@@ -2815,10 +2815,10 @@ The following obligations **survive termination indefinitely**:
 - [Enforcement rights](#section-8-revocation-enforcement-and-remedies) (Section 8)
 - [Jurisdiction and venue clauses](#section-10-governing-law-dispute-resolution-and-jurisdiction) (Section 10)
 - [Indemnification and liability disclaimers](#section-12-limitation-of-liability) (Sections 12–13)
-- [Ethical boundaries](#section-26-ethical-boundary-conditions-and-epistemic-misuse) (Section 26)
-- [Attribution limitations](#section-27-attribution-visibility-and-branding-control) (Section 27)
-- [Interpretive authority of the Author](#section-33-canonical-interpretation-and-final-sovereign-word) (Section 33)
-- [Ceremony, oath, and finality](#section-32-invocation-rituals-licensing-as-ceremony-and-role-of-oath) (Section 32)
+- Ethical boundaries (Section 26)
+- Attribution limitations (Section 27)
+- Interpretive authority of the Author (Section 33)
+- Ceremony, oath, and finality (Section 32)
 
 > _"Termination ends access—not accountability."_
 
@@ -2949,7 +2949,7 @@ The Software may not be exported, re-exported, deployed, hosted, stored, mirrore
 
 - Subject to **embargo, sanction, or trade restriction** under Czech, EU, UN, or U.S. law;
 - A member of any jurisdiction with active export bans relating to cryptographic software or dual-use technology;
-- Operating under state surveillance or algorithmic inspection regimes incompatible with the ethical framework defined in [Section 26](#section-26-ethical-boundary-conditions-and-epistemic-misuse);
+- Operating under state surveillance or algorithmic inspection regimes incompatible with the ethical framework defined in Section 26;
 - Known to enforce mandatory source code audits, backdoors, or escrow as a condition for deployment.
 
 > _"Where you run the Software matters. Where it is watched, so are you."_

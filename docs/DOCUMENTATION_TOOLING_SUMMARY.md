@@ -391,8 +391,8 @@ ADR_VALIDATION_STRICT=true
 ### Core Project Documents
 - [README.md](../README.md) - Project overview with updated tooling information
 - [AGENTS.md](../AGENTS.md) - Enhanced agent standards with documentation compliance
-- [PROJECT_INSTRUCTIONS.md](root/PROJECT_INSTRUCTIONS.md) - Updated workflow with validation requirements
-- [SYSTEM_INSTRUCTIONS.md](root/SYSTEM_INSTRUCTIONS.md) - System instructions with documentation standards
+- [PROJECT_INSTRUCTIONS.md](https://github.com/korczis/sig/blob/main/docs/root/PROJECT_INSTRUCTIONS.md) - Updated workflow with validation requirements
+- [SYSTEM_INSTRUCTIONS.md](https://github.com/korczis/sig/blob/main/docs/root/SYSTEM_INSTRUCTIONS.md) - System instructions with documentation standards
 
 ### Architecture Decisions
 - [ADR-0001](adrs/adr-0001-core-system-instructions.md) - Core System Instructions (foundational)

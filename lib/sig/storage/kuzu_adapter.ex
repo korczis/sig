@@ -391,7 +391,7 @@ defmodule Sig.Storage.KuzuAdapter do
     # Check if all schema queries succeeded
     failed_queries = Enum.filter(schema_results, &(elem(&1, 0) == :error))
 
-    if length(failed_queries) == 0 do
+    if failed_queries == [] do
       {:ok, "schema_v1.0"}
     else
       {:error, {:schema_creation_failed, failed_queries}}
@@ -433,7 +433,7 @@ defmodule Sig.Storage.KuzuAdapter do
     # Check if all queries succeeded
     failed_results = Enum.filter(results, &(elem(&1, 0) == :error))
 
-    if length(failed_results) == 0 do
+    if failed_results == [] do
       {:ok, results}
     else
       {:error, {:transaction_failed, failed_results}}

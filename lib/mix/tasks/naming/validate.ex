@@ -44,7 +44,7 @@ defmodule Mix.Tasks.Naming.Validate do
   - Images: kebab-case (logo-dark.png, user-avatar.svg)
 
   ### Configuration Files
-  - Dot files: kebab-case (.gitlab-ci.yml, .env.example)
+  - Dot files: kebab-case (.node-version, .env.example)
   - Tool configs: Follow tool convention (.credo.exs, .formatter.exs)
   - Docker: Dockerfile, Dockerfile.dev, Dockerfile.prod
 
@@ -570,6 +570,8 @@ defmodule Mix.Tasks.Naming.Validate do
 
     # Special cases for common config files and dotfiles
     common_configs = [
+      # Cargo requires the name Cargo.toml
+      "Cargo",
       "mix",
       "config",
       "dev",
@@ -587,7 +589,6 @@ defmodule Mix.Tasks.Naming.Validate do
       "notify",
       "security",
       "validate",
-      "branch_protection",
       "keymap",
       "settings",
       "tasks"

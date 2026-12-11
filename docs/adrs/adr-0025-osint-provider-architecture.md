@@ -414,11 +414,11 @@ Cons:
 
 The ARES endpoint in the References moved. The XML service at `wwwinfo.mfcr.cz` is retired;
 the ARES providers call the ARES REST API v3 (`https://ares.gov.cz/ekonomicke-subjekty-v-be/rest`)
-through `Sig.OSINT.Providers.CzechRepublic.AresApi`. See [the ARES section of the OSINT API documentation](../osint/API_DOCUMENTATION.md#where-the-ares-data-comes-from).
+through `Sig.OSINT.Providers.CzechRepublic.AresApi`. See [the ARES section of the OSINT API documentation](https://github.com/korczis/sig/blob/main/docs/osint/API_DOCUMENTATION.md#where-the-ares-data-comes-from).
 
 `Sig.OSINT.ProviderGenerator` now generates only stubs: providers without a live data source,
 whose `provider_info/0` says `live: false` and which never invent records. Hand-written
 providers are never regenerated. See
-[Provider Generation](../../lib/sig/osint/README.md#provider-generation).
+[Provider Generation](https://github.com/korczis/sig/blob/main/lib/sig/osint/README.md#provider-generation).
 
 The decision above is unchanged.

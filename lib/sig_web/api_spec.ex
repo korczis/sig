@@ -94,7 +94,7 @@ defmodule SigWeb.ApiSpec do
         version: "1.0.0",
         contact: %{
           name: "Sig Development Team",
-          url: "https://gitlab.com/korczis/sig",
+          url: "https://github.com/korczis/sig",
           email: "support@sig-platform.dev"
         },
         license: %{
@@ -102,11 +102,12 @@ defmodule SigWeb.ApiSpec do
           url: "https://opensource.org/licenses/MIT"
         }
       },
-      # Paths come from the router and already start with /api, so servers are the hosts
+      # Paths come from the router and already start with /api, so servers are the hosts.
+      # Only the Phoenix app serves this API, and it has no public host while Fly.io is
+      # dormant (.ai/repo/adrs/0003): the copy published on GitHub Pages documents it only.
       servers: [
-        %Server{url: "/", description: "This server"},
-        %Server{url: "https://sig-prismatic.fly.dev", description: "Production"},
-        %Server{url: "http://localhost:4000", description: "Development"}
+        %Server{url: "/", description: "The Phoenix app serving this document"},
+        %Server{url: "http://localhost:4000", description: "Local development (mix phx.server)"}
       ],
       paths: OpenApiSpex.Paths.from_router(SigWeb.Router),
       components: %Components{
@@ -174,7 +175,7 @@ defmodule SigWeb.ApiSpec do
       externalDocs: %{
         description: "Sig Blackboard Documentation",
         url:
-          "https://gitlab.com/korczis/sig/-/blob/main/docs/adrs/adr-0010-blackboard-system-architecture.md"
+          "https://github.com/korczis/sig/blob/main/docs/adrs/adr-0010-blackboard-system-architecture.md"
       }
     }
     |> OpenApiSpex.resolve_schema_modules()

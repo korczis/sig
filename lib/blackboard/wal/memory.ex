@@ -120,7 +120,7 @@ defmodule Blackboard.Wal.Memory do
 
   @doc """
   Creates the log's table unless it exists. The calling process owns it, so call this
-  from a long-lived process (`Blackboard.Server.init/1` does).
+  from a long-lived process (the `Blackboard.Server` callback `init/1` does).
   """
   def ensure_table do
     case :ets.whereis(@table) do

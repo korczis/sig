@@ -31,7 +31,7 @@ The Blackboard System has been **successfully implemented** as the multi-agent c
 - **✅ Core Implementation**: Complete `Blackboard.Core.Ets` orchestration layer
 - **✅ Server Process**: Supervised GenServer (`Blackboard.Server`) for system state
 - **✅ High-Level API**: Convenient functions in `Blackboard` module
-- **✅ Application Integration**: Supervision tree integration in `Sig.Application`
+- **✅ Application Integration**: Supervision tree integration in `lib/sig/application.ex`
 - **✅ PubSub Integration**: Phoenix PubSub adapter for real-time events
 - **✅ Pattern Matching**: Advanced filtering with namespace, kind, and index filters
 - **✅ WAL Durability**: Write-ahead logging with replay capabilities

@@ -618,11 +618,13 @@ defmodule SigWeb.BlackboardControllerTest do
       |> get("/api/blackboard/messages?ns=telemetry_test&topic=events")
       |> json_response(200)
 
-      # Should receive telemetry events
-      assert_receive {:telemetry_event, [:blackboard, :emit, :stop], measurements, metadata}
+      # Should receive telemetry events. The handler is global and the suite runs async, so
+      # other tests' emits arrive too: wait for the one in this test's namespace.
+      assert_receive {:telemetry_event, [:blackboard, :emit, :stop], measurements,
+                      %{ns: "telemetry_test"} = metadata}
+
       assert is_map(measurements)
       assert is_map(metadata)
-      assert metadata[:ns] == "telemetry_test"
 
       assert_receive {:telemetry_event, [:blackboard, :fetch, :stop], measurements, metadata}
       assert is_map(measurements)

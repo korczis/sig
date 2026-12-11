@@ -31,9 +31,25 @@ defmodule Sig.ProjectDocsConfigTest do
   end
 
   test "source links point at this repository" do
-    assert docs()[:source_url] == "https://gitlab.com/korczis/sig"
+    assert docs()[:source_url] == "https://github.com/korczis/sig"
     assert docs()[:homepage_url] == docs()[:source_url]
-    assert String.starts_with?(docs()[:source_url_pattern], docs()[:source_url] <> "/-/blob/")
+    assert Mix.Project.config()[:source_url] == docs()[:source_url]
+    assert Mix.Project.config()[:homepage_url] == docs()[:source_url]
+
+    assert docs()[:source_url_pattern] ==
+             docs()[:source_url] <> "/blob/main/%{path}#L%{line}"
+  end
+
+  test "documents Sig, Mix.Tasks and the Blackboard namespace the guides link to" do
+    keep? = docs()[:filter_modules]
+
+    for module <- [Sig.Repo, Mix.Tasks.Docs.Sync, Blackboard, Blackboard.Server] do
+      assert keep?.(module, %{}), "#{inspect(module)} is filtered out"
+    end
+
+    for module <- [BlackboardX, Phoenix, :erlang_module] do
+      refute keep?.(module, %{}), "#{inspect(module)} is documented"
+    end
   end
 
   test "only the HTML formatter runs, the one the app serves" do
@@ -66,6 +82,27 @@ defmodule Sig.ProjectDocsConfigTest do
     assert Sig.MixProject.documentation_extra("docs/adrs/adr-0001-x.md") ==
              "docs/adrs/adr-0001-x.md"
   end
+
+  test "a link to README.md opens the root README: it is the last extra of that base name" do
+    readmes = for extra <- docs()[:extras], basename(extra) == "README.md", do: extra
+    assert length(readmes) > 1
+    assert List.last(readmes) == {"README.md", [filename: "readme"]}
+    assert Sig.MixProject.documentation_extras() == docs()[:extras]
+  end
+
+  # Both once threw on every ExDoc page in the browser: a missing meta tag ExDoc's search reads,
+  # and an emoji character class without the `u` flag ("Range out of order")
+  test "the head and body hooks give ExDoc's scripts what they read and parse" do
+    assert docs()[:before_closing_head_tag].(:html) =~
+             ~s(<meta name="exdoc:autocomplete-limit" content="10">)
+
+    body = docs()[:before_closing_body_tag].(:html)
+    assert body =~ ~S"/^[\u{1F300}-\u{1FAFF}]/u"
+    refute body =~ ~r/\/\^\[[^\]]*\]\/(?!u)/u
+  end
+
+  defp basename({path, _opts}), do: Path.basename(path)
+  defp basename(path), do: Path.basename(path)
 
   # The page name ExDoc gives an extra: its :filename, or the base name, downcased, with
   # anything but letters, digits, `-` and `_` turned into `-`.

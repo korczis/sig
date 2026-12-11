@@ -313,10 +313,10 @@ defmodule SigWeb.Components.Navigation do
                       external={true}
                     />
                     <.nav_item
-                      href="https://gitlab.com/korczis/sig/-/pipelines"
+                      href="https://github.com/korczis/sig/actions"
                       icon="📈"
                       label="CI/CD Pipeline"
-                      description="GitLab integration and build status"
+                      description="GitHub Actions runs and build status"
                       external={true}
                     />
                     <.nav_item

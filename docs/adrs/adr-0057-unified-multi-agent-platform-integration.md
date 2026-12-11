@@ -896,22 +896,22 @@ This unified integration builds upon and connects:
 ### Implementation File Cross-References
 
 #### Core Integration Points
-- [`lib/sig/orchestration/agent_society_coordinator.ex`](../../lib/sig/orchestration/agent_society_coordinator.ex) - Central orchestration
-- [`lib/sig/osint/coordinator.ex`](../../lib/sig/osint/coordinator.ex) - OSINT intelligence coordination
-- [`lib/sig/osint/storage/meili_search.ex`](../../lib/sig/osint/storage/meili_search.ex) - Vector search integration
-- [`lib/sig/blackboard/server.ex`](../../lib/blackboard/server.ex) - Real-time coordination
-- [`lib/sig_web/live/ide_live/workspace.ex`](../../lib/sig_web/live/ide_live/workspace.ex) - IDE integration
-- [`lib/sig/agents/prompt_library.ex`](../../lib/sig/agents/prompt_library.ex) - Prompt enhancement
+- [`lib/sig/orchestration/agent_society_coordinator.ex`](https://github.com/korczis/sig/blob/main/lib/sig/orchestration/agent_society_coordinator.ex) - Central orchestration
+- [`lib/sig/osint/coordinator.ex`](https://github.com/korczis/sig/blob/main/lib/sig/osint/coordinator.ex) - OSINT intelligence coordination
+- [`lib/sig/osint/storage/meili_search.ex`](https://github.com/korczis/sig/blob/main/lib/sig/osint/storage/meili_search.ex) - Vector search integration
+- [`lib/sig/blackboard/server.ex`](https://github.com/korczis/sig/blob/main/lib/blackboard/server.ex) - Real-time coordination
+- [`lib/sig_web/live/ide_live/workspace.ex`](https://github.com/korczis/sig/blob/main/lib/sig_web/live/ide_live/workspace.ex) - IDE integration
+- [`lib/sig/agents/prompt_library.ex`](https://github.com/korczis/sig/blob/main/lib/sig/agents/prompt_library.ex) - Prompt enhancement
 
 #### Database Integration Files
-- [`priv/repo/migrations/20250913000001_create_osint_tables.exs`](../../priv/repo/migrations/20250913000001_create_osint_tables.exs)
+- [`priv/repo/migrations/20250913000001_create_osint_tables.exs`](https://github.com/korczis/sig/blob/main/priv/repo/migrations/20250913000001_create_osint_tables.exs)
 - `priv/repo/migrations/20250913000002_create_agent_society_tables.exs`
-- [`lib/sig/persistence/society_persistence.ex`](../../lib/sig/persistence/society_persistence.ex)
+- [`lib/sig/persistence/society_persistence.ex`](https://github.com/korczis/sig/blob/main/lib/sig/persistence/society_persistence.ex)
 
 #### Test Coverage Files
-- [`test/sig/orchestration/agent_society_coordinator_test.exs`](../../test/sig/orchestration/agent_society_coordinator_test.exs)
-- [`test/sig/osint/coordinator_test.exs`](../../test/sig/osint/coordinator_test.exs)
-- [`test/sig_web/live/ide_live/workspace_test.exs`](../../test/sig_web/live/ide_live/workspace_test.exs)
+- [`test/sig/orchestration/agent_society_coordinator_test.exs`](https://github.com/korczis/sig/blob/main/test/sig/orchestration/agent_society_coordinator_test.exs)
+- [`test/sig/osint/coordinator_test.exs`](https://github.com/korczis/sig/blob/main/test/sig/osint/coordinator_test.exs)
+- [`test/sig_web/live/ide_live/workspace_test.exs`](https://github.com/korczis/sig/blob/main/test/sig_web/live/ide_live/workspace_test.exs)
 - `test/sig_test/integration/unified_system_test.exs`
 
 ## Consequences

@@ -294,7 +294,7 @@ defmodule Mix.Tasks.Docs.Generate do
 
     ## Available Integrations
 
-    - GitLab CI/CD Pipeline
+    - GitHub Actions CI and GitHub Pages
     - LLM Provider Integrations
     - Blackboard System Integration
     - Agent Protocol Implementation
@@ -416,9 +416,9 @@ defmodule Mix.Tasks.Docs.Generate do
         <div class="section">
             <h2>🔗 Quick Links</h2>
             <ul>
-                <li><a href="https://gitlab.com/korczis/prismatic">GitLab Repository</a></li>
-                <li><a href="https://gitlab.com/korczis/prismatic/-/pipelines">CI/CD Pipelines</a></li>
-                <li><a href="https://gitlab.com/korczis/prismatic/-/issues">Issues</a></li>
+                <li><a href="https://github.com/korczis/sig">GitHub Repository</a></li>
+                <li><a href="https://github.com/korczis/sig/actions">GitHub Actions</a></li>
+                <li><a href="https://github.com/korczis/sig/issues">Issues</a></li>
             </ul>
         </div>
 

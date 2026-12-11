@@ -82,7 +82,7 @@ defmodule Sig.OSINT.MeiliSearchVectorComprehensiveTest do
           description: "Company with extensive metadata",
           address: "123 Business Street, Prague",
           phone: "+420123456789",
-          email: "contact@richdata.cz",
+          email: "contact@example.invalid",
           employees: 150,
           founded: "2010-01-01",
           industry: "Software Development"

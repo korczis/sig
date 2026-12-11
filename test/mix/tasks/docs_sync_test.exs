@@ -106,6 +106,29 @@ defmodule Mix.Tasks.Docs.SyncTest do
              ]
     end
 
+    test "an item linking to a URL is named by its text, which the URL must end with",
+         %{root: root} do
+      tree(root, ["lib/", "mix.exs"])
+      url = "https://github.com/korczis/sig/tree/main/x"
+
+      path =
+        readme(
+          root,
+          section(["- [lib/](#{url}/lib) - the code", "- [mix.exs](#{url}/mix.exs#L1)"])
+        )
+
+      Sync.run(["--check", path])
+      assert infos() == ["1 contents sections: 0 issues"]
+
+      readme(root, section(["- [lib/](#{url}/src)", "- [mix.exs](#{url}/mix.exs)"]))
+      {_, errors} = refused([path])
+
+      assert errors == [
+               "  #{path}: missing lib (in the directory, not in the contents section)",
+               "  #{path}: malformed line \"- [lib/](#{url}/src)\" (not an item, a continuation or blank)"
+             ]
+    end
+
     test "refuses a line that is not an item", %{root: root} do
       tree(root, ["mix.exs"])
       path = readme(root, section(["Some prose.", "- [mix.exs](mix.exs)", "  - nested"]))

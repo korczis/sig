@@ -114,9 +114,9 @@ Overall, these consequences are acceptable. The workflow strengthens both techni
 
 ## 📚 References
 
-- [`PROJECT_INSTRUCTIONS.md`](../root/PROJECT_INSTRUCTIONS.md)  
+- [`PROJECT_INSTRUCTIONS.md`](https://github.com/korczis/sig/blob/main/docs/root/PROJECT_INSTRUCTIONS.md)  
 - `COMMANDS.md` — command workflow integration  
-- [`SYSTEM_INSTRUCTIONS.md`](../root/SYSTEM_INSTRUCTIONS.md)  
+- [`SYSTEM_INSTRUCTIONS.md`](https://github.com/korczis/sig/blob/main/docs/root/SYSTEM_INSTRUCTIONS.md)  
 - ADR-0001 (Core System Instructions)  
 - Agile / ADR literature (Nygard’s ADRs, Kleppmann’s governance models)  
 

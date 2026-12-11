@@ -36,7 +36,7 @@ defmodule Sig.Deploy.Validator.Links do
 
   ## Parameters
 
-  - `base_url` - Base URL of the API (e.g. "http://localhost:4000")
+  - `base_url` - Base URL of the API (e.g. `"http://localhost:4000"`)
   - `options` - A keyword list of options:
     - `:endpoints` - List of HTML endpoints to check (defaults to `endpoints/0`)
     - `:check_external` - Whether to check external links (defaults to true)

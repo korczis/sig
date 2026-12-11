@@ -25,15 +25,21 @@ mix assets.deploy                             # the same, minified and digested 
 - **JavaScript**: `js/app.js` is the esbuild entry. It imports `phoenix`, `phoenix_html` and
   `phoenix_live_view` from `deps/` (through `NODE_PATH`), and `initFlowbite` from Flowbite for
   the drawers, dropdowns, modals and tooltips.
+- **Static site** (`mix site.build`, `Sig.Site.Assets`): `css/site.css` is a second Tailwind
+  entry that scans only `lib/sig/site/` and `js/site/`; the site serves `js/site/*` as ES
+  modules as they are (`sig-core.mjs` is the `sig_core.wasm` C ABI and the demo's state codec,
+  run by `test/sig/site/sig_core_harness.mjs`), Flowbite's own `dist/flowbite.min.js` and
+  Swagger UI from `swagger-ui-dist`, so no page loads a script from a CDN.
 - **UI kit**: Flowbite (the owner's Flowbite Pro markup) on Tailwind; Flowbite 3 and later need
   Tailwind v4, so `package.json` pins `flowbite ^4`.
 
 ## Contents
 
 <!-- contents:begin -->
-- [css/](css/) - `app.css`, the Tailwind v4 entry
-- [js/](js/) - `app.js`, the esbuild entry, and the LiveView chat hooks
-- [package.json](package.json) - the JavaScript packages (Flowbite)
+- [css/](css/) - `app.css`, the Tailwind v4 entry, and `site.css`, the static site's
+- [js/](js/) - `app.js`, the esbuild entry, the LiveView chat hooks, and `site/`, the static
+  site's scripts
+- [package.json](package.json) - the JavaScript packages (Flowbite, Swagger UI for the site)
 - [vendor/](vendor/) - `heroicons.js`, the `hero-*` icon plugin of `css/app.css`
 - [yarn.lock](yarn.lock) - the locked package versions
 <!-- contents:end -->

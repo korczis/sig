@@ -1006,12 +1006,6 @@ defmodule SigWeb.DevLive do
         category: "Git",
         icon: "📊"
       },
-      %{
-        command: "mix gitlab.info",
-        description: "GitLab project information",
-        category: "Git",
-        icon: "🦊"
-      },
 
       # Ideas & Models
       %{

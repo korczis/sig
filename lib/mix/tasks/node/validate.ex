@@ -7,15 +7,16 @@ defmodule Mix.Tasks.Node.Validate do
   run the same version. The check refuses:
 
     * an `ARG NODE_VERSION=` in `Dockerfile` or `Dockerfile.optimized` that differs from the pin
-    * a `NODE_VERSION:` variable in `.gitlab-ci.yml`, or a literal `image: node:<version>` in the
-      GitLab CI files, that differs from the pin (`node:${NODE_VERSION}-alpine` reads the variable)
     * an `engines.node` in `assets/package.json` that is not the pin, so Yarn refuses another node
-    * a `node-version:` literal in `.github/workflows/*.yml`; `actions/setup-node` reads the pin
+    * a `node-version:` literal in `.github/workflows/*.{yml,yaml}`; `actions/setup-node` reads the pin
       with `node-version-file: .node-version`
+    * a workflow with more `actions/setup-node` steps than `node-version-file: .node-version`
+      lines, i.e. a setup-node step that takes the runner's default node
+    * a literal `image:` or `container:` `node:<version>` in a workflow that differs from the pin
     * with `--runtime`, a `node` on the PATH whose version differs from the pin
 
-  The node stages of the Dockerfiles and the GitLab `build:node_modules` job also compare their
-  `node --version` with the pin and stop on a difference.
+  The node stages of the Dockerfiles and the `assets` job of `.github/workflows/ci.yml` also
+  compare their `node --version` with the pin and stop on a difference.
 
   ## Usage
 
@@ -31,10 +32,8 @@ defmodule Mix.Tasks.Node.Validate do
 
   @pin ".node-version"
   @dockerfiles ["Dockerfile", "Dockerfile.optimized"]
-  @gitlab ".gitlab-ci.yml"
-  @gitlab_jobs ".gitlab-ci/**/*.yml"
   @package "assets/package.json"
-  @workflows ".github/workflows/*.yml"
+  @workflows ".github/workflows/*.{yml,yaml}"
 
   @impl Mix.Task
   def run(args) do
@@ -95,32 +94,46 @@ defmodule Mix.Tasks.Node.Validate do
         literal(file, ~r/^ARG NODE_VERSION=(\S+)/m, pin)
       end
 
-    gitlab =
-      if File.exists?(@gitlab),
-        do: [literal(@gitlab, ~r/^\s*NODE_VERSION:\s*"?([^"\s]+)/m, pin)],
-        else: []
-
-    # image: node:${NODE_VERSION}-alpine reads the variable; a literal tag must be the pin
-    images =
-      for file <- [@gitlab | Path.wildcard(@gitlab_jobs)],
-          File.exists?(file),
-          [_, tag] <- Regex.scan(~r/image:\s*"?node:(\d[^"\s-]*)/, File.read!(file)),
-          tag != pin do
-        violation(file, "uses the node:#{tag} image, #{@pin} pins #{pin}")
-      end
-
     engines =
       if File.exists?(@package),
         do: [literal(@package, ~r/"node":\s*"([^"]+)"/, pin)],
         else: []
 
-    workflows =
-      for file <- Path.wildcard(@workflows),
-          Regex.match?(~r/^\s*node-version:/m, File.read!(file)) do
-        violation(file, "sets node-version:, use node-version-file: #{@pin}")
+    workflows = Enum.flat_map(Path.wildcard(@workflows), &workflow_violations(&1, pin))
+
+    List.flatten(docker ++ engines ++ workflows)
+  end
+
+  defp workflow_violations(file, pin) do
+    content = File.read!(file)
+
+    literal =
+      if Regex.match?(~r/^\s*node-version:/m, content),
+        do: [violation(file, "sets node-version:, use node-version-file: #{@pin}")],
+        else: []
+
+    setups = length(Regex.scan(~r/uses:\s*["']?actions\/setup-node@/, content))
+
+    pinned =
+      length(Regex.scan(~r/^\s*node-version-file:\s*["']?\.node-version["']?\s*$/m, content))
+
+    unpinned =
+      if setups > pinned,
+        do: [
+          violation(
+            file,
+            "has #{setups - pinned} setup-node steps without node-version-file: #{@pin}"
+          )
+        ],
+        else: []
+
+    images =
+      for [_, tag] <- Regex.scan(~r/(?:image|container):\s*["']?node:(\d[^"'\s-]*)/, content),
+          tag != pin do
+        violation(file, "uses the node:#{tag} image, #{@pin} pins #{pin}")
       end
 
-    List.flatten(docker ++ gitlab ++ images ++ engines ++ workflows)
+    literal ++ unpinned ++ images
   end
 
   defp literal(file, regex, pin) do

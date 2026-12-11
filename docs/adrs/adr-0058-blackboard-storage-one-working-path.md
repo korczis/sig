@@ -14,7 +14,7 @@
 
 The blackboard keeps **one working path**: the `Blackboard` facade, over
 `Blackboard.Core.Ets`, over `Blackboard.Storage.Ets`, with `Blackboard.Wal.Memory` as its
-log, all started by `Sig.Application`. `Blackboard.Storage.Ets` again implements the
+log, all started by the application supervisor (`lib/sig/application.ex`). `Blackboard.Storage.Ets` again implements the
 `Blackboard.Storage` behaviour as a document store. `Blackboard.Impl` and the modules only it
 or nothing reached (`Sig.Blackboard.Supervisor`, `Sig.Supervisor`, `Blackboard.Storage.Mnesia`,
 `Blackboard.GC`) are deleted. This amends [ADR-0010](adr-0010-blackboard-system-architecture.md),

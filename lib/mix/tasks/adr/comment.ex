@@ -440,7 +440,7 @@ defmodule Mix.Tasks.Adr.Comment do
   end
 
   defp load_ci_context do
-    ci_files = [".gitlab-ci.yml", ".github/workflows"]
+    ci_files = [".github/workflows"]
 
     ci_files
     |> Enum.filter(&File.exists?/1)

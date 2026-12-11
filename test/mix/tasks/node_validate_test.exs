@@ -37,9 +37,10 @@ defmodule Mix.Tasks.NodeValidateTest do
       {".node-version", "26.15.0\n"},
       {"Dockerfile", "ARG NODE_VERSION=26.15.0\n"},
       {"Dockerfile.optimized", "FROM x\nARG NODE_VERSION=26.15.0\n"},
-      {".gitlab-ci.yml", "variables:\n  NODE_VERSION: \"26.15.0\"\n"},
-      {".github/workflows/ci.yml", "with:\n  node-version-file: .node-version\n"},
-      {".gitlab-ci/jobs/a.yml", "job:\n  image: node:${NODE_VERSION}-alpine\n"},
+      {".github/workflows/ci.yml",
+       "steps:\n  - uses: actions/setup-node@v7\n    with:\n      node-version-file: .node-version\n"},
+      {".github/workflows/e2e.yaml", "jobs:\n  e2e:\n    container: node:26.15.0-bookworm\n"},
+      {".github/workflows/rust.yml", "steps:\n  - run: cargo test\n"},
       {"assets/package.json", ~s({"engines": {"node": "26.15.0"}})}
     ])
   end
@@ -58,25 +59,33 @@ defmodule Mix.Tasks.NodeValidateTest do
     assert messages() == ["node.validate: every pin is 26.15.0"]
   end
 
-  test "refuses a Dockerfile, GitLab or workflow pin that differs", %{root: root} do
+  test "refuses a Dockerfile, package or workflow pin that differs", %{root: root} do
     consistent(root)
 
     write(root, [
       {"Dockerfile", "ARG NODE_VERSION=20\n"},
-      {".gitlab-ci.yml", "variables:\n  NODE_VERSION: 22\n"},
-      {".github/workflows/ci.yml", "with:\n  node-version: '20.x'\n"},
-      {".gitlab-ci/jobs/a.yml", "job:\n  image: node:20-alpine\n"},
+      {".github/workflows/ci.yml",
+       "steps:\n  - uses: actions/setup-node@v7\n    with:\n      node-version: '20.x'\n"},
+      {".github/workflows/e2e.yaml", "jobs:\n  e2e:\n    container: node:20-alpine\n"},
+      {".github/workflows/pages.yml",
+       "steps:\n  - uses: actions/setup-node@v7\n  - uses: 'actions/setup-node@v7'\n" <>
+         "    with:\n      node-version-file: '.node-version'\n"},
+      {".github/workflows/svc.yml", "services:\n  web:\n    image: \"node:22.1.0\"\n"},
       {"assets/package.json", ~s({"engines": {"node": ">=20"}})}
     ])
 
-    assert_raise Mix.Error, "node.validate: 5 pins differ from .node-version", fn ->
+    assert_raise Mix.Error, "node.validate: 7 pins differ from .node-version", fn ->
       File.cd!(root, fn -> Validate.run([]) end)
     end
 
     assert Enum.sort(messages()) == [
+             "  .github/workflows/ci.yml: has 1 setup-node steps without node-version-file: " <>
+               ".node-version",
              "  .github/workflows/ci.yml: sets node-version:, use node-version-file: .node-version",
-             "  .gitlab-ci.yml: pins node 22, .node-version pins 26.15.0",
-             "  .gitlab-ci/jobs/a.yml: uses the node:20 image, .node-version pins 26.15.0",
+             "  .github/workflows/e2e.yaml: uses the node:20 image, .node-version pins 26.15.0",
+             "  .github/workflows/pages.yml: has 1 setup-node steps without node-version-file: " <>
+               ".node-version",
+             "  .github/workflows/svc.yml: uses the node:22.1.0 image, .node-version pins 26.15.0",
              "  Dockerfile: pins node 20, .node-version pins 26.15.0",
              "  assets/package.json: pins node >=20, .node-version pins 26.15.0"
            ]

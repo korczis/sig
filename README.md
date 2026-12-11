@@ -1,29 +1,28 @@
 # Sig - Advanced OSINT & AI Agent Platform
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-sig--prismatic.fly.dev-blue)](https://sig-prismatic.fly.dev/)
-[![Documentation](https://img.shields.io/badge/Docs-Live-green)](https://sig-prismatic.fly.dev/docs)
-[![API](https://img.shields.io/badge/API-Swagger-orange)](https://sig-prismatic.fly.dev/api/swagger)
-[![Build Status](https://img.shields.io/badge/Build-Passing-brightgreen)](#)
+[![Site](https://img.shields.io/badge/Site-korczis.github.io%2Fsig-blue)](https://korczis.github.io/sig/)
+[![CI](https://img.shields.io/github/actions/workflow/status/korczis/sig/ci.yml?branch=main&label=CI)](https://github.com/korczis/sig/actions/workflows/ci.yml)
 
 Sig is a comprehensive Elixir-based platform that combines advanced **Open Source Intelligence (OSINT)** capabilities, **AI agent societies**, **real-time collaboration systems**, and **interactive demonstration laboratories**. The platform specializes in Czech public and commercial registries while providing a cutting-edge foundation for intelligence gathering, multi-agent coordination, and collaborative decision-making.
 
 ## 🚀 Live Deployment
 
-**Production Application**: [https://sig-prismatic.fly.dev/](https://sig-prismatic.fly.dev/)
+**Production**: [https://korczis.github.io/sig/](https://korczis.github.io/sig/), a static
+GitHub Pages site with the documentation, the OpenAPI specification and the wasm32 demo,
+deployed from `main` by `pages.yml` behind the CI workflow (`.github/workflows/ci.yml`).
 
-### Live Features Available
-- **🏠 [Interactive Homepage](https://sig-prismatic.fly.dev/)** - Modern glassmorphic design with animated elements
-- **🧪 [Sig Labs](https://sig-prismatic.fly.dev/labs)** - Interactive AI demonstration platform
-- **🔍 [OSINT Interface](https://sig-prismatic.fly.dev/osint)** - Intelligence gathering system
-- **📋 [Blackboard](https://sig-prismatic.fly.dev/blackboard)** - Real-time collaboration hub
-- **💡 [Ideas](https://sig-prismatic.fly.dev/ideas)** - Idea management and development
-- **🌱 [Garden](https://sig-prismatic.fly.dev/garden)** - Knowledge exploration system
+The Phoenix application has no public host while Fly.io is dormant (`fly.toml` stays in the
+tree). Run it locally with `mix phx.server` and open these pages on
+`http://localhost:4000`:
 
-### Documentation & APIs
-- **📚 [Complete Documentation](https://sig-prismatic.fly.dev/docs)** - All docs, ADRs, and guides
-- **📄 [Architecture Decision Records](https://sig-prismatic.fly.dev/docs/adrs)** - Technical decisions and rationale
-- **🔧 [OpenAPI Specification](https://sig-prismatic.fly.dev/api/openapi.json)** - Complete API documentation
-- **🌐 [Interactive API Explorer](https://sig-prismatic.fly.dev/api/swagger)** - Swagger UI for API testing
+- **🏠 `/`** - Homepage
+- **🧪 `/labs`** - Interactive AI demonstration platform
+- **🔍 `/osint`** - Intelligence gathering system
+- **📋 `/blackboard`** - Real-time collaboration hub
+- **💡 `/ideas`** - Idea management and development
+- **🌱 `/garden`** - Knowledge exploration system
+- **📚 `/docs`** - All docs, ADRs, and guides
+- **🔧 `/api/openapi.json`** and **🌐 `/api/swagger`** - the OpenAPI specification and Swagger UI
 
 ## 🎯 Core Platform Capabilities
 
@@ -80,7 +79,7 @@ The system integrates with providers across multiple categories:
 - **Specialized Government Agencies**: Czech Patent Office, ČTÚ, ERÚ, etc.
 - **Financial and Insurance**: Insurance Company Registries, ČNB Dohled, etc.
 - **And more**: `lib/sig/osint/providers/` holds every provider module; most are stubs without a
-  live data source ([PROVIDERS.md](lib/sig/osint/PROVIDERS.md) lists the live ones)
+  live data source ([PROVIDERS.md](https://github.com/korczis/sig/blob/main/lib/sig/osint/PROVIDERS.md) lists the live ones)
 
 ### Provider Generator System
 
@@ -95,7 +94,7 @@ mix osint.generate_providers --check   # fail when a stub differs from its regen
 mix osint.validate_providers --strict  # check every provider against the provider contract
 ```
 
-[PROVIDERS.md](lib/sig/osint/PROVIDERS.md) describes every flag.
+[PROVIDERS.md](https://github.com/korczis/sig/blob/main/lib/sig/osint/PROVIDERS.md) describes every flag.
 
 ### OSINT Coordinator
 
@@ -106,7 +105,7 @@ The system orchestrates parallel searches across multiple providers with:
 - Result aggregation and deduplication
 - Entity resolution and conflict management
 
-For detailed documentation, see the [OSINT System README](lib/sig/osint/README.md).
+For detailed documentation, see the [OSINT System README](https://github.com/korczis/sig/blob/main/lib/sig/osint/README.md).
 
 ## Quick Start
 
@@ -137,8 +136,8 @@ Providers with a live data source (hand-written):
 
 Every other provider module is a generated stub (`live: false`): searches return no results and
 entity lookups `{:error, :not_found}`. `mix osint.validate_providers` prints how many providers
-and stubs the tree holds. See [PROVIDERS.md](lib/sig/osint/PROVIDERS.md) and the
-[OSINT System README](lib/sig/osint/README.md).
+and stubs the tree holds. See [PROVIDERS.md](https://github.com/korczis/sig/blob/main/lib/sig/osint/PROVIDERS.md) and the
+[OSINT System README](https://github.com/korczis/sig/blob/main/lib/sig/osint/README.md).
 
 ## Architecture Decisions
 
@@ -194,7 +193,7 @@ This project is guided by several architecture decision records (ADRs):
 
 ```bash
 # Clone the repository
-git clone https://gitlab.com/korczis/sig.git
+git clone git@github.com:korczis/sig.git
 cd sig
 
 # Install dependencies
@@ -274,40 +273,40 @@ mix routes.test_coverage --check-coverage   # Fail below the threshold (it may o
 
 # Deployment Validation
 mix deploy.validate --all                   # Comprehensive deployment checks
-mix deploy.validate --endpoint=https://sig-prismatic.fly.dev
+mix deploy.validate --endpoint=http://localhost:4000
 ```
 
 ## 🌐 Production Deployment
 
-### Fly.io Deployment
+### GitHub Pages
 
-The application is deployed on **Fly.io** with automatic CI/CD integration:
+Production is [https://korczis.github.io/sig/](https://korczis.github.io/sig/), the static
+site `mix site.build` writes after `mix docs`: the landing page with numbers derived from the
+code, the provider catalogue, the ADRs, the ExDoc API reference, the OpenAPI document with
+Swagger UI and the `sig_core.wasm` demo. A push to `main` runs `pages.yml`: **ci → build →
+deploy → verify**. It calls the CI workflow (`.github/workflows/ci.yml`: every Mix gate and
+the Elixir suite, the Rust workspace, the wasm32 module, the production asset build), builds
+the site, deploys it to GitHub Pages, and verifies the served site in a real browser
+(`verify.yml`). Each stage runs only when the one before it passed. `docs/CI_CD_PIPELINE.md`
+lists the jobs.
+
+Build and serve it locally (needs Node with Yarn, and Rust with the `wasm32-unknown-unknown`
+target for `scripts/wasm.sh`; the tailwind CLI is downloaded on first use):
 
 ```bash
-# Deploy to production
-flyctl deploy
-
-# Monitor deployment status
-flyctl status
-
-# View production logs
-flyctl logs
-
-# Scale the application
-flyctl scale count 2
-
-# Monitor resource usage
-flyctl metrics
+yarn --cwd assets install && mix docs && mix site.build --base / && python3 -m http.server -d _site 8099
 ```
 
-### Infrastructure Details
+`mix site.build` fails on any broken internal link, the ExDoc pages included. A Markdown
+document that links to a file ExDoc does not publish uses its GitHub URL
+(`https://github.com/korczis/sig/blob/main/...`). `mix test test/sig/site_test.exs` builds the
+site into a tmp dir and checks every internal link.
 
-- **Platform**: Fly.io with global edge deployment
-- **Container**: Multi-stage Docker build with Alpine Linux runtime
-- **Database**: Managed PostgreSQL with automated backups
-- **CDN**: Global content delivery with edge caching
-- **Monitoring**: Built-in health checks and metrics collection
-- **SSL**: Automatic HTTPS with certificate management
+### Fly.io (dormant)
+
+The Phoenix release has no host while the Fly.io organisation is suspended. `fly.toml`,
+`meilisearch-fly.toml` and the Dockerfiles stay in the tree, with their tests, for when it
+runs again (`flyctl deploy` from `main`); no workflow deploys to Fly.
 
 ### Environment Configuration
 
@@ -317,7 +316,7 @@ Production configuration is managed through environment variables:
 # Required environment variables
 DATABASE_URL=postgresql://...
 SECRET_KEY_BASE=...
-PHX_HOST=sig-prismatic.fly.dev
+PHX_HOST=<the public host name>
 PHX_SERVER=true
 
 # Optional integrations
@@ -329,9 +328,9 @@ KUZU_DB_PATH=...
 
 ### Health Endpoints
 
-- **Basic Health**: [`/health`](https://sig-prismatic.fly.dev/health)
-- **Live Health**: [`/health/live`](https://sig-prismatic.fly.dev/health/live)
-- **Ready Check**: [`/health/ready`](https://sig-prismatic.fly.dev/health/ready)
+- **Basic Health**: `/health`
+- **Live Health**: `/health/live`
+- **Ready Check**: `/health/ready`
 
 ### System Metrics
 
@@ -357,7 +356,7 @@ This project enforces strict development standards through automated tooling:
 
 ```bash
 # 1. Fork and clone the repository
-git clone https://gitlab.com/your-username/sig.git
+git clone git@github.com:<your-username>/sig.git
 cd sig
 
 # 2. Create a feature branch
@@ -387,19 +386,21 @@ git push origin feature/your-feature-name
 
 All contributions must pass:
 
-- ✅ **Compilation**: Zero warnings with `--warnings-as-errors`
-- ✅ **Test Coverage**: 90%+ test coverage for all routes and core functionality
-- ✅ **Credo**: Static code analysis with zero issues
-- ✅ **Dialyzer**: Type checking and specification validation
-- ✅ **Documentation**: Synchronized documentation with code changes
-- ✅ **ADR Compliance**: Architecture decisions properly documented
+- ✅ **Compilation**: Zero warnings with `--warnings-as-errors` (Elixir and Rust)
+- ✅ **Tests**: The whole Elixir suite with `--warnings-as-errors`, `cargo test`, and the wasm32
+  module proved in Node
+- ✅ **Route coverage**: `mix routes.test_coverage --check-coverage` (the threshold only rises)
+- ✅ **Credo**: `mix credo --strict --only=warning,error` with zero issues; `cargo clippy -D warnings`
+- ✅ **Documentation**: `mix docs.validate --strict`, `mix docs.sync --check`
+- ✅ **ADR Compliance**: `mix adr.validate --strict`
+
+The CI workflow (`.github/workflows/ci.yml`) runs every one of them on each pull request.
 
 ### Getting Help
 
-- **📖 [Documentation](https://sig-prismatic.fly.dev/docs)** - Complete platform documentation
-- **🏗️ [Architecture Guide](https://sig-prismatic.fly.dev/docs/adrs)** - System design and decisions
-- **🔧 [API Reference](https://sig-prismatic.fly.dev/api/swagger)** - Complete API documentation
-- **💬 [Issues](https://gitlab.com/korczis/sig/-/issues)** - Bug reports and feature requests
+- **📖 [Documentation](https://korczis.github.io/sig/)** - The GitHub Pages site
+- **🏗️ [Architecture Decision Records](https://github.com/korczis/sig/tree/main/docs/adrs)** - System design and decisions
+- **💬 [Issues](https://github.com/korczis/sig/issues)** - Bug reports and feature requests
 
 ## 📜 License & Acknowledgments
 
@@ -410,13 +411,13 @@ This project is licensed under the **GHL - General Honest License v2.0** - see t
 - **Czech Government Data Sources**: Grateful for open access to public registries
 - **Elixir Community**: For the incredible ecosystem and OTP foundation
 - **Phoenix Framework**: For revolutionizing real-time web development
-- **Fly.io**: For reliable, global application deployment platform
+- **GitHub**: Hosting, Actions and Pages
 
 ---
 
 **Built with ❤️ using Elixir, Phoenix LiveView, and advanced meta-programming techniques.**
 
-**Live Demo**: [sig-prismatic.fly.dev](https://sig-prismatic.fly.dev/) | **Documentation**: [Live Docs](https://sig-prismatic.fly.dev/docs) | **API**: [Interactive Explorer](https://sig-prismatic.fly.dev/api/swagger)
+**Site**: [korczis.github.io/sig](https://korczis.github.io/sig/) | **Source**: [github.com/korczis/sig](https://github.com/korczis/sig) | **CI**: [GitHub Actions](https://github.com/korczis/sig/actions/workflows/ci.yml)prismatic.fly.dev/api/swagger)
 
 ## AI agents
 

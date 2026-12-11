@@ -1,13 +1,14 @@
 # CI/CD Pipeline Documentation
 
-This document provides comprehensive documentation for the Prismatic Phoenix CI/CD pipeline, including setup instructions, configuration details, and operational procedures.
+How SIG is checked and deployed: the GitHub Actions workflows, the git hooks, the Docker
+images, and the deploy target.
 
 ## 📋 Table of Contents
 
 - [Overview](#overview)
 - [Pipeline Architecture](#pipeline-architecture)
 - [Git Hooks](#git-hooks)
-- [GitLab CI/CD](#gitlab-cicd)
+- [GitHub Actions](#github-actions)
 - [Docker Configuration](#docker-configuration)
 - [Environment Management](#environment-management)
 - [Security Scanning](#security-scanning)
@@ -17,57 +18,54 @@ This document provides comprehensive documentation for the Prismatic Phoenix CI/
 
 ## Overview
 
-The Prismatic Phoenix project implements a comprehensive CI/CD pipeline designed for:
-
-- **Code Quality**: Automated formatting, linting, and security scanning
-- **Testing**: Parallel test execution with coverage reporting
-- **Security**: Multi-layer security scanning and vulnerability assessment
-- **Performance**: Benchmarking and load testing integration
-- **Deployment**: Blue-green deployment with automated rollback
-- **Monitoring**: Comprehensive observability and alerting
+The origin is the public GitHub repository
+[`korczis/sig`](https://github.com/korczis/sig) (`git@github.com:korczis/sig.git`), and the
+deploy target is GitHub Pages, [https://korczis.github.io/sig/](https://korczis.github.io/sig/):
+a static site with the documentation, the OpenAPI specification and the wasm32 demo
+([ADR 0003 of the Majordomus layer](https://github.com/korczis/sig/blob/main/.ai/repo/adrs/0003-sig-moves-to-github-with-a-fresh-history-and-github-pages.md)).
+The Phoenix application has no host while Fly.io is dormant: `fly.toml`, the Dockerfiles and
+their tests stay in the tree, and no workflow deploys to Fly. The earlier GitLab CI pipeline
+is archived with the GitLab project.
 
 ## Pipeline Architecture
 
-### Stages Overview
-
 ```mermaid
 graph LR
-    A[Validate] --> B[Lint]
-    B --> C[Build]
-    C --> D[Test]
-    D --> E[Security]
-    E --> F[Analysis]
-    F --> G[Performance]
-    G --> H[Package]
-    H --> I[Docker]
-    I --> J[Deploy Staging]
-    J --> K[Deploy Production]
-    K --> L[Release]
-    L --> M[Notify]
+    PR[Pull request / branch push] --> CI[ci.yml]
+    Main[Push to main] --> Pages[pages.yml]
+    Pages -->|uses| CI
+    CI --> Deploy[Deploy GitHub Pages]
+    Deploy --> Verify[verify.yml: Playwright against production]
 ```
+
+| Workflow | When | What |
+|----------|------|------|
+| [`ci.yml`](https://github.com/korczis/sig/blob/main/.github/workflows/ci.yml) | pull request, push to a branch other than `main`, on demand, and called by `pages.yml` | every gate below; the same jobs judge a merge and a deployment |
+| `pages.yml` | push to `main` | runs `ci.yml`, builds the site, deploys GitHub Pages |
+| `verify.yml` | after a deploy | Playwright checks of the served site |
 
 ### Stage Details
 
-| Stage | Purpose | Key Jobs |
-|-------|---------|----------|
-| **Validate** | Pre-flight checks | ADR validation, environment checks |
-| **Lint** | Code quality | Format check, Credo, unused dependencies |
-| **Build** | Compilation | Application build, asset compilation |
-| **Test** | Quality assurance | Unit tests, integration tests, property tests |
-| **Security** | Security scanning | Sobelow, dependency audit, secrets scan |
-| **Analysis** | Static analysis | Dialyzer, complexity analysis |
-| **Performance** | Performance testing | Benchmarks, load testing |
-| **Package** | Artifact creation | Release builds, documentation |
-| **Docker** | Containerization | Multi-stage builds, security scanning |
-| **Deploy** | Environment deployment | Staging, production with blue-green |
-| **Release** | Version management | Semantic versioning, changelog |
-| **Notify** | Communication | Success/failure notifications |
+Every toolchain comes from its one pin file: `.tool-versions` (Erlang, Elixir, Rust) and
+`.node-version` (Node.js), read by `erlef/setup-beam` (`version-file`), `actions/setup-node`
+(`node-version-file`) and `rustup`. `mix node.validate` refuses a workflow that sets a node
+version of its own, and each job checks the toolchain it got.
+
+| Job | Steps |
+|-----|-------|
+| `elixir` | Postgres 18 service; `mix deps.get`; `mix compile --warnings-as-errors --force`; `mix format --check-formatted`; `mix deps.unlock --check-unused`; `mix deps.audit`; `mix hex.audit`; `mix credo --strict --only=warning,error`; `mix naming.validate`; `mix validate.dot.notation --strict`; `mix validate`; `mix docs.validate --strict`; `mix adr.validate --strict`; `mix docs.sync --check`; `mix osint.validate_providers --strict`; `mix osint.generate_providers --check`; `mix routes.test_coverage --check-coverage`; `mix node.validate`; Node from `.node-version`, the Yarn of `packageManager` and `yarn install --frozen-lockfile`, Rust with the wasm32 target and `mix tailwind.install --if-missing` (`test/sig/site_test.exs` builds the whole Pages site); `mix coveralls.cobertura --warnings-as-errors` (the whole suite through `mix test`, with the coverage threshold of `mix.exs`; `MIX_ENV=test`, `MIX_TEST_PARTITION=_ci`, database `sig_test_ci`), the report uploaded as the `coverage` artifact |
+| `rust` | toolchain from `.tool-versions`; `cargo fmt --all -- --check`; `cargo clippy --workspace --all-targets --locked -- -D warnings`; `cargo test --workspace --locked` (the end-to-end tests in `crates/sig-cli/tests/e2e.rs` skip without `majordomus` and an AlgoGlyph install, with the reason printed) |
+| `wasm` | node from `.node-version`; the `wasm32-unknown-unknown` target; `./scripts/wasm.sh` (builds `sig-core` as a wasm32 module and proves it in Node) |
+| `assets` | node from `.node-version` and the Yarn of `assets/package.json`'s `packageManager`; `yarn install --frozen-lockfile`; `MIX_ENV=prod`: `mix deps.get --only prod`, `mix compile --warnings-as-errors --force`, `mix assets.setup`, `mix assets.deploy` (as the Dockerfiles build the assets) |
+
+`mix precommit` runs the staged-file subset of these gates before a commit; it does not run the
+tests, so run `mix test` yourself.
 
 ## Git Hooks
 
 ### Pre-commit Hook
 
-**Location**: [`.githooks/pre-commit`](../.githooks/pre-commit)
+**Location**: [`.githooks/pre-commit`](https://github.com/korczis/sig/blob/main/.githooks/pre-commit)
 
 Comprehensive pre-commit validation including:
 
@@ -84,7 +82,7 @@ Comprehensive pre-commit validation including:
 
 ### Post-merge Hook
 
-**Location**: [`.githooks/post-merge`](../.githooks/post-merge)
+**Location**: [`.githooks/post-merge`](https://github.com/korczis/sig/blob/main/.githooks/post-merge)
 
 Automated post-merge tasks:
 
@@ -105,52 +103,38 @@ Automated post-merge tasks:
 ls -la .git/hooks/
 ```
 
-## GitLab CI/CD
+## GitHub Actions
 
 ### Configuration
 
-**Main file**: [`.gitlab-ci.yml`](../.gitlab-ci.yml)
-
-Key features:
-
-- **Multi-stage builds** with optimized caching
-- **Parallel test execution** with 4 partitions
-- **Comprehensive security scanning** (Sobelow, Trivy, dependency audit)
-- **Blue-green deployment** with automated rollback
-- **Performance testing** with load testing integration
-- **Semantic versioning** with automated changelog generation
-
-### Environment Variables
-
-#### Required Variables
-
-| Variable | Description | Example |
-|----------|-------------|---------|
-| `SECRET_KEY_BASE` | Phoenix secret key | `mix phx.gen.secret` |
-| `DATABASE_URL` | Database connection | `ecto://user:pass@host/db` |
-| `PHX_HOST` | Application host | `example.com` |
-
-#### Optional Variables
-
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `SLACK_WEBHOOK_URL` | Slack notifications | - |
-| `EMAIL_NOTIFICATION_URL` | Email notifications | - |
-| `STAGING_URL` | Staging environment URL | - |
-| `PRODUCTION_URL` | Production environment URL | - |
+**Main file**: [`.github/workflows/ci.yml`](https://github.com/korczis/sig/blob/main/.github/workflows/ci.yml) (jobs and steps in
+[Stage Details](#stage-details)). The workflow needs no secret: the tests run against
+the Postgres service with the fixed test credentials of `config/test.exs`, and every LLM and
+OSINT request in the tests goes through `Req.Test` stubs.
 
 ### Pipeline Triggers
 
-- **Merge Requests**: Full pipeline execution
-- **Main Branch**: Full pipeline + deployment to staging
-- **Tags**: Full pipeline + production deployment
-- **Scheduled**: Nightly comprehensive testing
+- **Pull requests**: `ci.yml`; a newer push cancels the run it supersedes
+- **Branch pushes** (any branch but `main`): `ci.yml`
+- **On demand**: `gh workflow run ci.yml --ref <branch>`
+- **Main**: `pages.yml`, which calls `ci.yml` and deploys only when it passes
+
+### Gates the GitLab pipeline had that CI does not run
+
+- Dialyzer, Sobelow, the secrets grep, the commit-message lint, the prompts checks and the
+  tooling-consistency job were `allow_failure` (several swallowed their own exit code), so they
+  never blocked a merge. GitHub secret scanning covers the public repository.
+- The Docker image build and push, the Trivy image scan, the Gigalixir staging and production
+  deploys, the GitLab release and the Slack notifications: Fly.io and Gigalixir are not deploy
+  targets; GitHub Pages is.
+- The test partitioning (`--partitions 4`) and the JUnit report: one runner runs the whole
+  suite (about 25 s); the Cobertura coverage report is kept as the `coverage` artifact.
 
 ## Docker Configuration
 
 ### Multi-stage Dockerfile
 
-**Location**: [`Dockerfile`](../Dockerfile)
+**Location**: [`Dockerfile`](https://github.com/korczis/sig/blob/main/Dockerfile)
 
 Stages:
 
@@ -174,7 +158,7 @@ docker build \
 
 ### Docker Compose
 
-**Location**: [`docker-compose.yml`](../docker-compose.yml)
+**Location**: [`docker-compose.yml`](https://github.com/korczis/sig/blob/main/docker-compose.yml)
 
 Services:
 
@@ -191,7 +175,7 @@ Services:
 
 - **Main config**: `config/config.exs`, then the environment's `config/dev.exs`,
   `config/test.exs` or `config/prod.exs`
-- **Runtime config**: [`config/runtime.exs`](../config/runtime.exs)
+- **Runtime config**: [`config/runtime.exs`](https://github.com/korczis/sig/blob/main/config/runtime.exs)
 
 ### Environment-specific Features
 
@@ -218,22 +202,18 @@ Services:
 ### Tools Integrated
 
 #### Sobelow
-- **Purpose**: Phoenix-specific security scanner
-- **Configuration**: [`.sobelow-conf`](../.sobelow-conf)
+- **Purpose**: Phoenix-specific security scanner (run locally; not a CI gate)
+- **Configuration**: [`.sobelow-conf`](https://github.com/korczis/sig/blob/main/.sobelow-conf)
 - **Checks**: XSS, SQL injection, CSRF, etc.
 
 #### Credo
-- **Purpose**: Static code analysis
-- **Configuration**: [`.credo.exs`](../.credo.exs)
+- **Purpose**: Static code analysis (`mix credo --strict --only=warning,error` in CI)
+- **Configuration**: [`.credo.exs`](https://github.com/korczis/sig/blob/main/.credo.exs)
 - **Checks**: Code quality, complexity, consistency
 
 #### Mix Audit
-- **Purpose**: Dependency vulnerability scanning
+- **Purpose**: Dependency vulnerability scanning (`mix deps.audit` and `mix hex.audit` in CI)
 - **Checks**: Known CVEs in dependencies
-
-#### Trivy
-- **Purpose**: Container security scanning
-- **Checks**: OS vulnerabilities, misconfigurations
 
 ### Security Policies
 
@@ -244,7 +224,8 @@ Services:
 
 ## Database migrations on deploy
 
-The release image carries `priv/repo/migrations` (both Dockerfiles copy `priv/repo` before
+Fly.io is dormant (see [Overview](#overview)); this section describes what applies once it
+deploys again. The release image carries `priv/repo/migrations` (both Dockerfiles copy `priv/repo` before
 `mix release`), and `Sig.Release.migrate/0` runs them from the release:
 
 ```bash
@@ -269,31 +250,20 @@ migrations and that `Sig.Release.migrate/0` migrates the repos the application s
 
 ## Deployment Strategies
 
-### Blue-Green Deployment
+### GitHub Pages
 
-The pipeline implements blue-green deployment for zero-downtime updates:
+A push to `main` runs `pages.yml`: it calls `ci.yml`, builds the static site and deploys it to
+[https://korczis.github.io/sig/](https://korczis.github.io/sig/); `verify.yml` then checks the
+served site in a browser. A failed gate means no deploy, and the previous site keeps serving.
 
-1. **Deploy to Green**: New version deployed to inactive environment
-2. **Health Check**: Comprehensive health validation
-3. **Traffic Switch**: Load balancer redirected to green environment
-4. **Verification**: Final health checks and monitoring
-5. **Cleanup**: Blue environment kept for quick rollback
+### Rollback
 
-### Rollback Procedures
+Revert the commit on `main`; the next `pages.yml` run deploys the reverted tree.
 
-#### Automated Rollback
-- Triggered by failed health checks
-- Automatic traffic redirection
-- Comprehensive logging
+### The Phoenix application
 
-#### Manual Rollback
-```bash
-# Via GitLab CI
-# Trigger manual rollback job in pipeline
-
-# Via Mix task
-mix deploy.rollback --version v1.2.3
-```
+No host while Fly.io is dormant. `fly.toml` and `meilisearch-fly.toml` keep the configuration
+for when the owner pays for Fly again; until then nothing deploys the application.
 
 ## Monitoring and Observability
 
@@ -437,7 +407,7 @@ mix test --cover
 
 **Security Scan Failures**
 ```bash
-# Run Sobelow locally
+# Run Sobelow locally (not a CI gate)
 mix sobelow --exit
 
 # Check dependency vulnerabilities
@@ -525,17 +495,17 @@ docker-compose logs app | grep ERROR
 ### Deployment Practices
 
 1. **Test thoroughly** in staging environment
-2. **Use blue-green deployment** for zero downtime
+2. **Deploy only from `main`** through `pages.yml`, behind `ci.yml`
 3. **Monitor health checks** during deployment
 4. **Have rollback plan ready** for every deployment
 5. **Validate deployment** with automated tests
 
 ## Related Documentation
 
-- [Project Instructions](root/PROJECT_INSTRUCTIONS.md) - Development workflow
-- [System Instructions](root/SYSTEM_INSTRUCTIONS.md) - Core system guidelines
-- [Git Hooks Documentation](../.githooks/README.md) - Git hooks setup and usage
-- [Docker Documentation](../README.md#docker) - Container usage guide
+- [Project Instructions](https://github.com/korczis/sig/blob/main/docs/root/PROJECT_INSTRUCTIONS.md) - Development workflow
+- [System Instructions](https://github.com/korczis/sig/blob/main/docs/root/SYSTEM_INSTRUCTIONS.md) - Core system guidelines
+- [Git Hooks Documentation](https://github.com/korczis/sig/blob/main/.githooks/README.md) - Git hooks setup and usage
+- [Docker Documentation](https://github.com/korczis/sig/blob/main/README.md#docker-development) - Container usage guide
 - [ADR-0002](../docs/adrs/adr-0002-project-instructions-and-workflow.md) - Alpine-climbing methodology
 
 ---

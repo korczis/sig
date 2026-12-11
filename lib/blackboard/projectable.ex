@@ -27,7 +27,7 @@ defprotocol Blackboard.Projectable do
   full payloads.
 
   ## LLM Notes
-  * Use `Blackboard.Schema.canonical_fields/2` for stable scalar fields.
+  * Use `c:Blackboard.Schema.canonical_fields/2` for stable scalar fields.
   * Prefer human‑readable titles/subtitles in Meili docs; keep heavy blobs out.
   * Encode graph identities deterministically (labels + canonical IDs).
   """

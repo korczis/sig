@@ -384,7 +384,7 @@ config :sig, Sig.Cache.Documents,
 
 - [Nebulex Documentation](https://hexdocs.pm/nebulex/)
 - [ADR-0001 Core System Instructions](./adr-0001-core-system-instructions.md)
-- [Sig.Documentation.Processor](../../lib/sig/documentation/processor.ex)
+- [Sig.Documentation.Processor](https://github.com/korczis/sig/blob/main/lib/sig/documentation/processor.ex)
 
 ### External Resources
 

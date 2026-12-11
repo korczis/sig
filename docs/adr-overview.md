@@ -464,9 +464,9 @@ mix adrs.analysis ADR-NNNN --cost-benefit
 ## Related Documentation
 
 - [ADR Template](adrs/adr-0000.md) - Standard template for new architectural decisions
-- [Ideas System](ideas/) - Innovation management and structured ideation
-- [Requirements System](requirements/) - External constraint and mandate management
-- [Features System](features/) - Reality-based capability documentation
+- [Ideas System](https://github.com/korczis/sig/tree/main/docs/ideas) - Innovation management and structured ideation
+- [Requirements System](https://github.com/korczis/sig/tree/main/docs/requirements) - External constraint and mandate management
+- [Features System](https://github.com/korczis/sig/tree/main/docs/features) - Reality-based capability documentation
 - Project Plan - Current development priorities and coordination
 - [Agent Guidelines](../AGENTS.md) - Agent development standards and ADR compliance
 

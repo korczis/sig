@@ -1,0 +1,265 @@
+name: CI
+
+# The gate in front of a merge and, called by pages.yml (`uses: ./.github/workflows/ci.yml`), the
+# gate in front of a deployment: the same jobs judge a pull request, a branch push and main.
+# Every toolchain comes from its one pin file, the file a developer's asdf reads too:
+# .tool-versions (Erlang, Elixir, Rust) and .node-version (Node.js). `mix node.validate` refuses
+# a workflow that sets a node version of its own, and each job checks the toolchain it got.
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+# A newer push to a pull request cancels the run it supersedes. A branch push and the pull
+# request run for the same commit are separate groups, so neither cancels the other (a cancelled
+# required check counts as failed), and a run for main or on demand is never cancelled.
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  LANG: C.UTF-8
+  LC_ALL: C.UTF-8
+
+jobs:
+  # Every Mix gate CLAUDE.md lists, then the whole suite. config/test.exs connects as
+  # postgres/postgres to DATABASE_HOST (default localhost) and names the database
+  # sig_test<MIX_TEST_PARTITION>; the `test` alias creates and migrates it.
+  elixir:
+    name: Elixir (gates and tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      MIX_ENV: test
+      MIX_TEST_PARTITION: _ci
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: erlef/setup-beam@v1
+        id: beam
+        with:
+          version-file: .tool-versions
+          version-type: strict
+      - name: Cache deps and _build
+        uses: actions/cache@v6
+        with:
+          path: |
+            deps
+            _build
+          key: >-
+            mix-${{ runner.os }}-${{ steps.beam.outputs.otp-version }}-${{
+            steps.beam.outputs.elixir-version }}-${{ hashFiles('mix.lock') }}
+          restore-keys: |
+            mix-${{ runner.os }}-${{ steps.beam.outputs.otp-version }}-${{ steps.beam.outputs.elixir-version }}-
+      - name: Dependencies
+        run: mix deps.get
+      - name: Compile (warnings are errors)
+        run: mix compile --warnings-as-errors --force
+      - name: Format
+        run: mix format --check-formatted
+      - name: No unused dependency in mix.lock
+        run: mix deps.unlock --check-unused
+      - name: Dependency audit (advisories, retired packages)
+        run: |
+          mix deps.audit
+          mix hex.audit
+      - name: Credo (warnings and errors, as mix check.quick)
+        run: mix credo --strict --only=warning,error
+      - name: Naming and Mix task dot notation
+        run: |
+          mix naming.validate
+          mix validate.dot.notation --strict
+      - name: Every validation task (mix validate)
+        run: mix validate
+      - name: Documentation, ADRs and README contents
+        run: |
+          mix docs.validate --strict
+          mix adr.validate --strict
+          mix docs.sync --check
+      - name: OSINT providers (contract, generated stubs current)
+        run: |
+          mix osint.validate_providers --strict
+          mix osint.generate_providers --check
+      - name: Every route has a test
+        run: mix routes.test_coverage --check-coverage
+      - name: Node.js pins
+        run: mix node.validate
+      # test/sig/site_test.exs builds the whole Pages site into a tmp dir: the yarn packages
+      # (Flowbite, Swagger UI), scripts/wasm.sh (Rust with the wasm32 target, then Node), and
+      # tailwind, whose pinned CLI Tailwind.install_and_run/2 downloads on first use.
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+      - name: Node is the pinned version
+        run: |
+          test "v$(cat .node-version)" = "$(node --version)" \
+            || { echo "node $(node --version) is not .node-version $(cat .node-version)"; exit 1; }
+      - name: Yarn (the packageManager of assets/package.json)
+        run: |
+          yarn_version="$(node -p 'require("./assets/package.json").packageManager.split("@")[1]')"
+          npm install --global "yarn@$yarn_version"
+          test "$(yarn --version)" = "$yarn_version"
+      - name: JavaScript packages from assets/yarn.lock
+        run: cd assets && yarn install --frozen-lockfile --non-interactive
+      - name: Rust toolchain from .tool-versions, with the wasm32 target
+        run: |
+          rust="$(awk '$1 == "rust" {print $2}' .tool-versions)"
+          test -n "$rust" || { echo ".tool-versions pins no rust"; exit 1; }
+          rustup toolchain install "$rust" --profile minimal --target wasm32-unknown-unknown --no-self-update
+          rustup default "$rust"
+          test "$(rustc --version | cut -d' ' -f2)" = "$rust"
+          echo "RUST_VERSION=$rust" >> "$GITHUB_ENV"
+      - name: Cache cargo registry and target
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-wasm-${{ runner.os }}-${{ env.RUST_VERSION }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: cargo-wasm-${{ runner.os }}-${{ env.RUST_VERSION }}-
+      - name: Tailwind CLI (the version config/config.exs pins)
+        run: mix tailwind.install --if-missing
+      # mix test through ExCoveralls: the same run, with the coverage threshold of mix.exs and a
+      # Cobertura report (ADR-0052: test results and coverage are CI artifacts, not app pages)
+      - name: Test suite (warnings are errors) with coverage
+        run: mix coveralls.cobertura --warnings-as-errors
+      - name: Upload the coverage report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: cover/cobertura.xml
+          if-no-files-found: warn
+
+  # The Rust workspace (crates/sig-core, crates/sig-cli). The end-to-end tests in
+  # crates/sig-cli/tests/e2e.rs need the majordomus CLI and an AlgoGlyph install, which a hosted
+  # runner has neither of; they skip with the reason printed.
+  rust:
+    name: Rust (fmt, clippy, tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Rust toolchain from .tool-versions
+        run: |
+          rust="$(awk '$1 == "rust" {print $2}' .tool-versions)"
+          test -n "$rust" || { echo ".tool-versions pins no rust"; exit 1; }
+          rustup toolchain install "$rust" --profile minimal --component rustfmt,clippy --no-self-update
+          rustup default "$rust"
+          test "$(rustc --version | cut -d' ' -f2)" = "$rust"
+          echo "RUST_VERSION=$rust" >> "$GITHUB_ENV"
+      - name: Cache cargo registry and target
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-${{ runner.os }}-${{ env.RUST_VERSION }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: cargo-${{ runner.os }}-${{ env.RUST_VERSION }}-
+      - name: Format
+        run: cargo fmt --all -- --check
+      - name: Clippy (warnings are errors)
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Tests
+        run: cargo test --workspace --locked
+
+  # sig-core as the wasm32 module, proved in Node with the same policy decisions as the native
+  # tests (scripts/wasm.sh, scripts/wasm-check.mjs).
+  wasm:
+    name: wasm32 module
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+      - name: Rust toolchain from .tool-versions, with the wasm32 target
+        run: |
+          rust="$(awk '$1 == "rust" {print $2}' .tool-versions)"
+          test -n "$rust" || { echo ".tool-versions pins no rust"; exit 1; }
+          rustup toolchain install "$rust" --profile minimal --target wasm32-unknown-unknown --no-self-update
+          rustup default "$rust"
+          test "$(rustc --version | cut -d' ' -f2)" = "$rust"
+          echo "RUST_VERSION=$rust" >> "$GITHUB_ENV"
+      - name: Cache cargo registry and target
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-wasm-${{ runner.os }}-${{ env.RUST_VERSION }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: cargo-wasm-${{ runner.os }}-${{ env.RUST_VERSION }}-
+      - name: Build and prove the module in Node
+        run: ./scripts/wasm.sh
+
+  # The production asset build, as the Dockerfiles' node-deps and assets stages run it: Yarn
+  # installs assets/yarn.lock under the node .node-version pins, then mix runs tailwind, esbuild
+  # and phx.digest in MIX_ENV=prod. The prod compile proves config/prod.exs builds the app.
+  assets:
+    name: Production build (compile, assets)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      MIX_ENV: prod
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+      - name: Node is the pinned version
+        run: |
+          test "v$(cat .node-version)" = "$(node --version)" \
+            || { echo "node $(node --version) is not .node-version $(cat .node-version)"; exit 1; }
+      - name: Yarn (the packageManager of assets/package.json)
+        run: |
+          yarn_version="$(node -p 'require("./assets/package.json").packageManager.split("@")[1]')"
+          npm install --global "yarn@$yarn_version"
+          test "$(yarn --version)" = "$yarn_version"
+      - name: JavaScript packages from assets/yarn.lock
+        run: cd assets && yarn install --frozen-lockfile --non-interactive
+      - uses: erlef/setup-beam@v1
+        id: beam
+        with:
+          version-file: .tool-versions
+          version-type: strict
+      - name: Cache deps and _build
+        uses: actions/cache@v6
+        with:
+          path: |
+            deps
+            _build
+          key: >-
+            mix-prod-${{ runner.os }}-${{ steps.beam.outputs.otp-version }}-${{
+            steps.beam.outputs.elixir-version }}-${{ hashFiles('mix.lock') }}
+          restore-keys: |
+            mix-prod-${{ runner.os }}-${{ steps.beam.outputs.otp-version }}-${{ steps.beam.outputs.elixir-version }}-
+      - name: Dependencies (prod only)
+        run: mix deps.get --only prod
+      - name: Compile (prod, warnings are errors)
+        run: mix compile --warnings-as-errors --force
+      - name: Assets (tailwind, esbuild, phx.digest)
+        run: |
+          mix assets.setup
+          mix assets.deploy
+          test -s priv/static/cache_manifest.json

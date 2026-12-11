@@ -18,7 +18,7 @@ The system requires a consistent representation of psychological and epistemic c
 
 After exploring alternatives, we chose a **hybrid design**: **256+ scalar traits** (0.0–1.0) provide the foundational personality architecture, while **150+ behavioral modalities** translate traits into observable agent behaviors. This comprehensive approach enables sophisticated agent personality modeling with natural behavioral expression.
 
-**Enhanced with comprehensive systems**: [IDEA-0012: Prismatic Trait Engine](../ideas/IDEA-0012-prismatic-trait-engine-comprehensive.md) provides 256+ traits across 14 categories, while [IDEA-0013: Modalities System](../ideas/IDEA-0013-modalities-system-architecture.md) implements 150+ behavioral expression mechanisms.
+**Enhanced with comprehensive systems**: [IDEA-0012: Prismatic Trait Engine](https://github.com/korczis/sig/blob/main/docs/ideas/IDEA-0012-prismatic-trait-engine-comprehensive.md) provides 256+ traits across 14 categories, while [IDEA-0013: Modalities System](https://github.com/korczis/sig/blob/main/docs/ideas/IDEA-0013-modalities-system-architecture.md) implements 150+ behavioral expression mechanisms.
 
 ---
 
@@ -44,8 +44,8 @@ The system uses **traits as personality foundation** and **modalities as behavio
 
 ### Core Architecture Components
 
-- **Prismatic Trait Engine** ([IDEA-0012](../ideas/IDEA-0012-prismatic-trait-engine-comprehensive.md)): **256+ scalar traits** (0.0–1.0) across 14 comprehensive categories forming the **personality foundation**
-- **Modalities System** ([IDEA-0013](../ideas/IDEA-0013-modalities-system-architecture.md)): **150+ behavioral expression modalities** translating traits into **observable agent behaviors**
+- **Prismatic Trait Engine** ([IDEA-0012](https://github.com/korczis/sig/blob/main/docs/ideas/IDEA-0012-prismatic-trait-engine-comprehensive.md)): **256+ scalar traits** (0.0–1.0) across 14 comprehensive categories forming the **personality foundation**
+- **Modalities System** ([IDEA-0013](https://github.com/korczis/sig/blob/main/docs/ideas/IDEA-0013-modalities-system-architecture.md)): **150+ behavioral expression modalities** translating traits into **observable agent behaviors**
 - **Trait-to-Behavior Translation**: Sophisticated mathematical models mapping trait combinations to contextually appropriate behavioral expressions
 - **Temporal Evolution**: Dynamic trait adaptation with experience-based learning and behavioral consistency maintenance
 
@@ -154,7 +154,7 @@ This comprehensive architecture enables Prismatic to achieve **unprecedented age
 
 ### Phase 1: Trait Engine Foundation (Weeks 1-3)
 
-1. **Comprehensive trait taxonomy** implementation ([IDEA-0012](../ideas/IDEA-0012-prismatic-trait-engine-comprehensive.md))
+1. **Comprehensive trait taxonomy** implementation ([IDEA-0012](https://github.com/korczis/sig/blob/main/docs/ideas/IDEA-0012-prismatic-trait-engine-comprehensive.md))
    - 256+ traits across 14 categories with scalar scoring (0.0–1.0)
    - `Sig.Traits.Engine` with trait storage, evolution, and interaction modeling
    - Temporal dynamics with experience-based adaptation
@@ -162,7 +162,7 @@ This comprehensive architecture enables Prismatic to achieve **unprecedented age
 
 ### Phase 2: Modalities Expression System (Weeks 4-6)
 
-2. **Behavioral modalities framework** implementation ([IDEA-0013](../ideas/IDEA-0013-modalities-system-architecture.md))
+2. **Behavioral modalities framework** implementation ([IDEA-0013](https://github.com/korczis/sig/blob/main/docs/ideas/IDEA-0013-modalities-system-architecture.md))
    - 150+ behavioral modalities across 10 expression categories
    - `Sig.Modalities.Engine` with trait-to-behavior translation
    - Context-sensitive behavioral adaptation algorithms
@@ -237,8 +237,8 @@ This comprehensive architecture enables Prismatic to achieve **unprecedented age
 
 ### Core Implementation References
 
-- **[IDEA-0012: Prismatic Trait Engine](../ideas/IDEA-0012-prismatic-trait-engine-comprehensive.md)** — Comprehensive 256+ trait taxonomy and implementation
-- **[IDEA-0013: Modalities System Architecture](../ideas/IDEA-0013-modalities-system-architecture.md)** — 150+ behavioral expression modalities
+- **[IDEA-0012: Prismatic Trait Engine](https://github.com/korczis/sig/blob/main/docs/ideas/IDEA-0012-prismatic-trait-engine-comprehensive.md)** — Comprehensive 256+ trait taxonomy and implementation
+- **[IDEA-0013: Modalities System Architecture](https://github.com/korczis/sig/blob/main/docs/ideas/IDEA-0013-modalities-system-architecture.md)** — 150+ behavioral expression modalities
 - **[ADR-0001: Core System Instructions](adr-0001-core-system-instructions.md)** — Foundational system constraints
 - **[ADR-0002: Project Instructions & Workflow](adr-0002-project-instructions-and-workflow.md)** — Development methodology
 - **[ADR-0011: Ideas System Architecture](adr-0011-ideas-system-architecture.md)** — Innovation management framework
@@ -246,8 +246,8 @@ This comprehensive architecture enables Prismatic to achieve **unprecedented age
 ### Documentation and Standards
 
 - **[AGENTS.md](../../AGENTS.md)** — Agent rules and development standards
-- **[DOCUMENTATION_STANDARDS.md](../root/DOCUMENTATION_STANDARDS.md)** — Unified documentation formatting
-- **[PROJECT_INSTRUCTIONS.md](../root/PROJECT_INSTRUCTIONS.md)** — Detailed workflow and collaboration guidelines
+- **[DOCUMENTATION_STANDARDS.md](https://github.com/korczis/sig/blob/main/docs/root/DOCUMENTATION_STANDARDS.md)** — Unified documentation formatting
+- **[PROJECT_INSTRUCTIONS.md](https://github.com/korczis/sig/blob/main/docs/root/PROJECT_INSTRUCTIONS.md)** — Detailed workflow and collaboration guidelines
 
 ### Psychological Research Foundation
 

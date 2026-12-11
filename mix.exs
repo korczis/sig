@@ -29,8 +29,8 @@ defmodule Sig.MixProject do
 
       # Docs
       name: "🧠 SIG - PRISMATIC MULTI-AGENT SYSTEM",
-      source_url: "https://gitlab.com/korczis/sig",
-      homepage_url: "https://gitlab.com/korczis/sig",
+      source_url: "https://github.com/korczis/sig",
+      homepage_url: "https://github.com/korczis/sig",
       docs: &docs/0
     ]
   end
@@ -385,8 +385,8 @@ defmodule Sig.MixProject do
       # The main page in the docs
       # main: "readme",
       name: "🧠 SIG - PRISMATIC PHOENIX MULTI-AGENT SYSTEM",
-      source_url: "https://gitlab.com/korczis/sig",
-      homepage_url: "https://gitlab.com/korczis/sig",
+      source_url: "https://github.com/korczis/sig",
+      homepage_url: "https://github.com/korczis/sig",
 
       # Logo and branding
       # logo: "priv/static/images/sig-logo.png",
@@ -404,7 +404,10 @@ defmodule Sig.MixProject do
 
       # Custom CSS and JavaScript for better branding
       before_closing_head_tag: fn _ ->
+        # ExDoc 0.38's search reads this meta tag unconditionally (a TypeError on every page
+        # without it); 10 is ExDoc's documented default
         """
+        <meta name="exdoc:autocomplete-limit" content="10">
         <style>
         .sidebar-projectName { font-weight: bold; }
         .content h1::before { content: "🧠 "; }
@@ -449,7 +452,7 @@ defmodule Sig.MixProject do
           // Ensure section headings are properly formatted with emojis and uppercase
           const sectionHeaders = document.querySelectorAll('.content h2, .content h3, .content h4');
           sectionHeaders.forEach(header => {
-            if (!header.textContent.match(/^[🌀-🟿]/)) {
+            if (!/^[\\u{1F300}-\\u{1FAFF}]/u.test(header.textContent)) {
               // Add appropriate emoji based on header level
               const level = header.tagName.toLowerCase();
               let emoji = '';
@@ -472,7 +475,7 @@ defmodule Sig.MixProject do
       end,
 
       # Dynamic documentation discovery
-      extras: Enum.map(discover_documentation_files(), &documentation_extra/1),
+      extras: documentation_extras(),
       groups_for_extras: organize_documentation_groups(),
 
       # Module groups for better API organization
@@ -531,12 +534,12 @@ defmodule Sig.MixProject do
         # Mix Tasks - Release Management
         "Mix Tasks: Release": [
           ~r/Mix.Tasks.Changelog/,
-          ~r/Mix.Tasks.Release/,
-          ~r/Mix.Tasks.Gitlab/
+          ~r/Mix.Tasks.Release/
         ],
 
         # Blackboard System
         "Blackboard System": [
+          ~r/^Blackboard(\.|$)/,
           ~r/Sig.Blackboard/
         ],
 
@@ -557,7 +560,11 @@ defmodule Sig.MixProject do
       ],
 
       # Enhanced sidebar and navigation
+      # AGENTS.md and CLAUDE.md link to `.ai/` from a Majordomus-generated region, which is
+      # never hand-edited; this page answers that link inside the ExDoc output
+      assets: %{"priv/docs_assets/ai" => ".ai"},
       nest_modules_by_prefix: [
+        Blackboard,
         Mix.Tasks,
         SigWeb,
         Sig
@@ -567,8 +574,10 @@ defmodule Sig.MixProject do
       filter_modules: fn module, _metadata ->
         case to_string(module) do
           "Elixir." <> name ->
-            # Include all Sig modules and Mix.Tasks
-            String.starts_with?(name, "Sig") or String.starts_with?(name, "Mix.Tasks")
+            # Sig modules, Mix.Tasks and the top-level Blackboard namespace (ADR-0010), whose
+            # modules the guides link to
+            String.starts_with?(name, "Sig") or String.starts_with?(name, "Mix.Tasks") or
+              name == "Blackboard" or String.starts_with?(name, "Blackboard.")
 
           _ ->
             false
@@ -576,13 +585,28 @@ defmodule Sig.MixProject do
       end,
 
       # Enhanced source linking
-      source_url_pattern: "https://gitlab.com/korczis/sig/-/blob/main/%{path}#L%{line}"
+      source_url_pattern: "https://github.com/korczis/sig/blob/main/%{path}#L%{line}"
 
       # JavaScript and CSS customization paths
       # proglang: "elixir",
       # before_closing_head_tag: &docs_before_closing_head_tag/1,
       # before_closing_body_tag: &docs_before_closing_body_tag/1
     ]
+  end
+
+  # ExDoc resolves a Markdown link to an extra by its base name alone, and of the extras that
+  # share one the last listed wins. The root README is listed last, so every `README.md` link
+  # (most of them mean the root, some from Majordomus-generated text that is never hand-edited)
+  # opens the root README's page; a link to docs/README.md or docs/garden/README.md uses its
+  # GitHub URL in the Markdown source.
+  @doc false
+  def documentation_extras do
+    {root_readme, others} =
+      discover_documentation_files()
+      |> Enum.map(&documentation_extra/1)
+      |> Enum.split_with(&(&1 == documentation_extra("README.md")))
+
+    others ++ root_readme
   end
 
   # Several extras share a base name (README.md in the root, docs/ and docs/garden/). ExDoc

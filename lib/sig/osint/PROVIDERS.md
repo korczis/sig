@@ -92,7 +92,7 @@ regeneration is a warning, which `--strict` turns into a failure. `--provider=ID
 provider, `--verbose` lists the modules checked.
 
 CI runs `mix osint.validate_providers --strict` and `mix osint.generate_providers --check`
-(GitLab job `validate:osint_providers`, and the GitHub workflows).
+(the `elixir` job of `.github/workflows/ci.yml`).
 
 ## Turning a stub into a live provider
 

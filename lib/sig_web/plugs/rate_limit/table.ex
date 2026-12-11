@@ -4,7 +4,7 @@ defmodule SigWeb.Plugs.RateLimit.Table do
 
   An ETS table dies with the process that created it. The plug's `init/1` runs when the
   router is compiled, so a table created there does not exist at runtime; one created in a
-  request would die with the request. This process, started by `Sig.Application`, creates
+  request would die with the request. This process, started by the application supervisor (`lib/sig/application.ex`), creates
   the table at boot and removes expired windows every `:sweep_interval_ms` (default one
   minute) with `SigWeb.Plugs.RateLimit.cleanup_expired/1`.
   """

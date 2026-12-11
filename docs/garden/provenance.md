@@ -262,9 +262,9 @@ All garden adoptions must pass identical validation as native development:
 ## References
 
 - [ADR-0008: Garden Read-Only Legacy Integration](../adrs/adr-0008-garden-read-only-legacy-integration.md)
-- [Garden Directory](../../garden/README.md)
-- [Project Instructions](../root/PROJECT_INSTRUCTIONS.md) - Garden workflow
-- [System Instructions](../root/SYSTEM_INSTRUCTIONS.md) - Garden constraints
+- [Garden Directory](https://github.com/korczis/sig/blob/main/garden/README.md)
+- [Project Instructions](https://github.com/korczis/sig/blob/main/docs/root/PROJECT_INSTRUCTIONS.md) - Garden workflow
+- [System Instructions](https://github.com/korczis/sig/blob/main/docs/root/SYSTEM_INSTRUCTIONS.md) - Garden constraints
 
 ---
 

@@ -10,7 +10,9 @@ defmodule Mix.Tasks.Docs.Sync do
       <!-- contents:end -->
 
   Each item starts with a link whose target names one entry of the README's directory; a
-  trailing `/` marks a directory. Indented lines continue the item above them, and blank lines
+  trailing `/` marks a directory. An entry ExDoc does not publish (a directory, a source file)
+  may link to its URL instead, as `- [scripts/](https://github.com/korczis/sig/tree/main/x/scripts)`:
+  then the link text names the entry, and the URL must end with that name. Indented lines continue the item above them, and blank lines
   are allowed. The entries of a directory are its files and directories, except the README
   itself, dotfiles and anything git ignores. READMEs without the markers are not checked.
 
@@ -58,7 +60,7 @@ defmodule Mix.Tasks.Docs.Sync do
     staged_only: :boolean
   ]
 
-  @item ~r/^[-*] \[[^\]]*\]\(([^)\s]+)\)/
+  @item ~r/^[-*] \[([^\]]*)\]\(([^)\s]+)\)/
 
   @impl Mix.Task
   def run(args) do
@@ -181,7 +183,12 @@ defmodule Mix.Tasks.Docs.Sync do
           [{:blank, line} | tokens]
 
         match = Regex.run(@item, line) ->
-          [{:item, entry_name(Enum.at(match, 1)), [line]} | tokens]
+          [_, text, target] = match
+
+          case entry_name(text, target) do
+            {:ok, name} -> [{:item, name, [line]} | tokens]
+            :error -> [{:malformed, line} | tokens]
+          end
 
         String.match?(line, ~r/^\s/) and match?([{:item, _, _} | _], tokens) ->
           [{:item, name, item_lines} | rest] = tokens
@@ -194,7 +201,21 @@ defmodule Mix.Tasks.Docs.Sync do
     |> Enum.reverse()
   end
 
-  defp entry_name(target) do
+  # a URL target: the text names the entry, and the URL's path must end with it
+  defp entry_name(text, target) do
+    if target =~ ~r{\Ahttps?://} do
+      name = text |> String.trim() |> path_name()
+      url_path = URI.parse(target).path || ""
+
+      if name != "" and String.ends_with?(String.trim_trailing(url_path, "/"), "/" <> name),
+        do: {:ok, name},
+        else: :error
+    else
+      {:ok, path_name(target)}
+    end
+  end
+
+  defp path_name(target) do
     target
     |> String.split("#")
     |> hd()

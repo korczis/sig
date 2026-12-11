@@ -4,8 +4,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Sig is an Elixir/Phoenix LiveView application: an OSINT platform for Czech public registries,
 a multi-agent system coordinated over a blackboard, and a set of LiveView "labs". Origin is
-GitLab (`git@gitlab.com:korczis/sig.git`); production runs on Fly.io (`fly.toml`,
-https://sig-prismatic.fly.dev). Read `README.md` and `AGENTS.md` before a change; `AGENTS.md`
+GitHub (`git@github.com:korczis/sig.git`, public); production is the static GitHub Pages site
+https://korczis.github.io/sig/ (docs, OpenAPI, the wasm demo). The Phoenix app has no host
+while Fly.io is dormant (`fly.toml` stays in the tree; `.ai/repo/adrs/0003-*` records the
+move). Read `README.md` and `AGENTS.md` before a change; `AGENTS.md`
 is the full agent rulebook and `docs/adrs/` holds the decisions it enforces.
 
 ## Toolchain and setup
@@ -26,7 +28,7 @@ mix test                           # whole suite (needs Postgres)
 mix test test/sig/osint/coordinator_test.exs:42   # one file, or one test by line
 mix test --failed                  # re-run what failed last time
 mix check.quick                    # strict compile, format, naming, credo (warnings+errors), test --max-failures=1
-mix quality.ci                     # what CI runs, with JUnit reports
+mix quality.ci                     # a subset of the CI gates, with JUnit reports (CI: .github/workflows/ci.yml)
 mix coveralls.html                 # coverage (threshold in mix.exs is 15%, not the 90% README claims)
 mix format
 mix docs.validate --strict && mix adr.validate --strict && mix docs.sync --check
@@ -107,10 +109,26 @@ what they actually do before building on them.
 
 ## CI and deploy
 
-GitLab CI is `.gitlab-ci.yml` composed from `.gitlab-ci/base.yml` and
-`.gitlab-ci/jobs/*.yml` (stages: validate, build, test, security, deploy).
-`.github/workflows/` also exists, but origin is GitLab. Deploy is `flyctl deploy` from `main`
-(Dockerfile multi-stage build; `meilisearch-fly.toml` for the search instance).
+CI is GitHub Actions, `.github/workflows/ci.yml` (on pull requests, branch pushes, on demand,
+and called by `pages.yml`): job `elixir` runs every Mix gate listed above plus
+the suite (`mix coveralls.cobertura --warnings-as-errors`, Cobertura report kept as the
+`coverage` artifact) against a Postgres 18 service; `rust` runs cargo fmt, clippy
+`-D warnings` and tests; `wasm` runs `scripts/wasm.sh`; `assets` builds the production assets
+(`MIX_ENV=prod`). Toolchains come only from `.tool-versions` and `.node-version`
+(`mix node.validate` refuses a workflow that sets its own node). Deploy is GitHub Pages from
+`main` (`pages.yml`, behind `ci.yml`); no workflow deploys to Fly.io. `docs/CI_CD_PIPELINE.md`
+has the details and the GitLab gates that were dropped.
+
+Production is https://korczis.github.io/sig/, built by `mix site.build` (`lib/sig/site*`) after
+`mix docs` and deployed by `pages.yml` on every push to `main`: ci → build → deploy → verify
+(`verify.yml`, Playwright against the served site). Locally:
+`yarn --cwd assets install && mix docs && mix site.build --base / && python3 -m http.server -d _site 8099`;
+it needs Node, and Rust with the `wasm32-unknown-unknown` target (`scripts/wasm.sh`).
+`mix site.build` fails on any broken internal link, ExDoc pages included, so a Markdown extra
+links to a file ExDoc does not publish by its `https://github.com/korczis/sig/blob/main/...`
+URL (and a README contents item may do so too, `mix docs.sync` reads its link text).
+`mix test test/sig/site_test.exs` builds the site into a tmp dir and checks every internal link;
+the `elixir` CI job therefore sets up Node, the yarn packages and Rust wasm32 before the suite.
 
 <!-- majordomus:begin 4fe564d9100b f2d9a1017395dba3 -->
 # CLAUDE.md

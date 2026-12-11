@@ -160,7 +160,6 @@ defmodule Mix.Tasks.Validate.Dot.Notation do
       "lib/mix/tasks/deploy.ex",
       "lib/mix/tasks/env.ex",
       "lib/mix/tasks/git.ex",
-      "lib/mix/tasks/gitlab.ex",
       "lib/mix/tasks/health.ex",
       "lib/mix/tasks/prompts.ex",
       "lib/mix/tasks/dev.ex"

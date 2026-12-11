@@ -90,7 +90,7 @@ Related: ADR-XXXX, MVP.md coordination update"
 - **[README.md](../README.md)** - Project overview and quick start
 - **[AGENTS.md](../AGENTS.md)** - Complete agent behavioral guidelines  
 - **[MVP.md](../MVP.md)** - Current development status and coordination
-- **[docs/adrs/](../docs/adrs/)** - All architectural decisions
+- **[docs/adrs/](https://github.com/korczis/sig/tree/main/docs/adrs)** - All architectural decisions
 - **ADR-0001** - Core system instructions (foundational)
 - **ADR-0002** - Alpine-climbing workflow methodology
 - **ADR-0009** - Mix task dot notation requirements (CRITICAL)

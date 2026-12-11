@@ -13,9 +13,8 @@ defmodule Mix.Tasks.Test.UiCoverage do
 
   It writes `priv/static/test-results/index.html` with its assets and JSON data beside it.
   The application does not serve that directory (no route or static path names it, and no
-  image builds it); CI keeps it instead: `.github/workflows/deploy-with-tests.yml` runs this
-  task and uploads the directory as its `test-results` artifact. Open `index.html` locally,
-  or download the artifact. The UI includes:
+  image builds it), and no CI job runs this task: `.github/workflows/ci.yml` runs the test
+  suite itself. Run it locally and open `index.html`. The UI includes:
   - Real-time test execution
   - Coverage heatmaps
   - Failed test analysis

@@ -12,11 +12,11 @@
 
 ## Navigation
 
-**Current Location**: [Home](../../README.md) > [ADRs](../adrs/) > ADR-0008
+**Current Location**: [Home](../../README.md) > [ADRs](https://github.com/korczis/sig/tree/main/docs/adrs) > ADR-0008
 
 ### Quick Links
 
-- **📚 [ADR Directory](./)** - Return to ADRs index
+- **📚 [ADR Directory](https://github.com/korczis/sig/tree/main/docs/adrs)** - Return to ADRs index
 - **🏠 [Documentation Home](../../README.md)** - Main project documentation
 - **🏗️ Project Plan** - Current project status and coordination
 
@@ -24,9 +24,9 @@
 
 - [ADR-0001: Core System Instructions](./adr-0001-core-system-instructions.md) - Foundational development principles
 - [ADR-0002: Project Instructions & Workflow](./adr-0002-project-instructions-and-workflow.md) - Alpine-climbing methodology
-- [Project Instructions](../root/PROJECT_INSTRUCTIONS.md) - Development workflow guidelines
-- [System Instructions](../root/SYSTEM_INSTRUCTIONS.md) - Core development constraints
-- [Documentation Standards](../root/DOCUMENTATION_STANDARDS.md) - Formatting requirements
+- [Project Instructions](https://github.com/korczis/sig/blob/main/docs/root/PROJECT_INSTRUCTIONS.md) - Development workflow guidelines
+- [System Instructions](https://github.com/korczis/sig/blob/main/docs/root/SYSTEM_INSTRUCTIONS.md) - Core development constraints
+- [Documentation Standards](https://github.com/korczis/sig/blob/main/docs/root/DOCUMENTATION_STANDARDS.md) - Formatting requirements
 <!-- NAV_END -->
 
 ## Overview
@@ -514,9 +514,9 @@ If fundamental issues arise:
 - [ADR-0002: Project Instructions & Workflow](./adr-0002-project-instructions-and-workflow.md) - Alpine-climbing methodology requirements
 - [ADR-0006: Documentation Synchronization and Justfile Integration](./adr-0006-documentation-synchronization-and-justfile-integration.md) - Documentation standards
 - [ADR-0007: Strict Compilation and CI Consistency](./adr-0007-strict-compilation-and-ci-consistency.md) - Quality gate requirements
-- [Project Instructions](../root/PROJECT_INSTRUCTIONS.md) - Development workflow guidelines
-- [System Instructions](../root/SYSTEM_INSTRUCTIONS.md) - Core development constraints
-- [Documentation Standards](../root/DOCUMENTATION_STANDARDS.md) - Formatting and validation requirements
+- [Project Instructions](https://github.com/korczis/sig/blob/main/docs/root/PROJECT_INSTRUCTIONS.md) - Development workflow guidelines
+- [System Instructions](https://github.com/korczis/sig/blob/main/docs/root/SYSTEM_INSTRUCTIONS.md) - Core development constraints
+- [Documentation Standards](https://github.com/korczis/sig/blob/main/docs/root/DOCUMENTATION_STANDARDS.md) - Formatting and validation requirements
 - [Agents Guidelines](../../AGENTS.md) - Agent development standards and tool usage
 
 ### External Resources

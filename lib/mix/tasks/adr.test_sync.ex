@@ -247,7 +247,7 @@ defmodule Mix.Tasks.Adr.TestSync do
     failed_validations =
       Enum.filter(validations, fn {_key, result} -> result.status == :failed end)
 
-    overall_status = if length(failed_validations) == 0, do: :passed, else: :failed
+    overall_status = if failed_validations == [], do: :passed, else: :failed
 
     %{
       adr: adr,
@@ -293,7 +293,7 @@ defmodule Mix.Tasks.Adr.TestSync do
       end
 
     %{
-      status: if(length(issues) == 0, do: :passed, else: :failed),
+      status: if(issues == [], do: :passed, else: :failed),
       issues: issues,
       missing_sections: missing_sections,
       word_count: word_count
@@ -328,7 +328,7 @@ defmodule Mix.Tasks.Adr.TestSync do
       end
 
     %{
-      status: if(length(issues) == 0, do: :passed, else: :failed),
+      status: if(issues == [], do: :passed, else: :failed),
       issues: issues,
       declared_status: adr.status,
       implementation_status: implementation_status
@@ -364,7 +364,7 @@ defmodule Mix.Tasks.Adr.TestSync do
       end
 
     %{
-      status: if(length(issues) == 0, do: :passed, else: :failed),
+      status: if(issues == [], do: :passed, else: :failed),
       issues: issues,
       references: adr.cross_references,
       invalid_references: invalid_refs,
@@ -377,7 +377,7 @@ defmodule Mix.Tasks.Adr.TestSync do
     compliance_issues = check_implementation_compliance(adr)
 
     %{
-      status: if(length(compliance_issues) == 0, do: :passed, else: :failed),
+      status: if(compliance_issues == [], do: :passed, else: :failed),
       issues: compliance_issues,
       compliance_score: calculate_compliance_score(adr, compliance_issues)
     }
@@ -428,7 +428,7 @@ defmodule Mix.Tasks.Adr.TestSync do
       end
 
     %{
-      status: if(length(issues) == 0, do: :passed, else: :failed),
+      status: if(issues == [], do: :passed, else: :failed),
       issues: issues,
       existing_tests: test_files,
       missing_test_types: missing_test_types
@@ -470,7 +470,7 @@ defmodule Mix.Tasks.Adr.TestSync do
       end
 
     %{
-      status: if(length(issues) == 0, do: :passed, else: :failed),
+      status: if(issues == [], do: :passed, else: :failed),
       issues: issues,
       has_examples: has_examples,
       documentation_score: calculate_documentation_score(adr)

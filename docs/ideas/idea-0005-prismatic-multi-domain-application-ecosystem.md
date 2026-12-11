@@ -176,7 +176,7 @@ _If we systematically expand Prismatic across nine strategic domains with 81+ sp
 
 **Related Documentation:**
 
-- [Blackboard System](../../lib/blackboard/README.md) - Communication backbone
+- [Blackboard System](https://github.com/korczis/sig/blob/main/lib/blackboard/README.md) - Communication backbone
 - Project Plan - Strategic coordination
 - [README](../../README.md) - Project overview
 
@@ -296,5 +296,5 @@ _If we systematically expand Prismatic across nine strategic domains with 81+ sp
 ---
 
 **Template Version:** 1.0.0  
-**Schema:** [idea.schema.json](../schemas/idea.schema.json)  
+**Schema:** [idea.schema.json](https://github.com/korczis/sig/blob/main/docs/schemas/idea.schema.json)  
 **ADR Reference:** [ADR-0011](../adrs/adr-0011-ideas-system-architecture.md)

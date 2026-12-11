@@ -93,6 +93,15 @@ lib/mix/
 - `mix osint.validate_providers --strict` ✅ - Check every provider against the provider
   contract (metadata keys, `provider_info/0`, unique ids, no fabricated results, stub contract)
 
+### Site Tasks (`mix site.*`)
+- `mix site.build` ✅ - Build the static GitHub Pages site (production, `.ai/repo/adrs/0003`)
+  into `_site/` with `Sig.Site`: landing with derived numbers, provider catalogue and
+  `providers.json`, `openapi.json` with Swagger UI, rendered ADRs, the ExDoc output (run
+  `mix docs` first), the `sig_core.wasm` demo, `revision.txt`. `--base /` for a local server
+  (`python3 -m http.server -d _site 8099`), `--out DIR`, `--docs DIR`. Needs `yarn install` in
+  `assets/`, Rust with the `wasm32-unknown-unknown` target and Node. Fails on any broken
+  internal link outside the ExDoc output; `.github/workflows/pages.yml` runs it on main.
+
 ### Planned Tasks
 - `mix hooks.*` 📋 - Git hooks installation and management
 - `mix blackboard.*` 📋 - Blackboard system utilities
@@ -128,7 +137,7 @@ mix adr.validate
 
 **Integration Points**:
 
-- **CI/CD**: Can be integrated into GitLab CI pipeline to prevent architectural drift
+- **CI/CD**: The `elixir` job of [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) runs `mix adr.validate --strict` to prevent architectural drift
 - **Git Hooks**: Suitable for pre-commit validation (planned for future development environment standards)
 - **Development Workflow**: Supports [`ADR-0002`](../../docs/adrs/adr-0002-project-instructions-and-workflow.md) traceability requirements
 
@@ -192,11 +201,9 @@ mix adr.validate || exit 1
 **CI/CD Pipeline**:
 
 ```yaml
-# GitLab CI integration
-adr_validation:
-  stage: lint
-  script:
-    - mix adr.validate
+# .github/workflows/ci.yml, job `elixir`
+- name: ADRs
+  run: mix adr.validate --strict
 ```
 
 **Development Aliases** (add to [`mix.exs`](../../mix.exs)):

@@ -192,9 +192,10 @@ Update all documentation to mandate:
 
 ## References
 
-- [GitLab CI Pipeline Configuration](../../.gitlab-ci.yml)
-- [Mix Project Configuration](../../mix.exs)
-- [Pre-commit Hooks Installation Script](../../scripts/install-precommit-hooks.sh)
+- [CI workflow](https://github.com/korczis/sig/blob/main/.github/workflows/ci.yml) (GitHub Actions; it replaced the GitLab CI
+  pipeline on 2026-12-11)
+- [Mix Project Configuration](https://github.com/korczis/sig/blob/main/mix.exs)
+- [Pre-commit Hooks Installation Script](https://github.com/korczis/sig/blob/main/scripts/install-precommit-hooks.sh)
 - [ADR-0001: Core System Instructions](adr-0001-core-system-instructions.md)
 - [ADR-0002: Project Instructions & Workflow](adr-0002-project-instructions-and-workflow.md)
 

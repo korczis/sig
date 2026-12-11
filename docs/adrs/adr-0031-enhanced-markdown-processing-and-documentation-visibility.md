@@ -18,7 +18,7 @@ The current documentation system has several limitations that reduce the visibil
 
 ### Current Implementation Issues
 
-The [`AdrsLive`](../../lib/sig_web/live/adrs_live.ex) module uses a basic `render_markdown/1` function with regex patterns:
+The [`AdrsLive`](https://github.com/korczis/sig/blob/main/lib/sig_web/live/adrs_live.ex) module uses a basic `render_markdown/1` function with regex patterns:
 
 ```elixir
 defp render_markdown(content) do
@@ -82,7 +82,7 @@ related = ["idea-0001", "adr-0010"]
 
 ### 3. Enhanced Documentation Processing
 
-Create unified markdown processing module [`Sig.Documentation.Processor`](../../lib/sig/documentation/processor.ex):
+Create unified markdown processing module [`Sig.Documentation.Processor`](https://github.com/korczis/sig/blob/main/lib/sig/documentation/processor.ex):
 - TOML frontmatter parsing
 - Earmark-based content rendering
 - Metadata extraction and validation
@@ -91,17 +91,17 @@ Create unified markdown processing module [`Sig.Documentation.Processor`](../../
 
 ### 4. Remove Visibility Limitations
 
-Update [`AdrsLive.load_adrs/0`](../../lib/sig_web/live/adrs_live.ex) to remove hardcoded 5-document limit and process all available ADRs and IDEAs.
+Update [`AdrsLive.load_adrs/0`](https://github.com/korczis/sig/blob/main/lib/sig_web/live/adrs_live.ex) to remove hardcoded 5-document limit and process all available ADRs and IDEAs.
 
 ### 5. Create Ideas Live Page
 
-Implement `IdeasLive` module following same patterns as [`AdrsLive`](../../lib/sig_web/live/adrs_live.ex) for IDEAS visibility.
+Implement `IdeasLive` module following same patterns as [`AdrsLive`](https://github.com/korczis/sig/blob/main/lib/sig_web/live/adrs_live.ex) for IDEAS visibility.
 
 ## Implementation Plan
 
 ### Phase 1: Core Infrastructure (1 week)
 - [ ] Add Earmark dependency to [`mix.exs`](mix.exs:57)
-- [ ] Create [`Sig.Documentation.Processor`](../../lib/sig/documentation/processor.ex) module
+- [ ] Create [`Sig.Documentation.Processor`](https://github.com/korczis/sig/blob/main/lib/sig/documentation/processor.ex) module
 - [ ] Implement TOML frontmatter parsing
 - [ ] Add comprehensive tests for document processing
 
@@ -112,7 +112,7 @@ Implement `IdeasLive` module following same patterns as [`AdrsLive`](../../lib/s
 - [ ] Update documentation templates
 
 ### Phase 3: LiveView Enhancement (1 week)
-- [ ] Update [`AdrsLive`](../../lib/sig_web/live/adrs_live.ex) to use new processor
+- [ ] Update [`AdrsLive`](https://github.com/korczis/sig/blob/main/lib/sig_web/live/adrs_live.ex) to use new processor
 - [ ] Remove hardcoded document limits
 - [ ] Create `IdeasLive` module
 - [ ] Add proper navigation between ADRs and IDEAs

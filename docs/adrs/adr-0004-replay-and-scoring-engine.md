@@ -131,7 +131,7 @@ These risks are acceptable. Without replay and scoring, Prismatic would be anecd
 ## 📚 References
 
 * `STANDARDIZATION_REPORT.md` — metrics definitions.
-* [`DOCUMENTATION_STANDARDS.md`](../root/DOCUMENTATION_STANDARDS.md)
+* [`DOCUMENTATION_STANDARDS.md`](https://github.com/korczis/sig/blob/main/docs/root/DOCUMENTATION_STANDARDS.md)
 * ADR-0001 (Core System Instructions)
 * ADR-0002 (Workflow)
 * ADR-0003 (Traits vs Modalities)

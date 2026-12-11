@@ -31,7 +31,7 @@ This document implements and enforces the following ADRs:
 
 - **MANDATORY**: Always use `mix compile --strict --all --force --warnings-as-errors` for ALL compilation
 - **MANDATORY**: Run `mix precommit` before EVERY commit - MUST NOT commit when precommit fails
-- **MANDATORY**: `mix precommit` MUST exactly mirror the GitLab CI pipeline (single source of truth)
+- **MANDATORY**: `mix precommit` runs the staged-file subset of the gates in `.github/workflows/ci.yml`; CI runs every gate and the whole suite
 - **MANDATORY**: ALL Mix tasks MUST use dot notation (e.g., `mix adr.validate` NOT `mix adr validate`)
 - **MANDATORY**: One module per file for ALL Mix task subcommands - NO monolithic task modules
 - **MANDATORY**: File naming conventions enforced by `mix naming.validate` in precommit pipeline
@@ -44,7 +44,7 @@ This document implements and enforces the following ADRs:
 
 ## Deployment & Testing Standards (MANDATORY)
 
-**Feature Branch Workflow** (ENFORCED by GitHub Actions):
+**Feature Branch Workflow** (CI: `.github/workflows/ci.yml` on every pull request and branch push):
 
 - **MANDATORY**: ALL work MUST be done on feature branches following naming convention: `type/description`
   - Valid types: `feature/`, `fix/`, `hotfix/`, `docs/`, `refactor/`, `test/`, `chore/`
@@ -66,13 +66,14 @@ This document implements and enforces the following ADRs:
   - `test/adr/compliance/adr_NNNN_compliance_test.exs` - Compliance verification
 - **MANDATORY**: ADR-code synchronization MUST be validated: `mix adr.test_sync --validate-all`
 - **MANDATORY**: OSINT providers MUST be validated: `mix osint.validate_providers`
-- **MANDATORY**: Test results and coverage come from CI, not from the app: the GitLab `test`
-  job keeps the JUnit report and the Cobertura coverage of every pipeline. No image runs the
-  suite (it needs Postgres), so the app serves no test or coverage page (ADR-0052, amended)
+- **MANDATORY**: Test results and coverage come from CI, not from the app: the `elixir` job
+  of `.github/workflows/ci.yml` runs the suite against a Postgres service and keeps the
+  Cobertura coverage as the `coverage` artifact. No image runs the suite (it needs Postgres),
+  so the app serves no test or coverage page (ADR-0052, amended)
 
 **Deployment Pipeline** (AUTOMATED):
 
-- **MANDATORY**: Only `main` branch deploys to production
+- **MANDATORY**: Only `main` deploys, to GitHub Pages (`https://korczis.github.io/sig/`), through `pages.yml` behind `ci.yml`; the Phoenix app has no host while Fly.io is dormant
 - **MANDATORY**: Deployment MUST pass comprehensive test suite (unit, integration, smoke, performance)
 - **MANDATORY**: Post-deployment smoke tests MUST verify production functionality
 - **MANDATORY**: The pipeline that deploys a commit keeps its test reports and coverage
@@ -222,7 +223,7 @@ just sync-docs              # Comprehensive README synchronization via Justfile
 
 **Essential Agent Commands**: All agents MUST use these standardized commands:
 
-- `mix precommit` - **MANDATORY before EVERY commit** - mirrors CI pipeline exactly
+- `mix precommit` - **MANDATORY before EVERY commit** - the staged-file subset of the CI gates
 - `mix compile --strict --all --force --warnings-as-errors` - **MANDATORY for ALL compilation**
 - `mix validate` - runs every validation task (`adr.validate`, `naming.validate`, `node.validate`); `mix precommit` runs it with `--staged-only`
 - `mix adr.validate --strict` - **MANDATORY ADR validation** (dot notation required)
@@ -448,7 +449,7 @@ Examples:
 
 - [README.md](README.md) - Project overview and quick start guide
 - [MVP.md](MVP.md) - Project coordination and current status
-- [docs/adrs/](docs/adrs/) - All architectural decisions and system instructions
+- [docs/adrs/](https://github.com/korczis/sig/tree/main/docs/adrs) - All architectural decisions and system instructions
 
 ### Architecture Decisions
 
@@ -464,7 +465,7 @@ Examples:
 
 ```bash
 # MANDATORY Commands (MUST use before every commit)
-mix precommit                   # **MANDATORY** - Pre-commit validation (mirrors CI)
+mix precommit                   # **MANDATORY** - Pre-commit validation (subset of CI)
 mix compile --strict --all --force --warnings-as-errors  # **MANDATORY** compilation
 
 # Environment setup
@@ -530,7 +531,7 @@ mix git.install.hooks           # **MANDATORY** - Install git hooks with Mix int
 _This document ensures all agents (human and LLM) follow consistent development standards aligned with the Sig project's architectural decisions, comprehensive tooling, agent-powered development workflows, alpine-climbing methodology, and **mandatory 100% documentation compliance**._
 
 **Project Status**: Production-ready with comprehensive tooling, agent-powered development, **MANDATORY automated documentation synchronization**
-**GitLab Project ID**: 73713761
+**Repository**: https://github.com/korczis/sig (`git@github.com:korczis/sig.git`)
 **Current Version**: 0.2.1
 **Documentation Compliance**: 100% validation enforced through CI/CD and pre-commit hooks
 **Documentation Synchronization**: **MANDATORY** - All code changes MUST automatically update README.md, MVP.md, ADRs, and cross-references

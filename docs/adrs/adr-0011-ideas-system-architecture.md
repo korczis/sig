@@ -34,7 +34,7 @@ We adopt a comprehensive **Ideas System** for structured innovation management i
 
 ### Garden Inspiration: Comtesse Ideas System
 
-Analysis of the Comtesse project ([Garden Documentation](../garden/comtesse/capability-overview.md)) reveals a sophisticated Ideas system with:
+Analysis of the Comtesse project ([Garden Documentation](https://github.com/korczis/sig/blob/main/docs/garden/comtesse/capability-overview.md)) reveals a sophisticated Ideas system with:
 
 - **Structured Format**: Dual markdown/JSON representation with schema validation
 - **Lifecycle Management**: Clear progression from Draft → Promoted → Archived
@@ -347,13 +347,13 @@ mix validate                            # Includes idea compliance checking
 
 ### Templates and Schemas
 
-- [IDEA Template](../templates/IDEA.md) - Markdown template for new ideas
-- [IDEA JSON Template](../templates/IDEA.json) - JSON template for structured data
-- [Ideas JSON Schema](../schemas/idea.schema.json) - Validation schema
+- [IDEA Template](https://github.com/korczis/sig/blob/main/docs/templates/IDEA.md) - Markdown template for new ideas
+- [IDEA JSON Template](https://github.com/korczis/sig/blob/main/docs/templates/IDEA.json) - JSON template for structured data
+- [Ideas JSON Schema](https://github.com/korczis/sig/blob/main/docs/schemas/idea.schema.json) - Validation schema
 
 ### Garden Reference
 
-- [Comtesse Analysis](../garden/comtesse/capability-overview.md) - Original inspiration source
+- [Comtesse Analysis](https://github.com/korczis/sig/blob/main/docs/garden/comtesse/capability-overview.md) - Original inspiration source
 
 ## Compliance Statement
 

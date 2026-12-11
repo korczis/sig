@@ -471,10 +471,10 @@ mix precommit
 ## 📚 Related Documentation
 
 - **[`docs/ENVIRONMENT.md`](docs/ENVIRONMENT.md)** - Comprehensive environment guide
-- **[`lib/mix/TOOLING.md`](lib/mix/TOOLING.md)** - Development tooling documentation
+- **[`lib/mix/TOOLING.md`](https://github.com/korczis/sig/blob/main/lib/mix/TOOLING.md)** - Development tooling documentation
 - **[`README.md`](README.md)** - Project overview and quick start
-- **[`SYSTEM_INSTRUCTIONS.md`](docs/root/SYSTEM_INSTRUCTIONS.md)** - Core system instructions
-- **[`PROJECT_INSTRUCTIONS.md`](docs/root/PROJECT_INSTRUCTIONS.md)** - Project workflow guidelines
+- **[`SYSTEM_INSTRUCTIONS.md`](https://github.com/korczis/sig/blob/main/docs/root/SYSTEM_INSTRUCTIONS.md)** - Core system instructions
+- **[`PROJECT_INSTRUCTIONS.md`](https://github.com/korczis/sig/blob/main/docs/root/PROJECT_INSTRUCTIONS.md)** - Project workflow guidelines
 
 ## 🎉 Implementation Status
 

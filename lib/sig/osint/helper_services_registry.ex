@@ -620,7 +620,7 @@ defmodule Sig.OSINT.HelperServicesRegistry do
         result != :ok
       end)
 
-    if length(failed_validations) == 0 do
+    if failed_validations == [] do
       {:ok, "All #{length(services)} helper services have valid real implementations"}
     else
       {:error, "#{length(failed_validations)} services failed validation", failed_validations}

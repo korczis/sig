@@ -251,22 +251,22 @@ Supervisor.start_link(children, strategy: :one_for_one)
 
 ### Primary Documentation
 
-- **[Agent System README](lib/sig/agents/README.md)** - Complete agent system documentation
-- **[LLM System README](lib/sig/llm/README.md)** - Comprehensive LLM integration guide  
+- **[Agent System README](https://github.com/korczis/sig/blob/main/lib/sig/agents/README.md)** - Complete agent system documentation
+- **[LLM System README](https://github.com/korczis/sig/blob/main/lib/sig/llm/README.md)** - Comprehensive LLM integration guide  
 - **[Garden Provenance Log](docs/garden/provenance.md)** - Complete attribution and licensing
-- **[Prismatic Analysis](docs/garden/prismatic/capability-overview.md)** - Source project analysis
+- **[Prismatic Analysis](https://github.com/korczis/sig/blob/main/docs/garden/prismatic/capability-overview.md)** - Source project analysis
 
 ### Architecture References
 
 - **[ADR-0008](docs/adrs/adr-0008-garden-read-only-legacy-integration.md)** - Garden integration policy
-- **[System Instructions](docs/root/SYSTEM_INSTRUCTIONS.md)** - Development guidelines
+- **[System Instructions](https://github.com/korczis/sig/blob/main/docs/root/SYSTEM_INSTRUCTIONS.md)** - Development guidelines
 - **[Agent Rules](AGENTS.md)** - Development standards and protocols
 
 ### Source Analysis  
 
-- **[Prismatic Garden](docs/garden/prismatic/)** - Complete source project analysis
+- **[Prismatic Garden](https://github.com/korczis/sig/tree/main/docs/garden/prismatic)** - Complete source project analysis
 - **[Garden Portfolio](docs/garden/garden-analysis-summary.md)** - Strategic overview
-- **[Branch Analysis](docs/garden/prismatic/branch-analysis.md)** - Detailed branch examination
+- **[Branch Analysis](https://github.com/korczis/sig/blob/main/docs/garden/prismatic/branch-analysis.md)** - Detailed branch examination
 
 ---
 

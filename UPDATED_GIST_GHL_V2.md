@@ -10,13 +10,13 @@ This document is part of the **General Honest License (GHL) Ecosystem**—a comp
 
 **🏛️ Variant Classification**: **GHL Reference (Historical Archive)**
 **📍 Canonical Authority**: [GHL Core v2.0](https://gitlab.com/korczis/sig/-/blob/main/LICENSE.md)
-**🗂️ Complete Registry**: [GHL Ecosystem Registry](https://gitlab.com/korczis/sig/-/blob/main/GHL_ECOSYSTEM_REGISTRY.md)
+**🗂️ Complete Registry**: [GHL Ecosystem Registry](GHL_ECOSYSTEM_REGISTRY.md)
 
 **Navigation Options:**
 - For **production software**: Use [GHL Core v2.0](https://gitlab.com/korczis/sig/-/blob/main/LICENSE.md) (Maximally Restrictive)
 - For **creative content**: Use GHL Creative with Absurd Honest Extension (PICA™ Series)
 - For **Czech projects**: Use [GHL International (Czech)](https://gist.github.com/2da53c372f7484758478db7aa7a6212a)
-- For **ecosystem overview**: See [GHL Ecosystem Registry](https://gitlab.com/korczis/sig/-/blob/main/GHL_ECOSYSTEM_REGISTRY.md)
+- For **ecosystem overview**: See [GHL Ecosystem Registry](GHL_ECOSYSTEM_REGISTRY.md)
 
 ---
 
@@ -118,62 +118,62 @@ This **transformation** involves:
 ### 🌟 Meta-Framework Documentation
 
 1. [Purpose, Existence, and Motivation: Why This Non-Orthodox License Exists](#purpose-existence-and-motivation-why-this-non-orthodox-license-exists)
-2. [GHL Ecosystem Overview: The Family of General Honest Licenses](#ghl-ecosystem-overview)
+2. GHL Ecosystem Overview: The Family of General Honest Licenses
 
 ### 📜 Core Legal Framework
 
 3. [Preamble and Purpose](#section-1-preamble-and-purpose)
 4. [Definitions](#section-2-definitions)
 5. [Ownership and Origin](#section-3-ownership-and-origin)
-6. [License Grant (If Issued)](#section-4-license-grant-if-issued)
-7. [Restrictions](#section-5-restrictions)
-8. [Honest Engagement Principles](#section-6-honest-engagement-principles)
-9. [Absurdity Recognition Clause](#section-7-absurdity-recognition-clause)
+6. License Grant (If Issued)
+7. Restrictions
+8. Honest Engagement Principles
+9. Absurdity Recognition Clause
 
 ### ⚖️ Enforcement and Legal Structure
 
-10. [Revocation, Enforcement, and Remedies](#section-8-revocation-enforcement-and-remedies)
-11. [Termination and Survival](#section-9-termination-and-survival)
-12. [Governing Law, Dispute Resolution, and Jurisdiction](#section-10-governing-law-dispute-resolution-and-jurisdiction)
-13. [Entire Agreement and Finality](#section-11-entire-agreement-and-finality)
-14. [Limitation of Liability](#section-12-limitation-of-liability)
-15. [Indemnification](#section-13-indemnification)
+10. Revocation, Enforcement, and Remedies
+11. Termination and Survival
+12. Governing Law, Dispute Resolution, and Jurisdiction
+13. Entire Agreement and Finality
+14. Limitation of Liability
+15. Indemnification
 
 ### 🌍 Jurisdictional and Technical Boundaries
 
-16. [Export Compliance](#section-14-export-compliance)
-17. [Cryptographic Restrictions](#section-15-cryptographic-restrictions)
-18. [Computational Scope and Environmental Constraints](#section-16-computational-scope-and-environmental-constraints)
-19. [Integration Boundaries and Third-Party Containment](#section-17-integration-boundaries-and-third-party-containment)
-20. [Mutation, Composition, and Derivative Genesis](#section-18-mutation-composition-and-derivative-genesis)
-21. [Dependency Containment and Third-Party Inheritance](#section-19-dependency-containment-and-third-party-inheritance)
-22. [Simulation, Emulation, and Cognitive Surrogacy](#section-20-simulation-emulation-and-cognitive-surrogacy)
-23. [Archival, Immutability, and Digital Eternity](#section-21-archival-immutability-and-digital-eternity)
-24. [Jurisdictional Containment and Cross-Border Invocation](#section-22-jurisdictional-containment-and-cross-border-invocation)
-25. [Organizational Context and Entity Transfer](#section-23-organizational-context-and-entity-transfer)
-26. [Network Execution, API Proxying, and Virtualization](#section-24-network-execution-api-proxying-and-virtualization)
-27. [Security Responsibilities and Intrusion Containment](#section-25-security-responsibilities-and-intrusion-containment)
-28. [Ethical Boundary Conditions and Epistemic Misuse](#section-26-ethical-boundary-conditions-and-epistemic-misuse)
-29. [Attribution, Visibility, and Branding Control](#section-27-attribution-visibility-and-branding-control)
-30. [Execution Boundaries and Hardware Affinity](#section-28-execution-boundaries-and-hardware-affinity)
-31. [Time, Recursion, and Temporal Re-entry](#section-29-time-recursion-and-temporal-re-entry)
-32. [Semantic Drift, Interpretation, and Misrepresentation](#section-30-semantic-drift-interpretation-and-misrepresentation)
-33. [Sovereign Expiry, Legacy Status, and Posthumous Mutation](#section-31-sovereign-expiry-legacy-status-and-posthumous-mutation)
-34. [Invocation Rituals, Licensing as Ceremony, and Role of Oath](#section-32-invocation-rituals-licensing-as-ceremony-and-role-of-oath)
-35. [Canonical Interpretation and Final Sovereign Word](#section-33-canonical-interpretation-and-final-sovereign-word)
+16. Export Compliance
+17. Cryptographic Restrictions
+18. Computational Scope and Environmental Constraints
+19. Integration Boundaries and Third-Party Containment
+20. Mutation, Composition, and Derivative Genesis
+21. Dependency Containment and Third-Party Inheritance
+22. Simulation, Emulation, and Cognitive Surrogacy
+23. Archival, Immutability, and Digital Eternity
+24. Jurisdictional Containment and Cross-Border Invocation
+25. Organizational Context and Entity Transfer
+26. Network Execution, API Proxying, and Virtualization
+27. Security Responsibilities and Intrusion Containment
+28. Ethical Boundary Conditions and Epistemic Misuse
+29. Attribution, Visibility, and Branding Control
+30. Execution Boundaries and Hardware Affinity
+31. Time, Recursion, and Temporal Re-entry
+32. Semantic Drift, Interpretation, and Misrepresentation
+33. Sovereign Expiry, Legacy Status, and Posthumous Mutation
+34. Invocation Rituals, Licensing as Ceremony, and Role of Oath
+35. Canonical Interpretation and Final Sovereign Word
 
 ### 🏛️ Ceremonial and Philosophical Framework
 
-36. [Oath of Licensed Invocation (Appendix I)](#section-34-oath-of-licensed-invocation-appendix-i)
-37. [Philosophical Underpinnings and Interpretive Framework](#section-35-philosophical-underpinnings-and-interpretive-framework)
-38. [Autonomous System Interaction](#section-36-autonomous-system-interaction)
-39. [Temporal Boundaries and Posthumous Considerations](#section-37-temporal-boundaries-and-posthumous-considerations)
-40. [Memory Residency and Data Extraction](#section-38-memory-residency-and-data-extraction)
-41. [Formal Verification and Correctness Claims](#section-39-formal-verification-and-correctness-claims)
-42. [Quantum Computing and Post-Quantum Considerations](#section-40-quantum-computing-and-post-quantum-considerations)
-43. [Final Supersession and Conceptual Integrity](#section-41-final-supersession-and-conceptual-integrity)
-44. [License Grant Template](#section-42-license-grant-template)
-45. [Acknowledgment of Comprehension](#section-43-acknowledgment-of-comprehension)
+36. Oath of Licensed Invocation (Appendix I)
+37. Philosophical Underpinnings and Interpretive Framework
+38. Autonomous System Interaction
+39. Temporal Boundaries and Posthumous Considerations
+40. Memory Residency and Data Extraction
+41. Formal Verification and Correctness Claims
+42. Quantum Computing and Post-Quantum Considerations
+43. Final Supersession and Conceptual Integrity
+44. License Grant Template
+45. Acknowledgment of Comprehension
 
 ---
 
@@ -412,7 +412,7 @@ For those who would appropriate, dilute, or exploit—may this License stand as 
 **Community Function**: Educational resource for license evolution and creative sovereignty development
 
 **For complete ecosystem navigation and variant selection, consult:**
-- **[GHL Ecosystem Registry](https://gitlab.com/korczis/sig/-/blob/main/GHL_ECOSYSTEM_REGISTRY.md)** - Complete navigation hub
+- **[GHL Ecosystem Registry](GHL_ECOSYSTEM_REGISTRY.md)** - Complete navigation hub
 - **[GHL Core v2.0](https://gitlab.com/korczis/sig/-/blob/main/LICENSE.md)** - Canonical restrictive version
 - **Author Contact**: korczis@gmail.com for specialized needs and variant consultation
 

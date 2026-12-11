@@ -353,7 +353,7 @@ setup_environment_files() {
             fi
 
             log_success ".envrc.local created successfully"
-            log_info "Please edit .envrc.local to add your GitLab token and other secrets"
+            log_info "Please edit .envrc.local to add your API keys and other secrets"
         else
             log_error ".envrc.example not found - cannot create .envrc.local"
             return 1
@@ -575,7 +575,7 @@ interactive_setup() {
         log_info ""
         log_info "Next steps:"
         log_info "  1. Restart your shell or run: source ~/.bashrc (or ~/.zshrc)"
-        log_info "  2. Edit .envrc.local to add your GitLab token"
+        log_info "  2. Edit .envrc.local to add your API keys"
         log_info "  3. Run: mix phx.server to start the development server"
         log_info "  4. Visit: http://localhost:4000"
         log_info ""

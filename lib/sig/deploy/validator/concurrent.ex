@@ -39,7 +39,7 @@ defmodule Sig.Deploy.Validator.Concurrent do
 
   ## Parameters
 
-  - `base_url` - Base URL of the API (e.g. "http://localhost:4000")
+  - `base_url` - Base URL of the API (e.g. `"http://localhost:4000"`)
   - `options` - A keyword list of options:
     - `:endpoints` - List of endpoints to test (defaults to `endpoints/0`)
     - `:concurrency` - Number of concurrent requests per endpoint (defaults to 10)

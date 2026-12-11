@@ -639,9 +639,9 @@ echo "✅ Environment configuration test passed"
 ### Related Documentation
 
 - [`README.md`](../README.md) - Project overview and setup
-- [`lib/mix/TOOLING.md`](../lib/mix/TOOLING.md) - Development tooling guide
-- [`SYSTEM_INSTRUCTIONS.md`](root/SYSTEM_INSTRUCTIONS.md) - Core system instructions
-- [`PROJECT_INSTRUCTIONS.md`](root/PROJECT_INSTRUCTIONS.md) - Project workflow guidelines
+- [`lib/mix/TOOLING.md`](https://github.com/korczis/sig/blob/main/lib/mix/TOOLING.md) - Development tooling guide
+- [`SYSTEM_INSTRUCTIONS.md`](https://github.com/korczis/sig/blob/main/docs/root/SYSTEM_INSTRUCTIONS.md) - Core system instructions
+- [`PROJECT_INSTRUCTIONS.md`](https://github.com/korczis/sig/blob/main/docs/root/PROJECT_INSTRUCTIONS.md) - Project workflow guidelines
 
 ---
 

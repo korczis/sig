@@ -2,9 +2,9 @@
 # GEMINI.md
 
 Gemini bootstrap. The repository's provider-neutral AI context lives under
-[`.ai/`](.ai/); nothing specific to Gemini is needed here.
+[`.ai/`](https://github.com/korczis/sig/tree/main/.ai); nothing specific to Gemini is needed here.
 
-Read `README.md`, then [`.ai/README.md`](.ai/README.md), and follow its
+Read `README.md`, then [`.ai/README.md`](https://github.com/korczis/sig/blob/main/.ai/README.md), and follow its
 discovery protocol: the effective rules under `.ai/repo/rules/` with their
 dependencies, the workflows and knowledge the task needs, and never `.ai/local/`.
 

@@ -25,6 +25,20 @@ The Sig MVP demonstrates a **functional multi-agent cognitive architecture** tha
 
 ## ✅ **Recently Completed Features**
 
+### Static GitHub Pages Site (2026-12-11)
+
+- [x] `mix site.build` (`Sig.Site`, ADR 0003 of `.ai/repo/adrs`) writes production, the static
+  site at https://korczis.github.io/sig/, into `_site/`: a Flowbite landing whose numbers
+  (providers live and stub, ADRs, API operations, declared ExUnit and Rust tests, LiveView
+  routes, LLM backends) are derived from the code at build time; the provider catalogue as a
+  filterable page and `api/providers.json`; `api/openapi.json` with a self-hosted Swagger UI
+  (documentation only: the Phoenix app has no public host); every ADR of `docs/adrs` and
+  `.ai/repo/adrs` rendered with MDEx; the ExDoc output under `docs/api/`; a `sig_core.wasm`
+  demo (`dev.envrc`, `plan.verify`) that runs in the browser with its state in the URL hash;
+  `revision.txt` and `.nojekyll`. Every internal link is checked under the base path.
+- [x] `.github/workflows/pages.yml` deploys it on every push to main: CI, build, deploy to
+  GitHub Pages, then the production verification (`verify.yml`).
+
 ### Crash Isolation, API Docs Build and Route Coverage Gate (2026-12-11)
 
 - [x] A provider that raises or exits no longer takes its caller down: `Sig.OSINT.Coordinator`
@@ -374,7 +388,7 @@ The Sig MVP demonstrates a **functional multi-agent cognitive architecture** tha
 #### Flowbite Landing Page & Application Shell
 
 - [x] **Professional Landing Page Implementation**
-  - Clean, modern landing page using Flowbite components at [/](/)
+  - Clean, modern landing page using Flowbite components at the app route `/`
   - Professional hero section with responsive grid layout
   - System capabilities showcase with 6 feature cards
   - Statistics section with system performance metrics

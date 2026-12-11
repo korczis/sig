@@ -54,13 +54,18 @@ defmodule Mix.Tasks.NamingValidateTest do
     assert Enum.map(violations, & &1.file_path) |> Enum.uniq() == ["docs/Untracked_Bad.md"]
   end
 
-  test "accepts the conventions Mix, Ecto, GitHub and model tags impose", %{root: root} do
+  test "accepts the conventions Mix, Ecto, Cargo, GitHub and model tags impose",
+       %{root: root} do
     write(root, [
       "lib/mix/tasks/osint.generate_providers.ex",
       "priv/repo/migrations/20250913000001_create_osint_tables.exs",
       "docs/osint/API_DOCUMENTATION.md",
       "docs/section/_index.md",
       ".github/pull_request_template.md",
+      ".github/workflows/ci.yml",
+      ".github/CODEOWNERS",
+      "Cargo.toml",
+      "crates/sig-core/Cargo.toml",
       "docker-compose.meilisearch.yml",
       "models/qwen2.5/README.md",
       "models/prismatic-sig/eval/eval-prompts.md"

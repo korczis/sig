@@ -19,8 +19,9 @@
 > **Amendment (2026-12-11, coverage and test results):** `/docs/coverage` and
 > `/docs/test-results` are removed, with their controller actions and links. Producing either
 > inside an image would mean running the whole suite against Postgres during the build, so
-> they could only ever serve a placeholder. Test reports and coverage are CI artifacts (the
-> GitLab `test` job's JUnit and Cobertura reports); the retention of
+> they could only ever serve a placeholder. Test reports and coverage are CI artifacts (since
+> the move to GitHub, the `coverage` artifact of the `elixir` job in `.github/workflows/ci.yml`,
+> a Cobertura report; until then the GitLab `test` job's reports); the retention of
 > `priv/static/test-results/` and the `/test-results` routes described below are withdrawn.
 
 ## Context

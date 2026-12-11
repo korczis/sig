@@ -658,7 +658,7 @@ defmodule Sig.Academia.LicensingSystem do
     preferences =
       if analytical_preference > 0.6, do: [:analytical_learning | preferences], else: preferences
 
-    if length(preferences) == 0, do: [:balanced_approach], else: preferences
+    if preferences == [], do: [:balanced_approach], else: preferences
   end
 
   defp get_trait_value(traits, trait_name, default) do

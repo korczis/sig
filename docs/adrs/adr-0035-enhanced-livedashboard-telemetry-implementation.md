@@ -351,14 +351,14 @@ end
 ### Positive Impacts
 
 **Enhanced System Visibility**
-- Complete real-time monitoring of all critical system components with [`SigWeb.Telemetry`](../../lib/sig_web/telemetry.ex)
+- Complete real-time monitoring of all critical system components with [`SigWeb.Telemetry`](https://github.com/korczis/sig/blob/main/lib/sig_web/telemetry.ex)
 - Custom metrics for multi-agent interactions, LLM client performance, and blackboard operations
 - Professional-grade observability suitable for production deployment and operations
 
 **Improved Developer Experience**
 - Rich debugging capabilities through detailed telemetry instrumentation
 - Performance profiling capabilities for optimization and bottleneck identification
-- Centralized monitoring dashboard accessible at [`/dev/dashboard`](../../lib/sig_web/router.ex)
+- Centralized monitoring dashboard accessible at [`/dev/dashboard`](https://github.com/korczis/sig/blob/main/lib/sig_web/router.ex)
 - Helper functions for easy telemetry integration across the codebase
 
 **Operational Excellence**

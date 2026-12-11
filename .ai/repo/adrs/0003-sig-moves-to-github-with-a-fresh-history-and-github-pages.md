@@ -66,3 +66,20 @@ Therefore:
   archived history, which is not on GitHub.
 - CI moves from GitLab CI to GitHub Actions, and the deploy job publishes the static Pages
   site; the Phoenix application itself has no host while Fly.io is dormant.
+
+## What stayed behind
+
+Carried out on 2026-12-11. The GitLab project was made private and archived through its API;
+an anonymous request for it now answers 404. Besides git, it held no issues, wiki, releases,
+snippets, milestones, labels, pipeline schedules, webhooks or deploy keys, so nothing else
+needed moving. What it did hold refers to the archived history and is not published on GitHub:
+
+- tags `v0.2.0`, `v0.2.1`, `v0.2.2` (2025-09-04), `v0.2.4-dev` (2025-09-12),
+  `v0.2.3-production-monetization` and `v0.2.4-intelligent-agents` (2025-09-14);
+- branches `backup/pre-ui-rebuild` and `feat/openapi-vertical-claude-6h`, and two merge requests
+  from the latter, both merged in September 2025;
+- the owner's parked Flowbite Pro migration, local branch `wip/flowbite-pro-ui-staged`
+  (2026-10-29; 16 files, 12 of them changed again on the trunk since).
+
+Locally the archived history is under `refs/archive/gitlab-main` (the last commit before the
+move) and `refs/archive/gitlab-origin-main` (GitLab's `main`).

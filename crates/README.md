@@ -137,4 +137,10 @@ the root, rollback, and a malicious `.envrc` that is never executed.
 The end-to-end tests run the real `majordomus` and the real AlgoGlyph MCP server (no stubs):
 a completed run, a client-to-personal flow refused by policy, and a draft written outside the
 task scope refused by Majordomus. A machine without those capabilities skips them and prints
-why.
+why; so do the `tests/dev.rs` cases whose `sig dev verify` takes its order from AlgoGlyph.
+
+CI (`.github/workflows/ci.yml`) runs the same on a hosted GitHub runner, with the toolchain
+`.tool-versions` pins (`rust 1.90.0`): job `rust` runs `cargo fmt --all -- --check`,
+`cargo clippy --workspace --all-targets --locked -- -D warnings` and
+`cargo test --workspace --locked` (the runner has neither `majordomus` nor AlgoGlyph, so those
+tests skip), and job `wasm` runs `scripts/wasm.sh` under the node `.node-version` pins.

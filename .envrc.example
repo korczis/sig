@@ -48,24 +48,6 @@
 # export GUARDIAN_SECRET_KEY="your_guardian_secret_here"
 
 # =============================================================================
-# GITLAB INTEGRATION
-# =============================================================================
-
-# GitLab Personal Access Token for API access
-# Create at: https://gitlab.com/-/profile/personal_access_tokens
-# Required scopes: api, read_repository, write_repository
-# export GITLAB_TOKEN="glpat-your_gitlab_token_here"
-
-# GitLab webhook secret (if setting up webhooks)
-# export GITLAB_WEBHOOK_SECRET="your_webhook_secret_here"
-
-# Override GitLab project ID if working on a fork
-# export GITLAB_PROJECT_ID="73713761"
-
-# Override GitLab base URL if using GitLab self-hosted
-# export GITLAB_BASE_URL="https://your-gitlab-instance.com"
-
-# =============================================================================
 # EMAIL CONFIGURATION
 # =============================================================================
 
@@ -186,9 +168,6 @@
 
 # Issue: Assets not compiling
 # Solution: Run `mix assets.setup` and ensure Node.js is installed
-
-# Issue: GitLab API errors
-# Solution: Check GITLAB_TOKEN has correct permissions and is not expired
 
 # Issue: Mix tasks not found
 # Solution: Run `mix deps.get` and `mix compile`

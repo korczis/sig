@@ -1,6 +1,6 @@
 defmodule Sig.OSINT.Providers.Support.Query do
   @moduledoc """
-  The text of a provider query. `Sig.OSINT.Provider.search/2` takes a string or a query map;
+  The text of a provider query. `c:Sig.OSINT.Provider.search/2` takes a string or a query map;
   the hand-written providers search by one string, the map's identifier or name.
   """
 

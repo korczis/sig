@@ -67,8 +67,8 @@ This implementation extends the existing Sig blackboard system with a comprehens
 
 ### 🔌 Dependency Inversion
 
-- **Behaviour Contracts**: [`Blackboard.Api.Behaviour`](lib/blackboard/api/behaviour.ex) defines service interface
-- **Implementation**: [`Blackboard.ApiService`](lib/blackboard/api_service.ex) implements the behaviour
+- **Behaviour Contracts**: [`Blackboard.Api.Behaviour`](https://github.com/korczis/sig/blob/main/lib/blackboard/api/behaviour.ex) defines service interface
+- **Implementation**: [`Blackboard.ApiService`](https://github.com/korczis/sig/blob/main/lib/blackboard/api_service.ex) implements the behaviour
 - **Injection**: Controllers depend on behaviour, not concrete implementation
 - **Testing**: Easy mocking through behaviour substitution
 
@@ -78,19 +78,19 @@ This implementation extends the existing Sig blackboard system with a comprehens
 
 ### 🌐 Presentation Layer
 
-#### [`SigWeb.BlackboardController`](lib/sig_web/controllers/blackboard_controller.ex)
+#### [`SigWeb.BlackboardController`](https://github.com/korczis/sig/blob/main/lib/sig_web/controllers/blackboard_controller.ex)
 - **Purpose**: HTTP request/response handling for blackboard API
 - **Dependencies**: `Blackboard.ApiService`, `SigWeb.SSE`, `Blackboard.Telemetry`
 - **Exports**: 5 public actions (emit, messages, subscribe, health, stats)
 - **Features**: OpenAPI integration, error handling, SSE streaming
 
-#### [`SigWeb.Schemas.Blackboard`](lib/sig_web/schemas/blackboard.ex)
+#### [`SigWeb.Schemas.Blackboard`](https://github.com/korczis/sig/blob/main/lib/sig_web/schemas/blackboard.ex)
 - **Purpose**: OpenAPI schema definitions for request/response validation
 - **Dependencies**: `OpenApiSpex.Schema`
 - **Exports**: 6 schema modules (BbMessage, EmitRequest, EmitResponse, etc.)
 - **Features**: Complete validation, examples, documentation
 
-#### [`SigWeb.ApiSpec`](lib/sig_web/api_spec.ex)
+#### [`SigWeb.ApiSpec`](https://github.com/korczis/sig/blob/main/lib/sig_web/api_spec.ex)
 - **Purpose**: OpenAPI 3.0 specification generation
 - **Dependencies**: `OpenApiSpex`, router path discovery
 - **Exports**: API specification, version info, endpoint discovery
@@ -98,13 +98,13 @@ This implementation extends the existing Sig blackboard system with a comprehens
 
 ### 🔧 Service Layer
 
-#### [`Blackboard.Api.Behaviour`](lib/blackboard/api/behaviour.ex)
+#### [`Blackboard.Api.Behaviour`](https://github.com/korczis/sig/blob/main/lib/blackboard/api/behaviour.ex)
 - **Purpose**: Interface contract for API service implementations
 - **Dependencies**: None (pure interface)
 - **Exports**: Behaviour callbacks, type definitions
 - **Features**: Dependency inversion, testability, standardized contracts
 
-#### [`Blackboard.ApiService`](lib/blackboard/api_service.ex)
+#### [`Blackboard.ApiService`](https://github.com/korczis/sig/blob/main/lib/blackboard/api_service.ex)
 - **Purpose**: Production implementation of API service behaviour
 - **Dependencies**: `Blackboard`, `Blackboard.Telemetry`
 - **Exports**: 5 public functions implementing behaviour contract
@@ -112,25 +112,25 @@ This implementation extends the existing Sig blackboard system with a comprehens
 
 ### 🛡️ Infrastructure Layer
 
-#### [`SigWeb.SSE`](lib/sig_web/sse.ex)
+#### [`SigWeb.SSE`](https://github.com/korczis/sig/blob/main/lib/sig_web/sse.ex)
 - **Purpose**: Server-Sent Events streaming support
 - **Dependencies**: `Plug.Conn`, `Jason`
 - **Exports**: Stream management, event formatting, connection lifecycle
 - **Features**: Heartbeat, error handling, event loop abstraction
 
-#### [`SigWeb.Plugs.BearerAuth`](lib/sig_web/plugs/bearer_auth.ex)
+#### [`SigWeb.Plugs.BearerAuth`](https://github.com/korczis/sig/blob/main/lib/sig_web/plugs/bearer_auth.ex)
 - **Purpose**: Bearer token authentication middleware
 - **Dependencies**: `Plug`, `Jason`
 - **Exports**: Authentication validation, token extraction
 - **Features**: Configurable requirements, structured error responses
 
-#### [`SigWeb.Plugs.RateLimit`](lib/sig_web/plugs/rate_limit.ex)
+#### [`SigWeb.Plugs.RateLimit`](https://github.com/korczis/sig/blob/main/lib/sig_web/plugs/rate_limit.ex)
 - **Purpose**: API rate limiting and abuse prevention
 - **Dependencies**: ETS, telemetry
 - **Exports**: Rate checking, cleanup utilities, status queries
 - **Features**: Token-bucket algorithm, multiple identification strategies
 
-#### [`Blackboard.Telemetry`](lib/blackboard/telemetry.ex)
+#### [`Blackboard.Telemetry`](https://github.com/korczis/sig/blob/main/lib/blackboard/telemetry.ex)
 - **Purpose**: Standardized telemetry events for monitoring
 - **Dependencies**: `:telemetry`
 - **Exports**: Event emission functions, span utilities
@@ -180,7 +180,7 @@ GET    /api/swagger              - Interactive documentation
 
 ## 🧪 Testing Architecture
 
-### [`test/sig_web/controllers/blackboard_controller_test.exs`](test/sig_web/controllers/blackboard_controller_test.exs)
+### [`test/sig_web/controllers/blackboard_controller_test.exs`](https://github.com/korczis/sig/blob/main/test/sig_web/controllers/blackboard_controller_test.exs)
 - **Coverage**: All 5 endpoints with success/error cases
 - **Integration**: Real blackboard system integration tests
 - **Security**: Authentication and rate limiting validation
@@ -200,7 +200,7 @@ GET    /api/swagger              - Interactive documentation
 ## 🔐 Security Implementation
 
 ### Authentication Strategy
-- **Bearer Token**: [`SigWeb.Plugs.BearerAuth`](lib/sig_web/plugs/bearer_auth.ex)
+- **Bearer Token**: [`SigWeb.Plugs.BearerAuth`](https://github.com/korczis/sig/blob/main/lib/sig_web/plugs/bearer_auth.ex)
 - **Validation**: Token format and basic security checks
 - **Flexibility**: Configurable per-endpoint requirements
 - **Future**: Ready for JWT/database token integration
@@ -270,7 +270,7 @@ GET    /api/swagger              - Interactive documentation
 ### Preservation Strategy
 - **No Breaking Changes**: All existing functionality preserved
 - **Extension Pattern**: New REST API layer added on top
-- **Shared Foundation**: Leverages existing [`Blackboard`](lib/blackboard.ex) system
+- **Shared Foundation**: Leverages existing [`Blackboard`](https://github.com/korczis/sig/blob/main/lib/blackboard.ex) system
 - **Unified Telemetry**: Integrates with existing TelemetryUI
 
 ### Coexistence Benefits

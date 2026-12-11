@@ -150,4 +150,4 @@ The app acts as a **bridge between theory (Prismatic cognitive architecture)** a
 - Prismatic Trait Engine - Trait/Modality logic
 - Replay & Scoring Engine - Logging + metrics
 - Persona Library - Persona definitions
-- [Blackboard System](../../lib/blackboard/README.md) - Distributed event bus
+- [Blackboard System](https://github.com/korczis/sig/blob/main/lib/blackboard/README.md) - Distributed event bus

@@ -6,21 +6,21 @@ This directory contains comprehensive documentation for all garden projects in t
 
 <!-- contents:begin -->
 - [branch-analysis.md](branch-analysis.md) - analysis of the garden projects' branches
-- [code-weaver/](code-weaver/) - Language Server Protocol project
-- [comtesse/](comtesse/) - evidence-based commit analysis
-- [crisstal/](crisstal/) - Phoenix application patterns
-- [duckless/](duckless/) - Forex API integration
+- [code-weaver/](https://github.com/korczis/sig/tree/main/docs/garden/code-weaver) - Language Server Protocol project
+- [comtesse/](https://github.com/korczis/sig/tree/main/docs/garden/comtesse) - evidence-based commit analysis
+- [crisstal/](https://github.com/korczis/sig/tree/main/docs/garden/crisstal) - Phoenix application patterns
+- [duckless/](https://github.com/korczis/sig/tree/main/docs/garden/duckless) - Forex API integration
 - [garden-analysis-summary.md](garden-analysis-summary.md) - strategic analysis of the garden
-- [happ/](happ/) - multi-language learning platform
-- [hiram/](hiram/) - cryptocurrency trading platform
-- [hydra/](hydra/) - infrastructure deployment patterns
-- [past/](past/) - PAST framework analysis methodology
-- [platform/](platform/) - platform architecture patterns
-- [prismatic/](prismatic/) - original cognitive architecture
-- [prismatic-legacy/](prismatic-legacy/) - advanced cognitive modelling
-- [prismatic-scrapper/](prismatic-scrapper/) - data extraction patterns
+- [happ/](https://github.com/korczis/sig/tree/main/docs/garden/happ) - multi-language learning platform
+- [hiram/](https://github.com/korczis/sig/tree/main/docs/garden/hiram) - cryptocurrency trading platform
+- [hydra/](https://github.com/korczis/sig/tree/main/docs/garden/hydra) - infrastructure deployment patterns
+- [past/](https://github.com/korczis/sig/tree/main/docs/garden/past) - PAST framework analysis methodology
+- [platform/](https://github.com/korczis/sig/tree/main/docs/garden/platform) - platform architecture patterns
+- [prismatic/](https://github.com/korczis/sig/tree/main/docs/garden/prismatic) - original cognitive architecture
+- [prismatic-legacy/](https://github.com/korczis/sig/tree/main/docs/garden/prismatic-legacy) - advanced cognitive modelling
+- [prismatic-scrapper/](https://github.com/korczis/sig/tree/main/docs/garden/prismatic-scrapper) - data extraction patterns
 - [provenance.md](provenance.md) - central adoption tracking log
-- [templates/](templates/) - documentation templates
+- [templates/](https://github.com/korczis/sig/tree/main/docs/garden/templates) - documentation templates
 <!-- contents:end -->
 
 Each project directory has its own README. `mix docs.sync --check` keeps this list equal to the
@@ -61,7 +61,7 @@ The garden represents a **curated, organic approach** to legacy integration wher
 - **Adoption Assessment**: Licensing, integration complexity, risks
 - **Decision Summary**: Final recommendation and next steps
 
-**Template**: Use [`templates/capability-sheet.md`](templates/capability-sheet.md)
+**Template**: Use [`templates/capability-sheet.md`](https://github.com/korczis/sig/blob/main/docs/garden/templates/capability-sheet.md)
 
 #### 2. Branch Analysis (`branch-analysis.md`) - **MANDATORY**
 
@@ -76,7 +76,7 @@ The garden represents a **curated, organic approach** to legacy integration wher
 - Cross-branch comparative analysis
 - Implementation recommendations
 
-**Template**: Use [`templates/branch-analysis.md`](templates/branch-analysis.md)
+**Template**: Use [`templates/branch-analysis.md`](https://github.com/korczis/sig/blob/main/docs/garden/templates/branch-analysis.md)
 
 #### 3. Source Code Analysis (`source-analysis.md`) - **MANDATORY**
 
@@ -91,7 +91,7 @@ The garden represents a **curated, organic approach** to legacy integration wher
 - Performance characteristics analysis
 - Security assessment and compliance review
 
-**Template**: Use [`templates/source-analysis.md`](templates/source-analysis.md)
+**Template**: Use [`templates/source-analysis.md`](https://github.com/korczis/sig/blob/main/docs/garden/templates/source-analysis.md)
 
 #### 4. Feature Analysis (`feature-analysis.md`) - **MANDATORY**
 
@@ -106,7 +106,7 @@ The garden represents a **curated, organic approach** to legacy integration wher
 - Risk assessment and mitigation strategies
 - Implementation roadmap with success metrics
 
-**Template**: Use [`templates/feature-analysis.md`](templates/feature-analysis.md)
+**Template**: Use [`templates/feature-analysis.md`](https://github.com/korczis/sig/blob/main/docs/garden/templates/feature-analysis.md)
 
 #### 5. Transfer Checklists (`transfer-checklist.md`)
 
@@ -119,7 +119,7 @@ The garden represents a **curated, organic approach** to legacy integration wher
 - **Post-Implementation**: Integration, compliance, review
 - **Quality Gates**: Technical, process, and compliance validation
 
-**Template**: Use [`templates/transfer-checklist.md`](templates/transfer-checklist.md)
+**Template**: Use [`templates/transfer-checklist.md`](https://github.com/korczis/sig/blob/main/docs/garden/templates/transfer-checklist.md)
 
 #### 6. Adoption Logs (`adoption-log.md`)
 
@@ -164,8 +164,8 @@ Projects that provide foundational patterns and architectural decisions for Sig 
 
 **Current Projects**:
 
-- **[Prismatic](prismatic/)**: Original cognitive architecture framework
-- **[Prismatic-Legacy](prismatic-legacy/)**: Advanced cognitive modeling with AI integration
+- **[Prismatic](https://github.com/korczis/sig/tree/main/docs/garden/prismatic)**: Original cognitive architecture framework
+- **[Prismatic-Legacy](https://github.com/korczis/sig/tree/main/docs/garden/prismatic-legacy)**: Advanced cognitive modeling with AI integration
 
 **Priority**: Maximum - immediate comprehensive analysis required
 **Approach**: Deep architectural pattern extraction and decision documentation
@@ -176,11 +176,11 @@ Projects providing proven methodologies, tools, or specialized functionality.
 
 **Current Projects**:
 
-- **[Comtesse](comtesse/)**: Evidence-based analysis methodology
-- **[Code-Weaver](code-weaver/)**: Language Server Protocol and code intelligence
-- **[Happ](happ/)**: Multi-language interoperability patterns
-- **[Duckless](duckless/)**: Multi-source API integration strategies
-- **[Hiram](hiram/)**: Financial trading algorithms and real-time processing
+- **[Comtesse](https://github.com/korczis/sig/tree/main/docs/garden/comtesse)**: Evidence-based analysis methodology
+- **[Code-Weaver](https://github.com/korczis/sig/tree/main/docs/garden/code-weaver)**: Language Server Protocol and code intelligence
+- **[Happ](https://github.com/korczis/sig/tree/main/docs/garden/happ)**: Multi-language interoperability patterns
+- **[Duckless](https://github.com/korczis/sig/tree/main/docs/garden/duckless)**: Multi-source API integration strategies
+- **[Hiram](https://github.com/korczis/sig/tree/main/docs/garden/hiram)**: Financial trading algorithms and real-time processing
 
 **Priority**: High - selective adoption of key patterns and methodologies
 **Approach**: Feature-specific adoption with comprehensive adapter implementation
@@ -191,9 +191,9 @@ Projects demonstrating deployment, infrastructure, and platform architecture pat
 
 **Current Projects**:
 
-- **[Hydra](hydra/)**: Docker/PostgreSQL deployment patterns
-- **[Platform](platform/)**: HashiCorp integration and platform architecture
-- **[Prismatic-Scrapper](prismatic-scrapper/)**: Data extraction and pipeline patterns
+- **[Hydra](https://github.com/korczis/sig/tree/main/docs/garden/hydra)**: Docker/PostgreSQL deployment patterns
+- **[Platform](https://github.com/korczis/sig/tree/main/docs/garden/platform)**: HashiCorp integration and platform architecture
+- **[Prismatic-Scrapper](https://github.com/korczis/sig/tree/main/docs/garden/prismatic-scrapper)**: Data extraction and pipeline patterns
 
 **Priority**: Medium - infrastructure pattern adoption for enhanced deployment and operations
 **Approach**: Pattern extraction for infrastructure automation and deployment strategies
@@ -204,8 +204,8 @@ Projects requiring detailed examination to determine value and strategic fit.
 
 **Current Projects**:
 
-- **[Crisstal](crisstal/)**: Phoenix application patterns (requires code analysis)
-- **[PAST](past/)**: Systematic analysis methodology framework (**High Priority** - excellent Sig alignment)
+- **[Crisstal](https://github.com/korczis/sig/tree/main/docs/garden/crisstal)**: Phoenix application patterns (requires code analysis)
+- **[PAST](https://github.com/korczis/sig/tree/main/docs/garden/past)**: Systematic analysis methodology framework (**High Priority** - excellent Sig alignment)
 
 **Priority**: Variable - PAST identified as high-value adoption candidate
 **Approach**: Complete code review and capability assessment, with PAST recommended for full adoption
@@ -464,9 +464,9 @@ All garden documentation must pass:
 ## References
 
 - [ADR-0008: Garden Read-Only Legacy Integration](../adrs/adr-0008-garden-read-only-legacy-integration.md)
-- [Garden Directory](../../garden/README.md)
-- [Project Instructions](../root/PROJECT_INSTRUCTIONS.md)
-- [System Instructions](../root/SYSTEM_INSTRUCTIONS.md)
+- [Garden Directory](https://github.com/korczis/sig/blob/main/garden/README.md)
+- [Project Instructions](https://github.com/korczis/sig/blob/main/docs/root/PROJECT_INSTRUCTIONS.md)
+- [System Instructions](https://github.com/korczis/sig/blob/main/docs/root/SYSTEM_INSTRUCTIONS.md)
 - [Agents Guidelines](../../AGENTS.md)
 
 ## Project Directory Links
@@ -477,18 +477,18 @@ Each garden project has a dedicated documentation directory with hierarchical na
 
 | Project                                       | Quick Access               | Strategic Value | Recommendation          |
 | --------------------------------------------- | -------------------------- | --------------- | ----------------------- |
-| **[Code-Weaver](code-weaver/)**               | LSP & code intelligence    | High            | Selective adoption      |
-| **[Comtesse](comtesse/)**                     | Evidence-based analysis    | High            | Methodology adoption    |
-| **[Crisstal](crisstal/)**                     | Phoenix patterns           | TBD             | Requires analysis       |
-| **[Duckless](duckless/)**                     | Multi-provider integration | Medium-High     | Pattern adoption        |
-| **[Happ](happ/)**                             | Multi-language patterns    | Medium          | Study only              |
-| **[Hiram](hiram/)**                           | Trading algorithms         | High            | Selective adoption      |
-| **[Hydra](hydra/)**                           | Infrastructure patterns    | Medium          | Infrastructure adoption |
-| **[PAST](past/)**                             | Analysis methodology       | **High**        | **Full adoption**       |
-| **[Platform](platform/)**                     | Deployment patterns        | Medium          | Partial adoption        |
-| **[Prismatic](prismatic/)**                   | Original architecture      | Maximum         | Deep analysis           |
-| **[Prismatic-Legacy](prismatic-legacy/)**     | Advanced modeling          | **Maximum**     | **Full adoption**       |
-| **[Prismatic-Scrapper](prismatic-scrapper/)** | Data processing            | Medium-High     | Pattern adoption        |
+| **[Code-Weaver](https://github.com/korczis/sig/tree/main/docs/garden/code-weaver)**               | LSP & code intelligence    | High            | Selective adoption      |
+| **[Comtesse](https://github.com/korczis/sig/tree/main/docs/garden/comtesse)**                     | Evidence-based analysis    | High            | Methodology adoption    |
+| **[Crisstal](https://github.com/korczis/sig/tree/main/docs/garden/crisstal)**                     | Phoenix patterns           | TBD             | Requires analysis       |
+| **[Duckless](https://github.com/korczis/sig/tree/main/docs/garden/duckless)**                     | Multi-provider integration | Medium-High     | Pattern adoption        |
+| **[Happ](https://github.com/korczis/sig/tree/main/docs/garden/happ)**                             | Multi-language patterns    | Medium          | Study only              |
+| **[Hiram](https://github.com/korczis/sig/tree/main/docs/garden/hiram)**                           | Trading algorithms         | High            | Selective adoption      |
+| **[Hydra](https://github.com/korczis/sig/tree/main/docs/garden/hydra)**                           | Infrastructure patterns    | Medium          | Infrastructure adoption |
+| **[PAST](https://github.com/korczis/sig/tree/main/docs/garden/past)**                             | Analysis methodology       | **High**        | **Full adoption**       |
+| **[Platform](https://github.com/korczis/sig/tree/main/docs/garden/platform)**                     | Deployment patterns        | Medium          | Partial adoption        |
+| **[Prismatic](https://github.com/korczis/sig/tree/main/docs/garden/prismatic)**                   | Original architecture      | Maximum         | Deep analysis           |
+| **[Prismatic-Legacy](https://github.com/korczis/sig/tree/main/docs/garden/prismatic-legacy)**     | Advanced modeling          | **Maximum**     | **Full adoption**       |
+| **[Prismatic-Scrapper](https://github.com/korczis/sig/tree/main/docs/garden/prismatic-scrapper)** | Data processing            | Medium-High     | Pattern adoption        |
 
 ### Navigation Hierarchy
 

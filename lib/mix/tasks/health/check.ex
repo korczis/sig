@@ -35,7 +35,7 @@ defmodule Mix.Tasks.Health.Check do
   ## Health Check Categories
 
   - **Database**: PostgreSQL connectivity, migration status, query performance
-  - **Services**: External API endpoints, GitLab connectivity, third-party services
+  - **Services**: External API endpoints and third-party services
   - **System**: Memory usage, disk space, CPU load, network connectivity
   - **Application**: Phoenix endpoint, LiveView functionality, process supervision
 
@@ -199,7 +199,6 @@ defmodule Mix.Tasks.Health.Check do
         {"Database Performance", &check_database_performance/0}
       ],
       services: [
-        {"GitLab API", &check_gitlab_api/0},
         {"External Services", &check_external_services/0},
         {"Network Connectivity", &check_network_connectivity/0}
       ],
@@ -323,25 +322,6 @@ defmodule Mix.Tasks.Health.Check do
   end
 
   # Service health checks
-  defp check_gitlab_api do
-    case System.get_env("GITLAB_API_TOKEN") do
-      nil ->
-        %{
-          status: :warning,
-          message: "GitLab API token not configured",
-          details: %{env_var: "GITLAB_API_TOKEN"}
-        }
-
-      token when is_binary(token) ->
-        # Simple API check
-        %{
-          status: :ok,
-          message: "GitLab API configuration present",
-          details: %{configured: true}
-        }
-    end
-  end
-
   defp check_external_services do
     # Placeholder for external service checks
     %{

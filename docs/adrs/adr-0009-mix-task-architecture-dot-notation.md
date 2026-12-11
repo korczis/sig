@@ -273,9 +273,9 @@ This ADR MUST be referenced in:
 
 - [AGENTS.md](../../AGENTS.md) - Agent rules and guidelines
 - [README.md](../../README.md) - Project overview with command examples
-- [Project Instructions](../root/PROJECT_INSTRUCTIONS.md) - Workflow guidelines
-- [Development Tooling](../../lib/mix/TOOLING.md) - Comprehensive tooling documentation
-- [Justfile](../../Justfile) - Unified task runner configuration
+- [Project Instructions](https://github.com/korczis/sig/blob/main/docs/root/PROJECT_INSTRUCTIONS.md) - Workflow guidelines
+- [Development Tooling](https://github.com/korczis/sig/blob/main/lib/mix/TOOLING.md) - Comprehensive tooling documentation
+- [Justfile](https://github.com/korczis/sig/blob/main/Justfile) - Unified task runner configuration
 
 ## Compliance Statement
 

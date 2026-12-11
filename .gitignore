@@ -431,6 +431,8 @@ test-output/
 # /docs/  # Unignored root docs folder
 *.html
 /priv/static/doc/
+# a source page ExDoc copies into its output (mix.exs docs `assets`)
+!/priv/docs_assets/**/*.html
 
 # Generated content & AI artifacts
 /prompts/generated/

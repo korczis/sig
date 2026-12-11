@@ -155,7 +155,6 @@ defmodule Mix.Tasks.Env.Check do
     ]
 
     optional_vars = [
-      "GITLAB_API_TOKEN",
       "SECRET_KEY_BASE"
     ]
 

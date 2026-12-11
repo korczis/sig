@@ -149,6 +149,6 @@ The system is designed for easy extension with new data sources:
 
 The ARES endpoint in the References moved. The XML service at `wwwinfo.mfcr.cz` is retired;
 the ARES providers call the ARES REST API v3 (`https://ares.gov.cz/ekonomicke-subjekty-v-be/rest`)
-through `Sig.OSINT.Providers.CzechRepublic.AresApi`. See [the ARES section of the OSINT API documentation](../osint/API_DOCUMENTATION.md#where-the-ares-data-comes-from).
+through `Sig.OSINT.Providers.CzechRepublic.AresApi`. See [the ARES section of the OSINT API documentation](https://github.com/korczis/sig/blob/main/docs/osint/API_DOCUMENTATION.md#where-the-ares-data-comes-from).
 
 The decision above is unchanged.

@@ -7,10 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.2.3](./docs/changelog/0.2.3.md) - 2024-12-28
+## [0.2.3](https://github.com/korczis/sig/blob/main/docs/changelog/0.2.3.md) - 2024-12-28
 
 **Commit:** [fc1e0df](https://gitlab.com/korczis/sig/-/commit/fc1e0df)
-**[View detailed changelog for this version →](./docs/changelog/0.2.3.md)**
+**[View detailed changelog for this version →](https://github.com/korczis/sig/blob/main/docs/changelog/0.2.3.md)**
 
 ### What's New?
 
@@ -38,10 +38,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added real-time documentation ecosystem monitoring and validation
 - Established atomic commit methodology with mandatory regression tests
 
-## [0.2.2](./docs/changelog/0.2.2.md) - 2025-09-04
+## [0.2.2](https://github.com/korczis/sig/blob/main/docs/changelog/0.2.2.md) - 2025-09-04
 
 **Commit:** [5d7d7922](https://gitlab.com/korczis/sig/-/commit/5d7d7922ef49000d3da6572611d08124a734fff2)
-**[View detailed changelog for this version →](./docs/changelog/0.2.2.md)**
+**[View detailed changelog for this version →](https://github.com/korczis/sig/blob/main/docs/changelog/0.2.2.md)**
 
 ### What's New?
 
@@ -74,24 +74,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **changelog**: add comprehensive versioned changelog system documentation ([fce5df85](https://gitlab.com/korczis/sig/-/commit/fce5df8591376112b9a64c1b6b7f5539e0ac4fda))
 
 
-## [0.2.1](./docs/changelog/0.2.1.md) - 2025-09-04
+## [0.2.1](https://github.com/korczis/sig/blob/main/docs/changelog/0.2.1.md) - 2025-09-04
 
-**[View detailed changelog for this version →](./docs/changelog/0.2.1.md)**
+**[View detailed changelog for this version →](https://github.com/korczis/sig/blob/main/docs/changelog/0.2.1.md)**
 
 No unreleased changes.
 
-## [0.2.1](./docs/changelog/0.2.1.md) - 2025-09-04
+## [0.2.1](https://github.com/korczis/sig/blob/main/docs/changelog/0.2.1.md) - 2025-09-04
 
-**[View detailed changelog for this version →](./docs/changelog/0.2.1.md)**
+**[View detailed changelog for this version →](https://github.com/korczis/sig/blob/main/docs/changelog/0.2.1.md)**
 
 ### ✨ Features
 
 - **changelog**: add version-specific changelog system with proper release workflow ([5e626d1b](https://gitlab.com/korczis/sig/-/commit/5e626d1b6eeed1e24a940f30c75c631eaf23b020))
 
 
-## [0.2.0](./docs/changelog/0.2.0.md) - 2025-09-04
+## [0.2.0](https://github.com/korczis/sig/blob/main/docs/changelog/0.2.0.md) - 2025-09-04
 
-**[View detailed changelog for this version →](./docs/changelog/0.2.0.md)**
+**[View detailed changelog for this version →](https://github.com/korczis/sig/blob/main/docs/changelog/0.2.0.md)**
 
 No unreleased changes.
 
