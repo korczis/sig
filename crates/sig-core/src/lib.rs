@@ -6,6 +6,7 @@
 //! * [`redact`]: token shapes and the home directory out of anything recorded.
 //! * [`plan`]: dependency edges of declared steps and independent verification of an order.
 //! * [`know`]: one document of a Majordomus `.ai/repo` layer read into a knowledge record.
+//! * [`search`]: knowledge records ranked for a question (BM25, diacritics folded).
 
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -16,6 +17,7 @@ mod wasm;
 
 pub mod dev;
 pub mod know;
+pub mod search;
 
 /// The contract version of [`eval`]'s request and answer shapes.
 pub const CONTRACT: u32 = 1;
@@ -296,6 +298,13 @@ enum Request {
     /// Read one `.ai/repo` document into a knowledge record.
     #[serde(rename = "know.parse")]
     KnowParse { path: String, text: String },
+    /// Rank knowledge records for a question, best `limit` first.
+    #[serde(rename = "know.search")]
+    KnowSearch {
+        records: Vec<know::Record>,
+        query: String,
+        limit: usize,
+    },
 }
 
 /// One JSON request in, one JSON answer out: the whole core behind a single entry point, the
@@ -342,6 +351,11 @@ pub fn eval(request: &str) -> Result<String, String> {
             Ok(record) => json!({"ok": true, "record": record}),
             Err(e) => json!({"ok": false, "error": e}),
         },
+        Request::KnowSearch {
+            records,
+            query,
+            limit,
+        } => json!({"hits": search::search(&records, &query, limit)}),
     };
     Ok(answer.to_string())
 }
@@ -481,5 +495,52 @@ mod tests {
         assert_eq!(out["ok"], false);
         assert!(out["error"].as_str().unwrap().contains("b.md"));
         assert_eq!(sha256_hex(b"abc").len(), 64);
+    }
+
+    /// The fixture `scripts/wasm-check.mjs` sends to the wasm32 module: both must answer
+    /// these hits, score for score.
+    #[test]
+    fn know_search_through_eval() {
+        let r = |path: &str, id: &str, title: &str, summary: &str, text: &str| {
+            json!({"id": id, "kind": "context", "title": title, "summary": summary,
+                   "text": text, "path": path})
+        };
+        let req = json!({"op": "know.search", "query": "Receptionist rozhodnutí", "limit": 5,
+        "records": [
+            r("adrs/0006.md", "adr-0006", "SIG is the receptionist",
+              "It answers from the layers.", "The receptionist answers from the layers."),
+            r("issues/I007.yaml", "I007", "Deterministic retrieval", "",
+              "Czech rozhodnuti is folded."),
+            r("knowledge/disk.md", "disk", "Disk space", "du misleads.", ""),
+        ]});
+        let out: Value = serde_json::from_str(&eval(&req.to_string()).unwrap()).unwrap();
+        let hits: Vec<Value> = out["hits"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|h| {
+                let f = |k: &str| h[k].clone();
+                json!([
+                    f("path"),
+                    f("id"),
+                    f("kind"),
+                    f("title"),
+                    f("summary"),
+                    f("score"),
+                    f("matched")
+                ])
+            })
+            .collect();
+        let expected = concat!(
+            r#"[["adrs/0006.md","adr-0006","context","SIG is the receptionist","#,
+            r#""It answers from the layers.",1.5993,["receptionist"]],"#,
+            r#"["issues/I007.yaml","I007","context","Deterministic retrieval","",1.0478,"#,
+            r#"["rozhodnuti"]]]"#
+        );
+        assert_eq!(json!(hits).to_string(), expected);
+        let bad = json!({"op": "know.search", "records": [{"id": "x"}], "query": "x", "limit": 1});
+        assert!(eval(&bad.to_string())
+            .unwrap_err()
+            .starts_with("bad_request"));
     }
 }
