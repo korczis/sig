@@ -54,8 +54,11 @@ fn site_build_writes_the_site_with_the_ledger_of_the_same_tree() {
     let published: Value =
         serde_json::from_str(&std::fs::read_to_string(out.join("api/port.json")).unwrap()).unwrap();
     assert_eq!(published, derived);
-    let done = derived["totals"]["done_percent"].to_string();
-    assert!(stdout.contains(&format!("port: {done}% done")), "{stdout}");
+    // The CLI prints the f64 with Display (76.0 as "76"); the landing's template renders the
+    // JSON number as JSON does (76.0 as "76.0"). Each is checked in its own form.
+    let done = &derived["totals"]["done_percent"];
+    let shown = done.as_f64().unwrap().to_string();
+    assert!(stdout.contains(&format!("port: {shown}% done")), "{stdout}");
     let landing = std::fs::read_to_string(out.join("index.html")).unwrap();
     assert!(landing.contains(&format!(r#"data-port-stat="done_percent">{done}<"#)));
 }
