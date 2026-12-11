@@ -35,7 +35,8 @@ struct Opts {
     check: bool,
 }
 
-fn default_root() -> PathBuf {
+/// The repository: `$SIG_ROOT`, else this checkout.
+pub fn default_root() -> PathBuf {
     match std::env::var("SIG_ROOT") {
         Ok(s) if !s.is_empty() => s.into(),
         _ => concat!(env!("CARGO_MANIFEST_DIR"), "/../..").into(),

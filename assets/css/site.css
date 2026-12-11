@@ -1,8 +1,8 @@
 /* =============================================================================
- * The static GitHub Pages site (`mix site.build`): Tailwind CSS v4 + Flowbite 4
+ * The static GitHub Pages site (`sig site build`): Tailwind CSS v4 + Flowbite 4
  *
- * Compiled by `Sig.Site.Assets` with the tailwind CLI pinned in config/config.exs into
- * `_site/assets/site.css`. It scans only the site's templates and scripts, so it stays
+ * Compiled by sig-site (`crates/sig-site/src/assets.rs`) with the tailwind CLI that
+ * `.tailwind-version` pins (`scripts/tailwind.sh`) into `_site/assets/site.css`. It scans only the site's templates and scripts, so it stays
  * small and independent of the Phoenix app's stylesheet (`app.css`).
  * ============================================================================= */
 
@@ -15,7 +15,7 @@
 /* The typography plugin ships inside the tailwind CLI, so it needs no package */
 @plugin "@tailwindcss/typography";
 
-@source "../../lib/sig/site";
+@source "../../crates/sig-site/templates";
 @source "../js/site";
 @source "../node_modules/flowbite";
 

@@ -10,6 +10,8 @@
 //!                                   the SIG Dev Federation (see `dev/mod.rs`)
 //! sig port status [--json] [--check] the derived Elixir-to-Rust port ledger (`port/mod.rs`)
 //! sig docs <check|links|contents>   Markdown links and README contents (`docs/mod.rs`)
+//! sig site build [--out DIR] [--base PATH] [--docs DIR]
+//!                                   the static GitHub Pages site (`site.rs`, crate sig-site)
 //! sig bb <put|get|update|delete|list|search|project|tail|replay|verify|repair|stats>
 //!                                   the Blackboard over a WAL in $SIG_HOME (see `bb.rs`)
 //! sig osint <providers|normalize|search|bulk|report|entity|relationships|documents|health|
@@ -25,6 +27,7 @@ mod host;
 mod osint;
 mod port;
 mod run;
+mod site;
 
 use serde_json::{json, Value};
 use std::path::Path;
@@ -39,6 +42,7 @@ const USAGE: &str = "usage:
   sig dev <scan|list|inspect|doctor|diff|capabilities|activate|verify|rollback>
   sig port status [--root DIR] [--map FILE] [--json] [--out FILE] [--check]
   sig docs <check|links|contents> [--strict] [--staged-only] [--root DIR]
+  sig site build [--root DIR] [--out DIR] [--base PATH] [--docs DIR]
   sig bb <put|get|update|delete|list|search|project|tail|replay|verify|repair|stats>
   sig osint <providers|normalize|search|bulk|report|entity|relationships|documents|health|
              stats|generate|validate>";
@@ -50,6 +54,9 @@ fn main() -> ExitCode {
     }
     if args.first().map(String::as_str) == Some("docs") {
         return docs::main(&args[1..]);
+    }
+    if args.first().map(String::as_str) == Some("site") {
+        return site::main(&args[1..]);
     }
     let home = config::home();
     let result = match args.first().map(String::as_str) {

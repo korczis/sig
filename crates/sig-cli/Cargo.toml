@@ -18,6 +18,7 @@ sig-osint = { path = "../sig-osint" }
 # ureq: `sig osint search` makes the providers' HTTP exchanges (blocking, rustls with ring,
 # webpki roots); the core plans and parses them without I/O.
 ureq = { version = "2.12", default-features = false, features = ["tls", "gzip"] }
+sig-site = { path = "../sig-site" }
 # rhai: an intent's steps are scripted (data in share/intents/*.yaml, behaviour in *.rhai),
 # as Majordomus scripts capabilities (ADR 0069) and AlgoGlyph scripts algorithms.
 rhai = { version = "1.26", default-features = false, features = ["std", "no_time", "serde"] }

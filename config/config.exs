@@ -55,9 +55,10 @@ config :esbuild,
     env: %{"NODE_PATH" => [Path.expand("../deps", __DIR__), Mix.Project.build_path()]}
   ]
 
-# Configure tailwind (the version is required)
+# Configure tailwind (the version is required): the one pin in .tailwind-version, which
+# scripts/tailwind.sh also reads for the Pages site (`sig site build`)
 config :tailwind,
-  version: "4.1.18",
+  version: Path.expand("../.tailwind-version", __DIR__) |> File.read!() |> String.trim(),
   sig: [
     args: ~w(
       --input=assets/css/app.css
