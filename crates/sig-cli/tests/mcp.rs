@@ -1,0 +1,362 @@
+//! `sig mcp` end to end: the real binary over stdio, one JSON-RPC message per line, in a
+//! temporary `$SIG_HOME`. Every tool is called on its happy path and on an error path; the
+//! protocol's own errors (malformed JSON, an invalid request, an unknown method or tool,
+//! arguments that fail the input schema) are answered as JSON-RPC errors. No network.
+
+use serde_json::{json, Value};
+use std::io::Write;
+use std::path::Path;
+use std::process::{Command, Stdio};
+
+fn session_with(home: &Path, env: &[(&str, &Path)], args: &[&str], lines: &[String]) -> Vec<Value> {
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_sig"));
+    cmd.arg("mcp")
+        .args(args)
+        .env("SIG_HOME", home)
+        .env_remove("SIG_SHARE")
+        .env_remove("SIG_ROOT")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    for (k, v) in env {
+        cmd.env(k, v);
+    }
+    let mut child = cmd.spawn().unwrap();
+    {
+        let mut stdin = child.stdin.take().unwrap();
+        for l in lines {
+            writeln!(stdin, "{l}").unwrap();
+        }
+    }
+    let out = child.wait_with_output().unwrap();
+    assert!(
+        out.status.success(),
+        "sig mcp exited {:?}: {}",
+        out.status,
+        String::from_utf8_lossy(&out.stderr)
+    );
+    String::from_utf8(out.stdout)
+        .unwrap()
+        .lines()
+        .map(|l| serde_json::from_str(l).unwrap_or_else(|e| panic!("{e}: {l}")))
+        .collect()
+}
+
+fn session(home: &Path, msgs: &[Value]) -> Vec<Value> {
+    let lines: Vec<String> = msgs.iter().map(Value::to_string).collect();
+    session_with(home, &[], &[], &lines)
+}
+
+fn call(id: u64, name: &str, arguments: Value) -> Value {
+    json!({"jsonrpc": "2.0", "id": id, "method": "tools/call",
+           "params": {"name": name, "arguments": arguments}})
+}
+
+/// The structured result of a successful call.
+fn ok(reply: &Value) -> &Value {
+    assert_eq!(reply["result"]["isError"], false, "{reply}");
+    let s = &reply["result"]["structuredContent"];
+    let text: Value =
+        serde_json::from_str(reply["result"]["content"][0]["text"].as_str().unwrap()).unwrap();
+    assert_eq!(&text, s, "the text content is the structured content");
+    s
+}
+
+/// The refusal of a call that ran and failed.
+fn refused(reply: &Value) -> Value {
+    assert_eq!(reply["result"]["isError"], true, "{reply}");
+    assert!(reply["result"].get("structuredContent").is_none());
+    serde_json::from_str(reply["result"]["content"][0]["text"].as_str().unwrap()).unwrap()
+}
+
+fn home() -> tempfile::TempDir {
+    tempfile::tempdir().unwrap()
+}
+
+#[test]
+fn initialize_negotiates_and_lists_the_tools_with_schemas() {
+    let h = home();
+    let out = session(
+        h.path(),
+        &[
+            json!({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
+                "protocolVersion": "2025-03-26", "capabilities": {},
+                "clientInfo": {"name": "t", "version": "0"}}}),
+            json!({"jsonrpc": "2.0", "method": "notifications/initialized"}),
+            json!({"jsonrpc": "2.0", "id": 2, "method": "initialize",
+                   "params": {"protocolVersion": "1999-01-01"}}),
+            json!({"jsonrpc": "2.0", "id": 3, "method": "ping"}),
+            json!({"jsonrpc": "2.0", "id": 4, "method": "tools/list"}),
+        ],
+    );
+    assert_eq!(out.len(), 4, "the notification gets no reply: {out:?}");
+    assert_eq!(out[0]["result"]["protocolVersion"], "2025-03-26");
+    assert_eq!(out[0]["result"]["serverInfo"]["name"], "sig");
+    assert!(out[0]["result"]["capabilities"]["tools"].is_object());
+    assert!(out[0]["result"]["capabilities"]["resources"].is_object());
+    assert_eq!(out[1]["result"]["protocolVersion"], "2025-06-18");
+    assert_eq!(out[2]["result"], json!({}));
+    let tools = out[3]["result"]["tools"].as_array().unwrap();
+    let names: Vec<&str> = tools.iter().map(|t| t["name"].as_str().unwrap()).collect();
+    for want in ["osint_providers", "port_status", "dev_envrc", "plan_verify"] {
+        assert!(names.contains(&want), "{want} in {names:?}");
+    }
+    for t in tools {
+        assert_eq!(t["inputSchema"]["type"], "object", "{t}");
+        assert_eq!(t["inputSchema"]["additionalProperties"], false, "{t}");
+        assert_eq!(t["outputSchema"]["type"], "object", "{t}");
+        assert!(t["description"].as_str().unwrap().len() > 40, "{t}");
+        assert!(t["annotations"]["readOnlyHint"].is_boolean());
+    }
+}
+
+#[test]
+fn malformed_and_invalid_messages_are_json_rpc_errors() {
+    let h = home();
+    let lines = [
+        "{not json".to_string(),
+        String::new(),
+        "[]".to_string(),
+        json!([{"jsonrpc": "2.0", "id": 1, "method": "ping"},
+               {"jsonrpc": "2.0", "method": "notifications/initialized"}])
+        .to_string(),
+        json!({"id": 2, "method": "ping"}).to_string(),
+        json!("a string").to_string(),
+        json!({"jsonrpc": "2.0", "id": 3, "method": "nope/never"}).to_string(),
+        call(4, "nope", json!({})).to_string(),
+        call(5, "osint_providers", json!({"live": "yes"})).to_string(),
+        call(6, "osint_providers", json!({"unknown": 1})).to_string(),
+        call(7, "plan_verify", json!({"steps": []})).to_string(),
+        json!({"jsonrpc": "2.0", "id": 8, "method": "tools/call",
+               "params": {"name": "osint_providers"}})
+        .to_string(),
+    ];
+    let out = session_with(h.path(), &[], &[], &lines);
+    assert_eq!(out.len(), 11, "{out:?}");
+    let code = |v: &Value| v["error"]["code"].as_i64().unwrap();
+    assert_eq!((code(&out[0]), out[0]["id"].clone()), (-32700, Value::Null));
+    assert_eq!(code(&out[1]), -32600);
+    assert_eq!(out[2], json!([{"jsonrpc": "2.0", "id": 1, "result": {}}]));
+    assert_eq!((code(&out[3]), out[3]["id"].clone()), (-32600, json!(2)));
+    assert_eq!(code(&out[4]), -32600);
+    assert_eq!(code(&out[5]), -32601);
+    assert_eq!(code(&out[6]), -32602);
+    assert!(out[6]["error"]["message"]
+        .as_str()
+        .unwrap()
+        .contains("unknown tool"));
+    assert_eq!(code(&out[7]), -32602);
+    assert_eq!(
+        out[7]["error"]["message"],
+        "arguments.live: expected boolean"
+    );
+    assert_eq!(
+        out[8]["error"]["message"],
+        "arguments: unknown property 'unknown'"
+    );
+    assert_eq!(
+        out[9]["error"]["message"],
+        "arguments: missing required property 'order'"
+    );
+    // no arguments are the empty object
+    assert!(ok(&out[10])["count"].as_u64().unwrap() > 100);
+}
+
+#[test]
+fn osint_providers_filters_the_catalogue() {
+    let h = home();
+    let out = session(
+        h.path(),
+        &[
+            call(1, "osint_providers", json!({"live": true, "country": "cz"})),
+            call(2, "osint_providers", json!({"live": false})),
+            call(3, "osint_providers", json!({"feature": "no_such_feature"})),
+        ],
+    );
+    let live = ok(&out[0]);
+    let list = live["providers"].as_array().unwrap();
+    assert_eq!(live["count"].as_u64().unwrap() as usize, list.len());
+    assert!(list.iter().any(|p| p["id"] == "ares"));
+    assert!(list
+        .iter()
+        .all(|p| p["live"] == true && p["country"] == "CZ"));
+    assert!(
+        list.iter().all(|p| p.get("search").is_none()),
+        "summaries, not definitions"
+    );
+    let stubs = ok(&out[1]);
+    assert!(stubs["providers"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|p| p["live"] == false));
+    assert!(stubs["count"].as_u64().unwrap() > 100);
+    assert_eq!(ok(&out[2])["count"], 0);
+}
+
+#[test]
+fn osint_providers_refuses_a_broken_share() {
+    let h = home();
+    let share = h.path().join("share");
+    std::fs::create_dir_all(share.join("osint/providers")).unwrap();
+    std::fs::write(
+        share.join("osint/providers/x.yaml"),
+        "id: y\nname: Y\ncountry: CZ\n",
+    )
+    .unwrap();
+    let out = session_with(
+        h.path(),
+        &[("SIG_SHARE", &share)],
+        &[],
+        &[call(1, "osint_providers", json!({})).to_string()],
+    );
+    assert!(refused(&out[0])["error"]
+        .as_str()
+        .unwrap()
+        .contains("id must be x"));
+}
+
+#[test]
+fn port_status_answers_the_ledger_and_one_area() {
+    let h = home();
+    let out = session(
+        h.path(),
+        &[
+            call(1, "port_status", json!({})),
+            call(2, "port_status", json!({"area": "osint"})),
+            call(3, "port_status", json!({"full": true})),
+            call(4, "port_status", json!({"area": "nowhere"})),
+        ],
+    );
+    let summary = ok(&out[0]);
+    assert_eq!(summary["schema"], "sig.port.ledger/v1");
+    assert_eq!(summary["check"]["ok"], true, "{}", summary["check"]);
+    assert!(summary.get("modules").is_none() && summary.get("markers").is_none());
+    assert!(summary["areas"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|a| a["id"] == "api-live"));
+    let area = ok(&out[1]);
+    let modules = area["modules"].as_array().unwrap();
+    assert!(!modules.is_empty());
+    assert!(modules.iter().all(|m| m["area"] == "osint"));
+    let full = ok(&out[2]);
+    assert!(full["modules"].as_array().unwrap().len() > modules.len());
+    assert!(full["markers"].is_array());
+    assert_eq!(refused(&out[3])["error"], "unknown area: nowhere");
+}
+
+#[test]
+fn dev_envrc_classifies_without_values() {
+    let h = home();
+    let text = "export DATABASE_URL=ecto://u:hunter2@localhost/db\n\
+                export SLACK_TOKEN=$(security find-generic-password -s x -w)\n\
+                PATH_add bin\n\
+                if true; then\n  export A=1\nfi\n";
+    let out = session(
+        h.path(),
+        &[
+            call(1, "dev_envrc", json!({"text": text})),
+            call(2, "dev_envrc", json!({"text": 7})),
+        ],
+    );
+    let envrc = ok(&out[0]);
+    let body = envrc.to_string();
+    assert!(
+        !body.contains("hunter2") && !body.contains("find-generic-password"),
+        "{body}"
+    );
+    let lines = envrc["lines"].as_array().unwrap();
+    assert!(lines.len() >= 4, "{envrc}");
+    assert!(body.contains("DATABASE_URL") && body.contains("SLACK_TOKEN"));
+    assert!(lines.iter().any(|l| l["conditional"] == true));
+    assert_eq!(out[1]["error"]["code"], -32602);
+}
+
+#[test]
+fn plan_verify_accepts_a_forward_order_only() {
+    let h = home();
+    let steps =
+        json!([{"id": "a"}, {"id": "b", "requires": ["a"]}, {"id": "c", "requires": ["b"]}]);
+    let out = session(
+        h.path(),
+        &[
+            call(
+                1,
+                "plan_verify",
+                json!({"steps": steps, "order": [0, 1, 2]}),
+            ),
+            call(
+                2,
+                "plan_verify",
+                json!({"steps": steps, "order": [1, 0, 2]}),
+            ),
+            call(3, "plan_verify", json!({"steps": steps, "order": [0, 1]})),
+            call(
+                4,
+                "plan_verify",
+                json!({"steps": [{"id": "a", "requires": ["z"]}], "order": [0]}),
+            ),
+            call(5, "plan_verify", json!({"steps": steps, "order": [-1]})),
+        ],
+    );
+    assert_eq!(ok(&out[0])["ok"], true);
+    assert_eq!(ok(&out[0])["edges"], json!([[0, 1], [1, 2]]));
+    assert_eq!(ok(&out[1])["error"], "edge_points_backward: 0 -> 1");
+    assert_eq!(ok(&out[2])["error"], "order_not_a_permutation");
+    assert_eq!(ok(&out[3])["error"], "unknown_dependency: a needs z");
+    assert_eq!(
+        out[4]["error"]["message"],
+        "arguments.order[0]: must be at least 0"
+    );
+}
+
+#[test]
+fn resources_list_and_read() {
+    let h = home();
+    let out = session(
+        h.path(),
+        &[
+            json!({"jsonrpc": "2.0", "id": 1, "method": "resources/list"}),
+            json!({"jsonrpc": "2.0", "id": 2, "method": "resources/read",
+                   "params": {"uri": "sig://osint/providers"}}),
+            json!({"jsonrpc": "2.0", "id": 3, "method": "resources/read",
+                   "params": {"uri": "sig://port/ledger"}}),
+            json!({"jsonrpc": "2.0", "id": 4, "method": "resources/read",
+                   "params": {"uri": "sig://nope"}}),
+            json!({"jsonrpc": "2.0", "id": 5, "method": "resources/read", "params": {}}),
+        ],
+    );
+    let uris: Vec<&str> = out[0]["result"]["resources"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| r["uri"].as_str().unwrap())
+        .collect();
+    assert!(uris.contains(&"sig://osint/providers") && uris.contains(&"sig://port/ledger"));
+    let read = |v: &Value| -> Value {
+        let c = &v["result"]["contents"][0];
+        assert_eq!(c["mimeType"], "application/json");
+        serde_json::from_str(c["text"].as_str().unwrap()).unwrap()
+    };
+    assert!(read(&out[1])["count"].as_u64().unwrap() > 100);
+    assert_eq!(read(&out[2])["schema"], "sig.port.ledger/v1");
+    assert_eq!(out[3]["error"]["code"], -32002);
+    assert_eq!(out[4]["error"]["code"], -32602);
+}
+
+#[test]
+fn a_bad_flag_is_a_usage_error() {
+    let o = Command::new(env!("CARGO_BIN_EXE_sig"))
+        .args(["mcp", "--board", "../x"])
+        .output()
+        .unwrap();
+    assert_eq!(o.status.code(), Some(2));
+    let o = Command::new(env!("CARGO_BIN_EXE_sig"))
+        .args(["mcp", "--nope"])
+        .output()
+        .unwrap();
+    assert_eq!(o.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&o.stderr).contains("usage"));
+}

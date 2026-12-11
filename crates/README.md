@@ -210,6 +210,38 @@ In wasm32 the same core is `eval`'s `osint.providers`, `osint.normalize`, `osint
 `osint.parse`, `osint.merge`, `osint.select`, `osint.input` and `osint.validate`
 (contract 2). See `crates/sig-osint/README.md` and `share/osint/README.md`.
 
+## MCP server (`sig mcp`)
+
+SIG's tools over the Model Context Protocol: JSON-RPC 2.0 on stdio, one message per line,
+protocol `2025-06-18` (also `2025-03-26`, `2024-11-05`), the pattern of Majordomus's and
+AlgoGlyph's servers. It replaces the write and stream API of the Phoenix application (port
+area `api-live`, wave 3): Pages cannot take writes or hold a stream.
+
+```sh
+sig mcp [--as SUBJECT] [--board NAME]      # serve on stdin/stdout
+claude mcp add sig -- sig mcp              # register it with Claude Code (sig on PATH)
+```
+
+Or in a project's `.mcp.json`:
+
+```json
+{ "mcpServers": { "sig": { "command": "sig", "args": ["mcp"] } } }
+```
+
+| Tool | Input (required in bold) | Answer |
+| --- | --- | --- |
+| `osint_providers` | `live`, `country`, `feature` | `{count, providers}`: summaries, env variable names only |
+| `port_status` | `area`, `full` | the port ledger: totals, waves, areas, check (an area's modules, or everything) |
+| `dev_envrc` | **`text`** | the `.envrc` read as data: names and value kinds, never values |
+| `plan_verify` | **`steps`**, **`order`** | `{ok, edges}` or `{ok: false, error}` |
+
+Every tool's arguments are checked against its input schema before it runs (a failure is
+JSON-RPC `-32602`, as an unknown tool is); its answer is `structuredContent` (with the same
+JSON as text) conforming to its output schema, redacted as `sig dev` redacts; a refusal is a
+result with `isError: true` and `{"error": ...}`. Resources: `sig://osint/providers`,
+`sig://port/ledger`. `crates/sig-cli/tests/mcp.rs` drives the binary over stdio: the
+handshake, every tool's happy and error path, malformed JSON-RPC, batches and resources.
+
 ## Setup
 
 ```sh

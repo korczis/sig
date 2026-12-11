@@ -1,0 +1,354 @@
+//! The tools and resources of `sig mcp`: a table of descriptors (name, title, description,
+//! input and output schema, hints) and one dispatcher. Each tool calls a Rust port; none
+//! reads a file a caller names.
+
+use super::{invalid_params, resource_not_found, schema, Ctx, RpcError};
+use serde_json::{json, Value};
+
+/// A tool's descriptor: what `tools/list` announces and `tools/call` checks against.
+pub struct Tool {
+    pub name: &'static str,
+    pub title: &'static str,
+    pub description: &'static str,
+    pub input: fn() -> Value,
+    pub output: fn() -> Value,
+    pub read_only: bool,
+    pub open_world: bool,
+}
+
+fn object(props: Value, required: &[&str]) -> Value {
+    json!({"type": "object", "properties": props, "required": required,
+           "additionalProperties": false})
+}
+
+/// An output schema: an object with these properties required, others allowed.
+fn shape(props: Value, required: &[&str]) -> Value {
+    json!({"type": "object", "properties": props, "required": required})
+}
+
+pub const TOOLS: &[Tool] = &[
+    Tool {
+        name: "osint_providers",
+        title: "OSINT providers",
+        description: "The OSINT provider catalogue (share/osint/providers): id, name, country, \
+            region, category, features, live, the operations each defines and the environment \
+            variables it reads (names only). Filters: live, country (ISO code), feature.",
+        input: || {
+            object(
+                json!({
+                    "live": {"type": "boolean", "description": "Only live (true) or stub (false) providers."},
+                    "country": {"type": "string", "minLength": 2, "description": "Country code, case-insensitive (CZ)."},
+                    "feature": {"type": "string", "minLength": 1, "description": "A feature the provider declares (entity_search)."},
+                }),
+                &[],
+            )
+        },
+        output: || {
+            shape(
+                json!({"count": {"type": "integer"}, "providers": {"type": "array"}}),
+                &["count", "providers"],
+            )
+        },
+        read_only: true,
+        open_world: false,
+    },
+    Tool {
+        name: "port_status",
+        title: "Port ledger",
+        description: "The derived ledger of SIG's port from Elixir to Rust (sig port status, \
+            schema sig.port.ledger/v1): totals, waves, areas and the check. With `area`, that \
+            area's modules too; with `full`, every module and marker.",
+        input: || {
+            object(
+                json!({
+                    "area": {"type": "string", "minLength": 1, "description": "An area id of share/port/map.yaml (osint, api-live)."},
+                    "full": {"type": "boolean", "description": "The whole ledger, modules and markers included."},
+                }),
+                &[],
+            )
+        },
+        output: || {
+            shape(
+                json!({"schema": {"type": "string"}, "totals": {"type": "object"},
+                       "waves": {"type": "array"}, "areas": {"type": "array"},
+                       "check": {"type": "object"}}),
+                &["schema", "totals", "waves", "areas", "check"],
+            )
+        },
+        read_only: true,
+        open_world: false,
+    },
+    Tool {
+        name: "dev_envrc",
+        title: "Read an .envrc as data",
+        description: "Classify the text of a direnv .envrc the caller passes (sig dev's reader, \
+            the core's dev.envrc): per line an export (name, the kind of its value: literal, \
+            reference, command or empty; secret-like names flagged), PATH_add, layout, use, \
+            source_env, dotenv or opaque shell, with credential-provider references detected. \
+            Never a value; nothing is executed and no file is read.",
+        input: || {
+            object(
+                json!({"text": {"type": "string", "description": "The .envrc text."}}),
+                &["text"],
+            )
+        },
+        output: || {
+            shape(
+                json!({"lines": {"type": "array"}, "opaque": {"type": "integer"},
+                       "confidence": {"type": "string"}, "review_required": {"type": "boolean"}}),
+                &["lines", "opaque", "confidence", "review_required"],
+            )
+        },
+        read_only: true,
+        open_world: false,
+    },
+    Tool {
+        name: "plan_verify",
+        title: "Verify a plan order",
+        description: "Accept an order of steps only if it is a permutation of the steps with \
+            every dependency edge pointing forward (sig_core::plan, how SIG checks the order \
+            AlgoGlyph's topological sort returns). Answers ok, or the first reason it is not.",
+        input: || {
+            object(
+                json!({
+                    "steps": {"type": "array", "items": object(
+                        json!({"id": {"type": "string", "minLength": 1},
+                               "requires": {"type": "array", "items": {"type": "string"}}}),
+                        &["id"])},
+                    "order": {"type": "array", "items": {"type": "integer", "minimum": 0},
+                              "description": "Step indexes in the proposed order."},
+                }),
+                &["steps", "order"],
+            )
+        },
+        output: || {
+            shape(
+                json!({"ok": {"type": "boolean"}, "error": {"type": "string"},
+                       "edges": {"type": "array"}}),
+                &["ok"],
+            )
+        },
+        read_only: true,
+        open_world: false,
+    },
+];
+
+/// `tools/list`.
+pub fn list() -> Vec<Value> {
+    TOOLS
+        .iter()
+        .map(|t| {
+            json!({
+                "name": t.name,
+                "title": t.title,
+                "description": t.description,
+                "inputSchema": (t.input)(),
+                "outputSchema": (t.output)(),
+                "annotations": {
+                    "title": t.title,
+                    "readOnlyHint": t.read_only,
+                    "destructiveHint": false,
+                    "idempotentHint": t.read_only,
+                    "openWorldHint": t.open_world,
+                },
+            })
+        })
+        .collect()
+}
+
+/// A tool's failure that is not the caller's protocol error: shown to the model as a result.
+pub struct Refusal(pub Value);
+
+impl From<String> for Refusal {
+    fn from(e: String) -> Refusal {
+        Refusal(json!({"error": e}))
+    }
+}
+
+fn redact(v: &Value) -> Value {
+    sig_core::redact::value(v, std::env::var("HOME").ok().as_deref())
+}
+
+/// `tools/call`: an unknown tool or arguments that fail the input schema are `-32602`; the
+/// tool's own answer is a result, `isError` when it refused.
+pub fn call(ctx: &Ctx, params: &Value) -> Result<Value, RpcError> {
+    let name = params["name"].as_str().unwrap_or_default();
+    let tool = TOOLS
+        .iter()
+        .find(|t| t.name == name)
+        .ok_or_else(|| invalid_params(format!("unknown tool '{name}'")))?;
+    let args = match params.get("arguments") {
+        None | Some(Value::Null) => json!({}),
+        Some(a) => a.clone(),
+    };
+    schema::check(&(tool.input)(), &args, "arguments").map_err(invalid_params)?;
+    Ok(match run(ctx, name, &args) {
+        Ok(v) => {
+            let v = redact(&v);
+            json!({"content": [{"type": "text", "text": v.to_string()}],
+                   "structuredContent": v, "isError": false})
+        }
+        Err(Refusal(e)) => {
+            json!({"content": [{"type": "text", "text": redact(&e).to_string()}],
+                   "isError": true})
+        }
+    })
+}
+
+fn run(ctx: &Ctx, name: &str, a: &Value) -> Result<Value, Refusal> {
+    match name {
+        "osint_providers" => {
+            let reg = crate::osint::load(&ctx.share.join("osint/providers"))?;
+            let mut req = json!({"op": "osint.providers",
+                "providers": reg.providers.values().collect::<Vec<_>>()});
+            for k in ["live", "country", "feature"] {
+                if !a[k].is_null() {
+                    req[k] = a[k].clone();
+                }
+            }
+            Ok(sig_osint::eval(&req)?)
+        }
+        "port_status" => port_status(ctx, a),
+        "dev_envrc" => {
+            let spec = crate::dev::spec::load(&ctx.share, &ctx.home)?;
+            let text = a["text"].as_str().unwrap_or_default();
+            Ok(json!(sig_core::dev::parse_envrc(
+                text,
+                &spec.detectors(),
+                &spec.secret_vars
+            )))
+        }
+        "plan_verify" => {
+            let steps: Vec<sig_core::plan::Step> = a["steps"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(|s| {
+                    let requires = s["requires"].as_array().into_iter().flatten();
+                    let requires = requires.filter_map(Value::as_str).map(String::from);
+                    (
+                        s["id"].as_str().unwrap_or_default().to_string(),
+                        requires.collect(),
+                    )
+                })
+                .collect();
+            let order: Vec<usize> = a["order"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_u64)
+                .map(|n| n as usize)
+                .collect();
+            Ok(match sig_core::plan::edges(&steps) {
+                Err(e) => json!({"ok": false, "error": e}),
+                Ok(edges) => match sig_core::plan::verify(&order, steps.len(), &edges) {
+                    Ok(()) => json!({"ok": true, "edges": edges}),
+                    Err(e) => json!({"ok": false, "error": e, "edges": edges}),
+                },
+            })
+        }
+        other => Err(format!("unknown tool {other}").into()),
+    }
+}
+
+fn port_status(ctx: &Ctx, a: &Value) -> Result<Value, Refusal> {
+    let ledger = crate::port::status(&ctx.root, &ctx.root.join("share/port/map.yaml"))?;
+    let mut v = serde_json::to_value(&ledger).map_err(|e| e.to_string())?;
+    if a["full"] == json!(true) {
+        return Ok(v);
+    }
+    let modules = v["modules"].take();
+    let o = v.as_object_mut().unwrap();
+    o.remove("markers");
+    o.remove("modules");
+    if let Some(area) = a["area"].as_str() {
+        if !v["areas"]
+            .as_array()
+            .is_some_and(|l| l.iter().any(|x| x["id"] == json!(area)))
+        {
+            return Err(format!("unknown area: {area}").into());
+        }
+        let rows: Vec<Value> = modules
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|m| m["area"] == json!(area))
+            .cloned()
+            .collect();
+        v["modules"] = json!(rows);
+    }
+    Ok(v)
+}
+
+/// The resources: data a client reads whole.
+const RESOURCES: &[(&str, &str, &str)] = &[
+    (
+        "sig://osint/providers",
+        "OSINT provider catalogue",
+        "Every provider of share/osint/providers, as osint_providers lists them.",
+    ),
+    (
+        "sig://port/ledger",
+        "Port ledger",
+        "The whole derived Elixir-to-Rust port ledger (sig.port.ledger/v1).",
+    ),
+];
+
+/// `resources/list`.
+pub fn resources() -> Vec<Value> {
+    RESOURCES
+        .iter()
+        .map(|(uri, name, description)| {
+            json!({"uri": uri, "name": name, "title": name, "description": description,
+                   "mimeType": "application/json"})
+        })
+        .collect()
+}
+
+/// `resources/read`.
+pub fn read_resource(ctx: &Ctx, params: &Value) -> Result<Value, RpcError> {
+    let uri = params["uri"]
+        .as_str()
+        .ok_or_else(|| invalid_params("resources/read needs a uri".into()))?;
+    let body = match uri {
+        "sig://osint/providers" => run(ctx, "osint_providers", &json!({})),
+        "sig://port/ledger" => run(ctx, "port_status", &json!({"full": true})),
+        _ => return Err(resource_not_found(uri)),
+    }
+    .map_err(|Refusal(e)| (-32603, "resource failed".to_string(), e))?;
+    Ok(
+        json!({"contents": [{"uri": uri, "mimeType": "application/json",
+        "text": redact(&body).to_string()}]}),
+    )
+}
+
+/// A board name, as `sig bb` accepts it: letters, digits, `-` and `_`.
+pub fn board_name(name: &str) -> Result<(), String> {
+    if !name.is_empty()
+        && name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+    {
+        Ok(())
+    } else {
+        Err("--board: letters, digits, '-' and '_' only".into())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_schema_uses_only_the_checked_subset() {
+        let mut names = std::collections::BTreeSet::new();
+        for t in TOOLS {
+            assert!(names.insert(t.name), "duplicate tool {}", t.name);
+            let mut bad = vec![];
+            schema::unsupported(&(t.input)(), t.name, &mut bad);
+            assert!(bad.is_empty(), "{bad:?}");
+            assert_eq!((t.input)()["type"], "object");
+            assert_eq!((t.output)()["type"], "object");
+        }
+    }
+}

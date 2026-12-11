@@ -17,6 +17,8 @@
 //! sig osint <providers|normalize|search|bulk|report|entity|relationships|documents|health|
 //!            stats|generate|validate>
 //!                                   OSINT providers as data (see `osint/mod.rs`)
+//! sig mcp [--as SUBJECT] [--board NAME]
+//!                                   the MCP server over stdio (see `mcp/mod.rs`)
 //! ```
 
 mod bb;
@@ -24,6 +26,7 @@ mod config;
 mod dev;
 mod docs;
 mod host;
+mod mcp;
 mod osint;
 mod port;
 mod run;
@@ -45,7 +48,8 @@ const USAGE: &str = "usage:
   sig site build [--root DIR] [--out DIR] [--base PATH] [--docs DIR]
   sig bb <put|get|update|delete|list|search|project|tail|replay|verify|repair|stats>
   sig osint <providers|normalize|search|bulk|report|entity|relationships|documents|health|
-             stats|generate|validate>";
+             stats|generate|validate>
+  sig mcp [--as SUBJECT] [--board NAME]";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -57,6 +61,9 @@ fn main() -> ExitCode {
     }
     if args.first().map(String::as_str) == Some("site") {
         return site::main(&args[1..]);
+    }
+    if args.first().map(String::as_str) == Some("mcp") {
+        return mcp::main(config::home(), share(), &args[1..]);
     }
     let home = config::home();
     let result = match args.first().map(String::as_str) {
