@@ -1,6 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { API, BLACKBOARD, LANDING, PORT, WASM } from '../lib/contract';
+import {
+  API, BLACKBOARD, BOARD, LABS, LANDING, OSINT, PORT, SEARCH, TRAITS, WASM,
+} from '../lib/contract';
 import { site } from '../lib/env';
 
 // axe on the pages a reader starts from, after their script finished: zero serious or critical
@@ -36,6 +38,51 @@ const PAGES: Checked[] = [
     name: 'port ledger',
     path: 'port/',
     ready: (page) => expect(page.locator(PORT.shown)).toHaveText(/^\d+$/),
+  },
+  {
+    name: 'OSINT search',
+    path: 'osint/',
+    ready: (page) => expect(page.locator(OSINT.status)).toHaveText(OSINT.ready),
+  },
+  {
+    name: 'labs',
+    path: 'labs/#category=crisis_negotiation&scenario=hostage_negotiation',
+    ready: (page) => expect(page.locator(LABS.status)).toHaveText(LABS.ready),
+  },
+  {
+    name: 'agent traits',
+    path: 'labs/traits/',
+    ready: (page) => expect(page.locator(TRAITS.status)).toHaveText(TRAITS.ready),
+  },
+  {
+    name: 'search',
+    path: 'search/?q=blackboard',
+    ready: (page) => expect(page.locator(SEARCH.hits).first()).toBeVisible(),
+  },
+  {
+    name: 'quality',
+    path: 'quality/',
+    ready: (page) => expect(page.locator('[data-quality="rust"]')).toBeVisible(),
+  },
+  {
+    name: 'documentation hub',
+    path: 'docs/',
+    ready: (page) => expect(page.locator('a[data-collection]').first()).toBeVisible(),
+  },
+  {
+    name: 'ideas with their board',
+    path: 'docs/ideas/',
+    ready: (page) => expect(page.locator(BOARD.status)).toHaveText(BOARD.ready),
+  },
+  {
+    name: 'licence reader',
+    path: 'docs/licence/',
+    ready: (page) => expect(page.locator('article[data-section]').first()).toBeVisible(),
+  },
+  {
+    name: 'ADR index',
+    path: 'adrs/',
+    ready: (page) => expect(page.locator('tr[data-adr]').first()).toBeVisible(),
   },
   {
     name: 'API reference (Swagger UI)',

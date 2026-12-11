@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { BLACKBOARD as BB } from '../lib/contract';
+import { BLACKBOARD as BB, BLACKBOARD_LOG as LOG } from '../lib/contract';
 import { site } from '../lib/env';
 import { watchErrors } from '../lib/page';
 
@@ -127,4 +127,32 @@ test('the board maximizes to the viewport and Escape restores it', async ({ page
   await page.keyboard.press('Escape');
   await expect(button).toHaveAttribute('aria-pressed', 'false');
   await expect.poll(fills).toBe(false);
+});
+
+test('emit messages, watch the events and stats, and test persistence', async ({ page }) => {
+  const errors = await open(page);
+  await page.locator(LOG.emitText).fill('first message');
+  await page.locator(LOG.emit).click();
+  await expect(page.locator(BB.result)).toHaveText('Emitted message 1 to demo/board');
+  await page.locator(LOG.emitTopic).fill('other');
+  await page.locator(LOG.emitText).fill('second message');
+  await page.locator(LOG.emit).click();
+  await expect(page.locator(LOG.messages)).toHaveCount(2);
+  await expect(page.locator(LOG.messages).first()).toContainText('second message');
+  await expect(page.locator(LOG.stat('messages'))).toHaveText('2');
+
+  await page.locator(LOG.persist).click();
+  await expect(page.locator(BB.result)).toHaveText(/^Persistence verified: probe-\S+ is WAL record 1/);
+  // the subscription saw the probe's write (WAL op upsert)
+  await expect(page.locator(`${LOG.events}[data-event="upsert"]`)).toHaveCount(1);
+  await expect(page.locator(BB.count)).toHaveText('1');
+
+  // the messages are in the link: a reload emits them again
+  await page.reload();
+  await expect(page.locator(BB.status)).toHaveText(BB.ready);
+  await expect(page.locator(LOG.messages)).toHaveCount(2);
+  await expect(page.locator(BB.count)).toHaveText('1');
+  await page.locator(BB.reset).click();
+  await expect(page.locator(LOG.messages)).toHaveCount(0);
+  expect(errors).toEqual([]);
 });
