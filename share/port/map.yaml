@@ -119,6 +119,62 @@ areas:
       Elixir file stays as it is until the owner decides; the supervised board it sketches
       is sig-blackboard's Board over a replayed WAL.
 
+  - id: osint-agents
+    title: OSINT agents and investigations over the agent society (`AgentIntegration`)
+    modules: [Sig.OSINT.AgentIntegration]
+    target: { kind: crate, crate: sig-agents }
+    wave: 2
+    reason: >-
+      Creates OSINT agents, assigns roles to investigations and keeps their knowledge base on
+      the blackboard (ADR-0055) through `Sig.Agents.PromptLibrary`: agent behaviour, which
+      moves with the agents in wave 2. The searches it runs are the ported coordinator's.
+
+  - id: osint-helper-services
+    title: The "1,000+ helper services" registry
+    modules: [Sig.OSINT.HelperServicesRegistry]
+    target: { kind: drop }
+    wave: 1
+    reason: >-
+      Reached from no root, and fabricated: it maps service ids to
+      `Sig.OSINT.HelperServices.*` modules that do not exist anywhere in the tree, under a
+      moduledoc claiming real implementations. Nothing to port.
+
+  - id: osint-graph-mock
+    title: The KuzuDB graph adapter
+    modules: [Sig.OSINT.Storage.KuzuDB]
+    target: { kind: drop }
+    wave: 1
+    reason: >-
+      A mock: `connect/0` returns a map, `execute_cypher/3` returns no rows unless a test
+      configures an executor, and no KuzuDB runs anywhere. sig-blackboard's `to_kuzu`
+      projection keeps the graph shape for a real sink.
+
+  - id: osint-search-server
+    title: The Meilisearch adapter with semantic and hybrid search
+    modules: [Sig.OSINT.Storage.MeiliSearch]
+    target: { kind: drop }
+    wave: 1
+    reason: >-
+      A client of a hosted Meilisearch server (dormant on Fly.io, ADR 0003) whose "semantic"
+      vectors are MD5 sums of the query's characters, behind the coordinator's
+      enhanced_search. OSINT results are private (they never go to Pages), so they get no
+      public search index; the coordinator's traditional search is ported.
+
+  - id: osint-database
+    title: The Postgres system of record for OSINT data and its change events
+    modules:
+      - Sig.OSINT.Storage
+      - Sig.OSINT.Storage.Postgres
+      - Sig.OSINT.Storage.Schema.**
+      - Sig.OSINT.Event.**
+    target: { kind: drop }
+    wave: 1
+    reason: >-
+      Ecto schemas and a Repo-backed store (reached from no root) whose PubSub events kept
+      Meilisearch and the KuzuDB mock in sync. SIG keeps no OSINT database: it is private by
+      default, and a run's facts live in its private evidence and Blackboard WAL under
+      $SIG_HOME, never in the repository or a hosted database.
+
   # --- Wave 1: being ported now; their dead modules stay here for the porters to judge
   #     (the ledger lists them as `unreachable`).
   - id: osint
