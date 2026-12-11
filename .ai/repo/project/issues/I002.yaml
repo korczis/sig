@@ -1,0 +1,21 @@
+id: "I002"
+milestone: "M001"
+title: "finish asks production: an at-finish publication gate"
+slug: "finish-asks-production-an-at-finish-publication-gate"
+priority: "p1"
+profile: "implementation"
+objective: "Declare .ai/repo/ci/gates.yaml with an at-finish gate (scripts/gates/published.sh) that exits 0 when the task's head is on origin/main, served by Pages and verified, 10 when not yet, 12 when it cannot tell; turn on publication_current in the policy."
+why: "ADR 0006: SIG is the owner's receptionist answering from the .ai layers; what is not tested, deployed and verified does not exist."
+scope:
+  - ".ai/repo/ci"
+  - "scripts/gates"
+  - ".ai/repo/policy.yaml"
+depends_on: ["I001"]
+acceptance_criteria:
+  - "The gate exits 10 for a head production does not serve and 0 for the served head, both proven by a test"
+  - "majordomus finish --check lists publication_current"
+validation:
+  - "bash scripts/gates/published.test.sh"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-11"

@@ -1,0 +1,21 @@
+id: "I011"
+milestone: "M004"
+title: "A static JSON API with OpenAPI on Pages"
+slug: "a-static-json-api-with-openapi-on-pages"
+priority: "p1"
+profile: "implementation"
+objective: "scripts/site.sh writes api/knowledge.json (this repository's own public .ai layer through sig know) and api/openapi.json describing every file under api/, each file checked against the document in CI."
+why: "ADR 0006: SIG is the owner's receptionist answering from the .ai layers; what is not tested, deployed and verified does not exist."
+scope:
+  - "scripts/site.sh"
+  - "site/api"
+  - "e2e"
+depends_on: ["I005"]
+acceptance_criteria:
+  - "CI validates every api/ file against api/openapi.json"
+  - "Playwright reads them on production"
+validation:
+  - "just site-check"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-11"

@@ -1,0 +1,17 @@
+id: "M002"
+title: "The .ai layers become SIG's knowledge base"
+slug: "the-ai-layers-become-sig-s-knowledge-base"
+order: 2
+priority: "p1"
+problem: "SIG has no knowledge: it cannot read what the owner's repositories document about themselves."
+outcome: "`sig know scan` reads every tracked .ai/repo layer under the configured roots into a deterministic private index, each record classified by domain, never reading .ai/local or a secret."
+acceptance_criteria:
+  - "I004 is done: on main, deployed and verified"
+  - "I005 is done: on main, deployed and verified"
+  - "I006 is done: on main, deployed and verified"
+validation:
+  - "majordomus plan status --milestone M002"
+evidence_required:
+  - "milestone_verified"
+depends_on: ["M001"]
+created_at: "2026-12-11"
