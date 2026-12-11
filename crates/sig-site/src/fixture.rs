@@ -32,7 +32,7 @@ pub fn create(dir: &Path) -> Result<PathBuf, String> {
         ("docs/ideas", &|n| n.ends_with(".md")),
         ("docs/garden", &|n| n.ends_with(".md")),
         ("share/labs", &|_| true),
-        ("test", &|n| n.ends_with("_test.exs")),
+        ("share/llm/backends", &|n| n.ends_with(".yaml")),
         ("crates", &|n| n.ends_with(".rs") || n == "Cargo.toml"),
         ("docs/adrs", &|n| n.ends_with(".md")),
         ("share/dev", &|_| true),
@@ -53,7 +53,6 @@ pub fn create(dir: &Path) -> Result<PathBuf, String> {
         fsutil::copy_into(&file, &root.join(".ai/repo/adrs"))?;
     }
     for file in [
-        "mix.exs",
         "README.md",
         "MVP.md",
         "AGENTS.md",

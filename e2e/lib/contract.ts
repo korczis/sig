@@ -210,7 +210,6 @@ export const QUALITY = {
   noReport: '#quality-no-report',
   /** One row per test place (`data-tests`, `data-kind`, `[data-test-count]`). */
   tests: 'tr[data-tests]',
-  exunit: '[data-quality="exunit"]',
   rust: '[data-quality="rust"]',
   done: '[data-quality="done"]',
 };

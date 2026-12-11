@@ -393,8 +393,7 @@ fn quality_pages(ctx: &Ctx, r: &Renderer) -> Result<Vec<Page>, String> {
         "revision": ctx.facts.revision,
         "coverage": v.coverage,
         "report": quality::REPORT,
-        "tests": {"exunit": ctx.facts.exunit_tests, "rust": ctx.facts.rust_tests,
-                  "places": v.tests},
+        "tests": {"rust": ctx.facts.rust_tests, "places": v.tests},
         "port": {"done_percent": ctx.ledger["totals"]["done_percent"]},
     });
     Ok(vec![

@@ -3,13 +3,13 @@
 //!
 //! `SigWeb.CoverageLive` read `cover/excoveralls.json` from the running node's working
 //! directory and showed the overall coverage, the files by coverage band, the coverage per
-//! module and tabs to switch between them. Here the report is CI's: the `elixir` job of
-//! `ci.yml` runs `mix coveralls.cobertura` and uploads `cover/cobertura.xml`, which the Pages
-//! build downloads before `sig site build`, so the page shows the coverage of the commit it
-//! was built from. A build without the report (a local one) says so instead of inventing one.
-//! The dashboard's function counts, recent tests and history were generated, not measured, and
-//! are not carried over; its "run the tests" button ran `mix test` on the server, which CI does
-//! on every push.
+//! module and tabs to switch between them. Here the report is CI's: the `rust` job of `ci.yml`
+//! runs the workspace's tests under `cargo llvm-cov` and uploads `cover/cobertura.xml`, which
+//! the Pages build downloads before `sig site build`, so the page shows the coverage of the
+//! commit it was built from, per file and per crate. A build without the report (a local one)
+//! says so instead of inventing one. The dashboard's function counts, recent tests and history
+//! were generated, not measured, and are not carried over; its "run the tests" button ran the
+//! suite on the server, which CI does on every push.
 //!
 //! port: SigWeb.CoverageLive
 
@@ -85,8 +85,8 @@ pub fn band(p: f64) -> &'static str {
 }
 
 /// A Cobertura report as coverage: every `<class>` by its `filename`, its `<line>`s merged
-/// per file (a line counts once, covered when any class covers it). An absolute filename is
-/// cut to the part from `lib/` on.
+/// per file (a line counts once, covered when any class covers it), and grouped per crate
+/// (`crates/<crate>`). An absolute filename is cut to the part from `crates/` on.
 pub fn parse(xml: &str, report: &str) -> Coverage {
     let class = Regex::new(r#"(?s)<class\b([^>]*)>(.*?)</class>"#).unwrap();
     let filename = Regex::new(r#"filename="([^"]*)""#).unwrap();
@@ -97,7 +97,7 @@ pub fn parse(xml: &str, report: &str) -> Coverage {
             continue;
         };
         let mut name = f[1].to_string();
-        if let Some(at) = name.find("/lib/") {
+        if let Some(at) = name.find("/crates/") {
             name = name[at + 1..].to_string();
         }
         let entry = lines.entry(name).or_default();
@@ -125,8 +125,7 @@ pub fn parse(xml: &str, report: &str) -> Coverage {
         .collect();
     let mut groups: BTreeMap<String, (usize, usize, usize)> = BTreeMap::new();
     for f in &files {
-        let g: Vec<&str> = f.file.split('/').take(3).collect();
-        let key = g.join("/").trim_end_matches(".ex").to_string();
+        let key: String = f.file.split('/').take(2).collect::<Vec<_>>().join("/");
         let e = groups.entry(key).or_default();
         e.0 += 1;
         e.1 += f.relevant;
@@ -170,23 +169,11 @@ pub fn read(root: &Path) -> Result<Option<Coverage>, String> {
     Ok(Some(parse(&fsutil::read(&path)?, REPORT)))
 }
 
-/// The tests the repository declares: ExUnit `test`/`property` per directory under `test/`,
-/// `#[test]` per crate (the same patterns as the landing's totals).
+/// The tests the repository declares: `#[test]` per crate (the pattern of the landing's
+/// total).
 pub fn tests(root: &Path) -> Result<Vec<TestCount>, String> {
-    let exunit = Regex::new(r#"(?m)^\s*(test|property)\s+""#).unwrap();
     let rust = Regex::new(r"#\[test\]").unwrap();
     let mut out: BTreeMap<(String, &'static str), usize> = BTreeMap::new();
-    for f in fsutil::files(&root.join("test"), &|n| n.ends_with("_test.exs")) {
-        let rel = fsutil::rel(&f, root);
-        let place: Vec<&str> = rel.split('/').take(2).collect();
-        let place = if place.len() == 2 && place[1].ends_with(".exs") {
-            "test".to_string()
-        } else {
-            place.join("/")
-        };
-        let n = exunit.find_iter(&fsutil::read(&f)?).count();
-        *out.entry((place, "ExUnit")).or_default() += n;
-    }
     for f in fsutil::files(&root.join("crates"), &|n| n.ends_with(".rs")) {
         let rel = fsutil::rel(&f, root);
         let place: String = rel.split('/').take(2).collect::<Vec<_>>().join("/");
@@ -208,11 +195,11 @@ mod tests {
 
     const XML: &str = r#"<?xml version="1.0"?>
 <coverage><packages><package name="a"><classes>
-<class name="A" filename="/home/x/repo/lib/sig/a.ex" line-rate="0.5"><lines>
+<class name="a" filename="/home/x/repo/crates/sig-a/src/a.rs" line-rate="0.5"><lines>
 <line number="1" hits="2"/><line number="2" hits="0"/></lines></class>
-<class name="A.B" filename="/home/x/repo/lib/sig/a.ex"><lines>
+<class name="a::b" filename="/home/x/repo/crates/sig-a/src/a.rs"><lines>
 <line number="2" hits="1"/><line number="3" hits="0"/></lines></class>
-<class name="W" filename="lib/sig_web/w.ex"><lines>
+<class name="w" filename="crates/sig-w/src/lib.rs"><lines>
 <line number="5" hits="1"/></lines></class>
 </classes></package></packages></coverage>"#;
 
@@ -221,7 +208,7 @@ mod tests {
         let c = parse(XML, REPORT);
         assert_eq!(c.files.len(), 2);
         let a = &c.files[0];
-        assert_eq!(a.file, "lib/sig/a.ex");
+        assert_eq!(a.file, "crates/sig-a/src/a.rs");
         assert_eq!((a.relevant, a.covered), (3, 2));
         assert_eq!(a.percent, 66.7);
         assert_eq!(a.band, "poor");
@@ -230,8 +217,8 @@ mod tests {
         assert_eq!((c.relevant, c.covered, c.percent), (4, 3, 75.0));
         assert_eq!(c.bands["poor"], 1);
         assert_eq!(c.bands["good"], 0);
-        assert_eq!(c.groups[0].group, "lib/sig/a");
-        assert_eq!(c.groups[1].group, "lib/sig_web/w");
+        assert_eq!(c.groups[0].group, "crates/sig-a");
+        assert_eq!(c.groups[1].group, "crates/sig-w");
     }
 
     #[test]
@@ -253,6 +240,8 @@ mod tests {
         assert!(t
             .iter()
             .any(|t| t.kind == "Rust" && t.place == "crates/sig-site"));
-        assert!(t.iter().any(|t| t.kind == "ExUnit"));
+        assert!(t
+            .iter()
+            .all(|t| t.kind == "Rust" && t.place.starts_with("crates/")));
     }
 }

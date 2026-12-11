@@ -12,7 +12,7 @@
       <a href="#ledger" class="rounded-lg border border-gray-300 bg-white px-3 py-1.5 font-medium text-gray-900 hover:bg-gray-100 dark:border-gray-600 dark:bg-gray-800 dark:text-white dark:hover:bg-gray-700">Port ledger</a>
     </nav>
 
-    <h2 id="coverage" class="mb-3 text-xl font-bold text-gray-900 dark:text-white">Coverage of the Elixir test suite</h2>
+    <h2 id="coverage" class="mb-3 text-xl font-bold text-gray-900 dark:text-white">Coverage of the Rust test suite</h2>
     {% if coverage %}
     <dl class="mb-4 grid grid-cols-2 gap-4 md:grid-cols-4">
       {{ c.stat("lines covered", coverage.percent ~ "%", 'id="quality-percent" data-quality="percent"') }}
@@ -21,9 +21,9 @@
       {{ c.stat("files", coverage.files|length, 'data-quality="files"') }}
     </dl>
     <div class="mb-2 flex h-4 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700" role="img" aria-label="{{ coverage.percent }}% of relevant lines covered"><div class="h-4 bg-green-600 dark:bg-green-500" style="width: {{ coverage.percent }}%"></div></div>
-    <p class="mb-4 text-sm text-gray-600 dark:text-gray-300">From <span class="font-mono">{{ coverage.report }}</span>, the Cobertura report <code class="font-mono">mix coveralls.cobertura</code> wrote in CI for this commit. Files by band (the Phoenix dashboard's): {% for b, n in coverage.bands|items %}<span class="mr-2"><span class="font-medium text-gray-900 dark:text-white" data-band="{{ b }}">{{ n }}</span> {{ b }}</span>{% endfor %}</p>
+    <p class="mb-4 text-sm text-gray-600 dark:text-gray-300">From <span class="font-mono">{{ coverage.report }}</span>, the Cobertura report <code class="font-mono">cargo llvm-cov</code> wrote in CI for this commit. Files by band (the Phoenix dashboard's): {% for b, n in coverage.bands|items %}<span class="mr-2"><span class="font-medium text-gray-900 dark:text-white" data-band="{{ b }}">{{ n }}</span> {{ b }}</span>{% endfor %}</p>
     {% else %}
-    {{ c.alert("This build has no coverage report (" ~ report ~ "). The Pages workflow downloads the one the CI run of the same commit wrote; a local build without `mix coveralls.cobertura` has none, so nothing is shown rather than a number nobody measured.", "yellow", "quality-no-report") }}
+    {{ c.alert("This build has no coverage report (" ~ report ~ "). The Pages workflow downloads the one the CI run of the same commit wrote; a local build without `cargo llvm-cov --cobertura` has none, so nothing is shown rather than a number nobody measured.", "yellow", "quality-no-report") }}
     {% endif %}
 
     {% if coverage %}
@@ -57,11 +57,11 @@
       <p data-filter-empty="files" class="mt-3 text-sm text-gray-600 dark:text-gray-300" hidden>No file matches.</p>
     </div>
 
-    <h2 id="groups" class="mb-3 text-xl font-bold text-gray-900 dark:text-white">Directories</h2>
+    <h2 id="groups" class="mb-3 text-xl font-bold text-gray-900 dark:text-white">Crates</h2>
     <div class="mb-8 overflow-x-auto rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
       <table class="w-full text-left text-sm text-gray-600 dark:text-gray-300">
-        <caption class="sr-only">Coverage per directory (the first three path segments)</caption>
-        <thead class="bg-gray-50 text-xs uppercase text-gray-700 dark:bg-gray-700 dark:text-gray-300"><tr><th scope="col" class="px-4 py-2">Directory</th><th scope="col" class="px-4 py-2">Files</th><th scope="col" class="px-4 py-2">Covered of relevant</th><th scope="col" class="px-4 py-2">Coverage</th></tr></thead>
+        <caption class="sr-only">Coverage per crate</caption>
+        <thead class="bg-gray-50 text-xs uppercase text-gray-700 dark:bg-gray-700 dark:text-gray-300"><tr><th scope="col" class="px-4 py-2">Crate</th><th scope="col" class="px-4 py-2">Files</th><th scope="col" class="px-4 py-2">Covered of relevant</th><th scope="col" class="px-4 py-2">Coverage</th></tr></thead>
         <tbody>
           {% for g in coverage.groups %}
           <tr class="border-b border-gray-200 dark:border-gray-700" data-group="{{ g.group }}"><th scope="row" class="px-4 py-2 font-mono font-normal">{{ g.group }}</th><td class="px-4 py-2">{{ g.files }}</td><td class="px-4 py-2">{{ g.covered }} / {{ g.relevant }}</td><td class="px-4 py-2"><div class="flex items-center gap-2"><div class="h-2.5 w-24 rounded-full bg-gray-200 dark:bg-gray-700" aria-hidden="true"><div class="h-2.5 rounded-full bg-green-600 dark:bg-green-500" style="width: {{ g.percent }}%"></div></div><span>{{ g.percent }}%</span></div></td></tr>
@@ -72,10 +72,10 @@
     {% endif %}
 
     <h2 id="tests" class="mb-3 text-xl font-bold text-gray-900 dark:text-white">Tests declared</h2>
-    <p class="mb-3 text-sm text-gray-600 dark:text-gray-300"><span data-quality="exunit" class="font-medium text-gray-900 dark:text-white">{{ facts.exunit_tests }}</span> ExUnit tests and <span data-quality="rust" class="font-medium text-gray-900 dark:text-white">{{ facts.rust_tests }}</span> Rust tests, counted in the sources (<code class="font-mono">test "</code>, <code class="font-mono">property "</code>, <code class="font-mono">#[test]</code>). The Playwright suite in <a href="{{ tree("e2e") }}" class="font-medium text-primary-700 underline dark:text-primary-300">e2e/</a> judges this site after every deploy.</p>
+    <p class="mb-3 text-sm text-gray-600 dark:text-gray-300"><span data-quality="rust" class="font-medium text-gray-900 dark:text-white">{{ facts.rust_tests }}</span> Rust tests, counted in the sources (<code class="font-mono">#[test]</code>). The Playwright suite in <a href="{{ tree("e2e") }}" class="font-medium text-primary-700 underline dark:text-primary-300">e2e/</a> judges this site after every deploy.</p>
     <div class="mb-8 overflow-x-auto rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
       <table class="w-full text-left text-sm text-gray-600 dark:text-gray-300">
-        <caption class="sr-only">Tests declared per test directory and crate</caption>
+        <caption class="sr-only">Tests declared per crate</caption>
         <thead class="bg-gray-50 text-xs uppercase text-gray-700 dark:bg-gray-700 dark:text-gray-300"><tr><th scope="col" class="px-4 py-2">Where</th><th scope="col" class="px-4 py-2">Framework</th><th scope="col" class="px-4 py-2">Tests</th></tr></thead>
         <tbody>
           {% for t in tests %}

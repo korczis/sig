@@ -11,7 +11,6 @@ test('the quality page shows the numbers of api/quality.json', async ({ page }) 
   const data = await (await page.request.get(site('api/quality.json'))).json();
   expect(data.schema).toBe('sig.quality/v1');
   await page.goto(site('quality/'));
-  await expect(page.locator(QUALITY.exunit)).toHaveText(String(data.tests.exunit));
   await expect(page.locator(QUALITY.rust)).toHaveText(String(data.tests.rust));
   await expect(page.locator(QUALITY.tests)).toHaveCount(data.tests.places.length);
   // the page prints one decimal (100.0); the JSON number is the same value

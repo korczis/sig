@@ -1,8 +1,8 @@
 //! The numbers and catalogues the site shows, derived at build time from the repository's
 //! files, never typed: the OSINT providers ([`crate::providers`]), the API from the OpenAPI
-//! document of the static JSON API the host generates ([`Facts::set_openapi`]), the LiveView
-//! routes from `lib/sig_web/router.ex`, the LLM backends from the module
-//! names under `lib/`, the declared tests from the test sources, and the revision from git.
+//! document of the static JSON API the host generates ([`Facts::set_openapi`]), the LLM
+//! backends from their definitions in `share/llm/backends/`, the declared tests from the Rust
+//! sources, the crates from `crates/*/Cargo.toml`, and the revision from git.
 
 use crate::fsutil;
 use crate::providers::{self, Counts, Provider};
@@ -16,10 +16,6 @@ const HTTP_METHODS: [&str; 8] = [
     "get", "put", "post", "delete", "patch", "options", "head", "trace",
 ];
 
-/// The live routes `live_dashboard "/path"` adds (Phoenix.LiveDashboard.Router): the path,
-/// `/:page` and `/:node/:page`.
-const LIVE_DASHBOARD_ROUTES: [&str; 3] = ["", "/:page", "/:node/:page"];
-
 #[derive(Debug, Clone, Serialize)]
 pub struct Facts {
     pub revision: String,
@@ -29,9 +25,7 @@ pub struct Facts {
     pub openapi: Value,
     pub api_operations: usize,
     pub api_paths: usize,
-    pub exunit_tests: usize,
     pub rust_tests: usize,
-    pub liveview_routes: usize,
     pub llm_backends: Vec<String>,
     /// The workspace's crates, as the Rust API reference lists them.
     pub crates: Vec<crate::rustdoc::Crate>,
@@ -48,7 +42,6 @@ pub fn derive(root: &Path) -> Result<Facts, String> {
 /// [`derive()`], naming `revision` (checked) instead of deriving it.
 pub fn derive_with(root: &Path, revision: Option<&str>) -> Result<Facts, String> {
     let providers = providers::catalogue(root)?;
-    let lib = root.join("lib");
     Ok(Facts {
         revision: match revision {
             Some(sha) => check_revision(sha)?,
@@ -60,18 +53,12 @@ pub fn derive_with(root: &Path, revision: Option<&str>) -> Result<Facts, String>
         api_operations: 0,
         api_paths: 0,
         openapi: Value::Null,
-        exunit_tests: count_matches(
-            &root.join("test"),
-            &|n| n.ends_with("_test.exs"),
-            &Regex::new(r#"(?m)^\s*(test|property)\s+""#).unwrap(),
-        )?,
         rust_tests: count_matches(
             &root.join("crates"),
             &|n| n.ends_with(".rs"),
             &Regex::new(r"#\[test\]").unwrap(),
         )?,
-        liveview_routes: liveview_routes(&fsutil::read(&lib.join("sig_web/router.ex"))?),
-        llm_backends: llm_backends(&lib)?,
+        llm_backends: llm_backends(root)?,
         crates: crate::rustdoc::crates(root)?,
     })
 }
@@ -110,53 +97,21 @@ pub fn count_matches(dir: &Path, keep: &dyn Fn(&str) -> bool, re: &Regex) -> Res
     Ok(n)
 }
 
-/// The distinct LiveView paths a router source declares: `live "/path"` under the prefixes of
-/// the enclosing `scope "/prefix"` blocks, plus the routes of `live_dashboard`. Routes behind
-/// `if Application.compile_env(:sig, :dev_routes)` count, as in the dev build the site was
-/// built from before.
-pub fn liveview_routes(router: &str) -> usize {
-    let scope = Regex::new(r#"^scope\s+"([^"]*)""#).unwrap();
-    let live = Regex::new(r#"^live\s+"([^"]*)""#).unwrap();
-    let dashboard = Regex::new(r#"^live_dashboard\s+"([^"]*)""#).unwrap();
-    let mut stack: Vec<String> = vec![];
-    let mut paths = BTreeSet::new();
-    let join = |stack: &[String], path: &str| {
-        let mut full: String = stack.concat();
-        full.push_str(path);
-        full.replace("//", "/")
-    };
-    for line in router.lines() {
-        let line = line.trim();
-        if line.starts_with('#') {
-            continue;
-        }
-        if let Some(c) = scope.captures(line) {
-            stack.push(c[1].to_string());
-        } else if line == "end" {
-            stack.pop();
-        } else if line.ends_with(" do") || line == "do" {
-            stack.push(String::new());
-        } else if let Some(c) = live.captures(line) {
-            paths.insert(join(&stack, &c[1]));
-        } else if let Some(c) = dashboard.captures(line) {
-            for suffix in LIVE_DASHBOARD_ROUTES {
-                paths.insert(join(&stack, &format!("{}{suffix}", &c[1])));
-            }
-        }
-    }
-    paths.len()
-}
+/// Where the LLM backends are defined, relative to the repository root.
+pub const LLM_BACKENDS: &str = "share/llm/backends";
 
-/// The production LLM backends: the `Sig.LLM.Impl.*Backend` modules under `lib`, the test
-/// backend aside, sorted.
-pub fn llm_backends(lib: &Path) -> Result<Vec<String>, String> {
-    let re = Regex::new(r"(?m)^\s*defmodule\s+Sig\.LLM\.Impl\.(\w+)Backend\s+do").unwrap();
+/// The production LLM backends: the `name` of each definition under [`LLM_BACKENDS`] (the
+/// backends `sig llm` and sig-llm run), the test backend aside, sorted.
+pub fn llm_backends(root: &Path) -> Result<Vec<String>, String> {
     let mut found = BTreeSet::new();
-    for file in fsutil::files(lib, &|n| n.ends_with(".ex")) {
-        for c in re.captures_iter(&fsutil::read(&file)?) {
-            if &c[1] != "Test" {
-                found.insert(c[1].to_string());
-            }
+    for file in fsutil::files(&root.join(LLM_BACKENDS), &|n| n.ends_with(".yaml")) {
+        let spec: Value = serde_yaml::from_str(&fsutil::read(&file)?)
+            .map_err(|e| format!("{}: {e}", file.display()))?;
+        let name = spec["name"]
+            .as_str()
+            .ok_or_else(|| format!("{}: no name", file.display()))?;
+        if name != "test" {
+            found.insert(name.to_string());
         }
     }
     Ok(found.into_iter().collect())
@@ -216,66 +171,34 @@ mod tests {
     }
 
     #[test]
-    fn liveview_routes_follow_scopes_and_count_distinct_paths() {
-        let router = r#"
-  scope "/", SigWeb do
-    pipe_through :browser
-    live "/osint", OsintLive.Index, :index
-    live "/osint", OsintLive.Index, :again
-    # live "/commented", X
-    live "/labs/:category", LabsLive.Index, :category
-  end
-
-  scope "/api", SigWeb do
-    get "/x", C, :x
-  end
-
-  if Application.compile_env(:sig, :dev_routes) do
-    scope "/dev" do
-      live_dashboard "/dashboard", metrics: SigWeb.Telemetry
-      live "/ide", SigWeb.IDELive.Workspace, :index
-    end
-    scope "/", SigWeb do
-      live "/osint", Dup, :index
-    end
-  end
-"#;
-        // /osint, /labs/:category, /dev/ide, and the three dashboard routes
-        assert_eq!(liveview_routes(router), 6);
-    }
-
-    #[test]
     fn llm_backends_skip_the_test_backend() {
         let tmp = tempfile::tempdir().unwrap();
-        let lib = tmp.path().join("lib");
-        for (f, m) in [
-            ("a.ex", "Sig.LLM.Impl.OpenAIBackend"),
-            ("b.ex", "Sig.LLM.Impl.TestBackend"),
-            ("c.ex", "Sig.LLM.Impl.Helper"),
-            ("d.ex", "Sig.LLM.Impl.AnthropicBackend"),
-        ] {
-            fsutil::write(&lib.join(f), format!("defmodule {m} do\nend\n")).unwrap();
+        let dir = tmp.path().join(LLM_BACKENDS);
+        for name in ["openai", "test", "anthropic"] {
+            fsutil::write(&dir.join(format!("{name}.yaml")), format!("name: {name}\n")).unwrap();
         }
-        assert_eq!(llm_backends(&lib).unwrap(), ["Anthropic", "OpenAI"]);
+        fsutil::write(&dir.join("README.md"), "not a backend").unwrap();
+        assert_eq!(llm_backends(tmp.path()).unwrap(), ["anthropic", "openai"]);
+        fsutil::write(&dir.join("bad.yaml"), "title: no name\n").unwrap();
+        assert!(llm_backends(tmp.path()).unwrap_err().contains("no name"));
+        fsutil::write(&dir.join("bad.yaml"), "[unclosed\n").unwrap();
+        assert!(llm_backends(tmp.path()).is_err());
+        let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        assert!(llm_backends(&repo)
+            .unwrap()
+            .contains(&"anthropic".to_string()));
     }
 
     #[test]
     fn matches_are_counted_across_files_and_dot_dirs_are_skipped() {
         let tmp = tempfile::tempdir().unwrap();
         let t = tmp.path();
-        fsutil::write(
-            &t.join("a_test.exs"),
-            "  test \"one\"\n  property \"two\"\n",
-        )
-        .unwrap();
-        fsutil::write(&t.join("sub/b_test.exs"), "test \"three\" do\n").unwrap();
-        fsutil::write(&t.join(".hidden/c_test.exs"), "test \"no\"\n").unwrap();
-        fsutil::write(&t.join("helper.exs"), "test \"no\"\n").unwrap();
-        let re = Regex::new(r#"(?m)^\s*(test|property)\s+""#).unwrap();
-        assert_eq!(
-            count_matches(t, &|n| n.ends_with("_test.exs"), &re).unwrap(),
-            3
-        );
+        fsutil::write(&t.join("a.rs"), "#[test]\nfn a() {}\n#[test]\nfn b() {}\n").unwrap();
+        fsutil::write(&t.join("sub/b.rs"), "#[test]\n").unwrap();
+        fsutil::write(&t.join(".hidden/c.rs"), "#[test]\n").unwrap();
+        fsutil::write(&t.join("notes.md"), "#[test]\n").unwrap();
+        let re = Regex::new(r"#\[test\]").unwrap();
+        assert_eq!(count_matches(t, &|n| n.ends_with(".rs"), &re).unwrap(), 3);
     }
 
     #[test]

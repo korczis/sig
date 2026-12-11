@@ -6,8 +6,8 @@
 //! * `Sig.Documentation.Processor` (front matter in TOML or YAML, metadata, title, summary,
 //!   rendering, discovery) is [`discover`] and [`Record`], rendering through
 //!   [`crate::adrs::render_markdown`] (comrak, raw HTML dropped, relative links resolved).
-//! * `SigWeb.DocumentationController` served the root documents it lists (`@documents`) and
-//!   the ADRs: the `project` collection is read from that list, the ADRs are `adrs/`.
+//! * `SigWeb.DocumentationController` served four root documents and the ADRs: the `project`
+//!   collection is those documents ([`PROJECT`]), the ADRs are `adrs/`.
 //! * `SigWeb.AdrsLive` (search, status filter, one ADR) is `adrs/` with its filters.
 //! * `SigWeb.RequirementsLive`, `SigWeb.IdeasLive.Index` and `SigWeb.GardenLive.Index` are the
 //!   `requirements`, `ideas` and `garden` collections. The ideas and the garden keep their
@@ -41,9 +41,13 @@ pub struct Source {
     pub modules: &'static [&'static str],
 }
 
+/// The project documents: the root Markdown files the retired documentation controller served
+/// (its `@documents`), the repository's map, status and bootstraps.
+pub const PROJECT: &[&str] = &["README.md", "MVP.md", "AGENTS.md", "CLAUDE.md"];
+
 pub enum Kind {
-    /// The root documents `SigWeb.DocumentationController` lists in `@documents`.
-    Controller(&'static str),
+    /// Named files of the repository root.
+    Files(&'static [&'static str]),
     /// Every `*.md` under a directory (recursively); its own `README.md` is the introduction.
     Dir(&'static str),
     /// One file, split into its `##` sections.
@@ -55,7 +59,7 @@ pub const SOURCES: [Source; 5] = [
     Source {
         id: "project",
         label: "Project documents",
-        kind: Kind::Controller("lib/sig_web/controllers/documentation_controller.ex"),
+        kind: Kind::Files(PROJECT),
         modules: &["SigWeb.DocumentationController", "SigWeb.DocsLive"],
     },
     Source {
@@ -112,7 +116,7 @@ pub struct Record {
 pub struct Collection {
     pub id: String,
     pub label: String,
-    /// Where it is read from (a directory, a file, or the controller's list).
+    /// Where it is read from (a directory, a file, or the named root files).
     pub source: String,
     pub records: Vec<Record>,
     /// The collection's own README, rendered on its index.
@@ -130,9 +134,9 @@ fn collection(root: &Path, s: &Source) -> Result<Collection, String> {
     let mut files: Vec<String> = vec![];
     let label_source;
     match s.kind {
-        Kind::Controller(file) => {
-            label_source = file.to_string();
-            files = controller_documents(&fsutil::read(&root.join(file))?)?;
+        Kind::Files(list) => {
+            label_source = list.join(", ");
+            files = list.iter().map(|f| f.to_string()).collect();
         }
         Kind::Dir(dir) => {
             label_source = dir.to_string();
@@ -174,19 +178,6 @@ fn collection(root: &Path, s: &Source) -> Result<Collection, String> {
         records,
         intro,
     })
-}
-
-/// The documents `@documents [...]` names in the controller's source.
-pub fn controller_documents(source: &str) -> Result<Vec<String>, String> {
-    let list = Regex::new(r"@documents\s*\[([^\]]*)\]").unwrap();
-    let item = Regex::new(r#""([^"]+)""#).unwrap();
-    let c = list
-        .captures(source)
-        .ok_or("the documentation controller declares no @documents")?;
-    Ok(item
-        .captures_iter(&c[1])
-        .map(|m| m[1].to_string())
-        .collect())
 }
 
 /// A record from its text: `rel` is its path inside the collection, `source` its path in the
@@ -479,13 +470,6 @@ mod tests {
             ("hydra", "hydra/README")
         );
         assert_eq!(nested.title, "hydra/README.md");
-    }
-
-    #[test]
-    fn the_controller_list_is_read_from_its_source() {
-        let src = r#"  @documents ["README.md", "MVP.md"]"#;
-        assert_eq!(controller_documents(src).unwrap(), ["README.md", "MVP.md"]);
-        assert!(controller_documents("nothing").is_err());
     }
 
     #[test]

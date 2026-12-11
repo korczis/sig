@@ -261,22 +261,21 @@ fn the_landing_numbers_are_the_derived_values() {
         (f.provider_counts.stub, "provider stubs"),
         (adrs.len(), "architecture decisions"),
         (f.api_operations, "API operations"),
-        (f.exunit_tests, "ExUnit tests declared"),
         (f.rust_tests, "Rust tests declared"),
-        (f.liveview_routes, "LiveView routes"),
+        (f.crates.len(), "Rust crates"),
     ] {
         assert_eq!(stat(&html, label), value.to_string(), "{label}");
     }
     // the numbers are counted from the copied sources, so they equal the repository's
     let repo = facts::derive_with(&fixture::repo(), Some(fixture::REVISION)).unwrap();
-    assert_eq!(f.exunit_tests, repo.exunit_tests);
     assert_eq!(f.rust_tests, repo.rust_tests);
-    assert_eq!(f.liveview_routes, repo.liveview_routes);
+    assert_eq!(f.crates, repo.crates);
     assert_eq!(f.provider_counts, repo.provider_counts);
     assert_eq!(
         f.llm_backends,
-        ["Anthropic", "LMStudio", "Ollama", "OpenAI"]
+        ["anthropic", "lm_studio", "ollama", "openai"]
     );
+    assert_eq!(f.llm_backends, repo.llm_backends);
     assert!(html.contains(&f.llm_backends.join(", ")));
     assert!(f.provider_counts.live > 0 && f.provider_counts.stub > 0);
 }
@@ -496,7 +495,7 @@ fn the_quality_page_shows_the_coverage_report_of_the_build() {
     let root = fixture::create(tmp.path()).unwrap();
     fsutil::write(
         &root.join(sig_site::views::quality::REPORT),
-        r#"<coverage><classes><class filename="lib/sig/a.ex"><lines>
+        r#"<coverage><classes><class filename="/w/sig/crates/sig-a/src/a.rs"><lines>
 <line number="1" hits="3"/><line number="2" hits="0"/></lines></class></classes></coverage>"#,
     )
     .unwrap();
@@ -508,11 +507,11 @@ fn the_quality_page_shows_the_coverage_report_of_the_build() {
     sig_site::build(&opts).unwrap();
     let html = fsutil::read(&tmp.path().join("site/quality/index.html")).unwrap();
     assert!(html.contains(r#"data-quality="percent">50.0%"#));
-    assert!(html.contains(r#"data-file="lib/sig/a.ex""#));
+    assert!(html.contains(r#"data-file="crates/sig-a/src/a.rs""#));
     assert!(html.contains(r#"data-band="poor""#));
-    assert!(html.contains(r#"data-group="lib/sig/a""#));
+    assert!(html.contains(r#"data-group="crates/sig-a""#));
     let landing = fsutil::read(&tmp.path().join("site/index.html")).unwrap();
-    assert!(landing.contains("50% of the Elixir lines covered"));
+    assert!(landing.contains("50% of the Rust lines covered"));
     let q: Value =
         serde_json::from_str(&fsutil::read(&tmp.path().join("site/api/quality.json")).unwrap())
             .unwrap();
@@ -563,9 +562,14 @@ fn a_revision_that_is_not_a_commit_is_refused() {
 
 /// The real build, with tailwind, the wasm32 module and the yarn packages, when this machine
 /// has them (`SIG_SITE_FULL=1` makes their absence a failure); it also drives the built module
-/// with `tests/sig_core_harness.mjs`.
+/// with `tests/sig_core_harness.mjs`. Not under `cargo llvm-cov`, whose compiler wrapper would
+/// instrument the wasm32 module too, a target without a profiler runtime.
 #[test]
 fn the_real_build_runs_when_the_toolchain_is_here() {
+    if std::env::var_os("CARGO_LLVM_COV").is_some() {
+        eprintln!("skipped: the real site build does not run under cargo llvm-cov");
+        return;
+    }
     let repo = fixture::repo();
     let required = std::env::var("SIG_SITE_FULL").as_deref() == Ok("1");
     let docs = repo.join("target/doc");

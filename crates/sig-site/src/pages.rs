@@ -290,13 +290,8 @@ fn stats(ctx: &Ctx) -> Vec<Jv> {
             format!("{b}adrs/"),
         ),
         (f.api_operations, "API operations", format!("{b}api/")),
-        (f.exunit_tests, "ExUnit tests declared", tree("test")),
         (f.rust_tests, "Rust tests declared", tree("crates")),
-        (
-            f.liveview_routes,
-            "LiveView routes",
-            tree("lib/sig_web/live"),
-        ),
+        (f.crates.len(), "Rust crates", format!("{b}docs/api/")),
     ]
     .into_iter()
     .map(|(value, label, href)| context! { value, label, href })
@@ -371,7 +366,8 @@ pub fn capabilities(ctx: &Ctx) -> Result<Vec<Jv>, String> {
             vec![
                 ("ADR-0005", adr("adr-0005")?),
                 ("ADR-0003", adr("adr-0003-traits")?),
-                ("Source", tree("lib/sig/llm")),
+                ("Backends", tree("share/llm/backends")),
+                ("Source", tree("crates/sig-llm")),
             ],
         ),
         (
@@ -416,15 +412,15 @@ pub fn capabilities(ctx: &Ctx) -> Result<Vec<Jv>, String> {
             "M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z",
             match &ctx.views.coverage {
                 Some(cov) => format!(
-                    "{}% of the Elixir lines covered by the suite in CI for this commit; {} \
-                     ExUnit and {} Rust tests declared, and the Playwright suite judges this \
-                     site after every deploy.",
-                    cov.percent, f.exunit_tests, f.rust_tests
+                    "{}% of the Rust lines covered by the test suite in CI for this commit; {} \
+                     Rust tests declared, and the Playwright suite judges this site after every \
+                     deploy.",
+                    cov.percent, f.rust_tests
                 ),
                 None => format!(
-                    "{} ExUnit and {} Rust tests declared; the coverage of the commit CI \
-                     tested, and the Playwright suite judges this site after every deploy.",
-                    f.exunit_tests, f.rust_tests
+                    "{} Rust tests declared; the coverage of the commit CI tested, and the \
+                     Playwright suite judges this site after every deploy.",
+                    f.rust_tests
                 ),
             },
             vec![
