@@ -9,6 +9,7 @@
 //! sig dev <scan|list|inspect|doctor|diff|capabilities|activate|verify|rollback>
 //!                                   the SIG Dev Federation (see `dev/mod.rs`)
 //! sig port status [--json] [--check] the derived Elixir-to-Rust port ledger (`port/mod.rs`)
+//! sig docs <check|links|contents>   Markdown links and README contents (`docs/mod.rs`)
 //! sig bb <put|get|update|delete|list|search|project|tail|replay|verify|repair|stats>
 //!                                   the Blackboard over a WAL in $SIG_HOME (see `bb.rs`)
 //! sig osint <providers|normalize|search|generate>
@@ -18,6 +19,7 @@
 mod bb;
 mod config;
 mod dev;
+mod docs;
 mod host;
 mod osint;
 mod port;
@@ -35,6 +37,7 @@ const USAGE: &str = "usage:
   sig evidence <run>
   sig dev <scan|list|inspect|doctor|diff|capabilities|activate|verify|rollback>
   sig port status [--root DIR] [--map FILE] [--json] [--out FILE] [--check]
+  sig docs <check|links|contents> [--strict] [--staged-only] [--root DIR]
   sig bb <put|get|update|delete|list|search|project|tail|replay|verify|repair|stats>
   sig osint <providers|normalize|search|generate>";
 
@@ -42,6 +45,9 @@ fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.first().map(String::as_str) == Some("port") {
         return port::main(&args[1..]);
+    }
+    if args.first().map(String::as_str) == Some("docs") {
+        return docs::main(&args[1..]);
     }
     let home = config::home();
     let result = match args.first().map(String::as_str) {

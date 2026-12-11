@@ -18,7 +18,7 @@ repository.
 | --- | --- |
 | `crates/sig-core` | Pure core (no I/O): source-scoped policy, draft composition, redaction, plan verification. One entry point, `eval(json)`, also exported as a wasm32 C ABI (`sig_alloc`, `sig_eval`, `sig_free`, `sig_contract`). |
 | `crates/sig-blackboard` | The Blackboard, ported from Elixir (ADR-0010): envelopes, an in-memory store, a bus, policies, a hash-chained WAL with replay, projections; pure, native and wasm32. sig-core's `eval` routes `bb.*` to it. See its README. |
-| `crates/sig-cli` | The `sig` host: private config, sources, Majordomus CLI, AlgoGlyph MCP client (stdio), Rhai engine, evidence, OSINT HTTP fan-out. |
+| `crates/sig-cli` | The `sig` host: private config, sources, Majordomus CLI, AlgoGlyph MCP client (stdio), Rhai engine, evidence, OSINT HTTP fan-out, the repository's Markdown checks (`sig docs`). |
 | `crates/sig-osint` | The OSINT core (no I/O, native and wasm32): providers as data, query normalisation (IČO check digit), request plans, response parsing, result merging. Reached from `eval` as the `osint.*` operations. |
 | `share/osint/providers/<id>.yaml` | An OSINT provider as data: metadata, and for a live one its routes, requests and response mapping. Stubs are generated (`sig osint generate`). |
 | `share/intents/<kind>.yaml` | An intent as data: requested domains, output, Majordomus task and scope, steps with dependencies. |
@@ -117,6 +117,30 @@ sig port status --check    # exit 10 on an unmapped module or a port claim witho
 
 `crates/sig-cli/tests/port.rs` proves it on a fixture application and runs the check on this
 repository, so `cargo test` fails when a new Elixir module matches no area.
+
+## Markdown checks (`sig docs`)
+
+The repository's Markdown gates, ported from `mix docs.validate` and `mix docs.sync` (port wave
+4); they judge Markdown, so they outlive the Elixir code.
+
+```sh
+sig docs check [--strict] [--staged-only] [--root DIR]     # both, the CI and pre-commit gate
+sig docs links [--strict] [--staged-only] [--format text|json|junit] [--output FILE] [--verbose]
+sig docs contents [--check | --fix | --dry-run] [--staged-only] [README.md ...]
+```
+
+- **links:** every relative link (inline, image, reference definition; not in fenced or inline
+  code) names a file or directory inside the root, each segment in exactly the case of the
+  directory listing (macOS would otherwise accept what Linux, CI and Pages break). A target
+  git ignores is a warning, an error with `--strict`. Files read: every Markdown file git
+  knows, or with `--staged-only` the staged ones; `garden/` and symbolic links are skipped.
+- **contents:** a README section between `<!-- contents:begin -->` and
+  `<!-- contents:end -->` lists exactly its directory's entries (not dot entries, the README
+  or what git ignores); `--fix` rewrites it and keeps each item's text and order.
+
+The root is the current directory unless `--root` names another. Exit codes: 0 clean, 10 a
+check failed, 2 usage or I/O error. `crates/sig-cli/tests/docs.rs` carries the cases of the
+Elixir suites it replaces and runs `sig docs check --strict` on this repository.
 
 ## Blackboard (`sig bb`)
 
