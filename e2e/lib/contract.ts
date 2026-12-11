@@ -1,6 +1,6 @@
 // The hooks the site's markup gives the suite, in one place. They are the element ids and data
-// attributes `lib/sig/site/templates/*.html.eex` and `assets/js/site/*.js` render; a change on
-// either side changes this file, and e2e/README.md lists them as the contract.
+// attributes `crates/sig-site/templates/*.html.jinja` and `assets/js/site/*.js` render; a
+// change on either side changes this file, and e2e/README.md lists them as the contract.
 
 export const LANDING = {
   /** One link per derived number in the "SIG in numbers" list; its text is the number. */
@@ -45,4 +45,59 @@ export const PROVIDERS = {
   rows: '#provider-rows tr',
   /** The number of rows shown. */
   shown: '#provider-shown',
+};
+
+export const PORT = {
+  /** Landing: one element per headline number of the port ledger; its text is the number. */
+  landingStat: '[data-port-stat]',
+  /** Landing and port page: a wave's done percent, `data-wave-done="<wave>"`. */
+  waveDone: '[data-wave-done]',
+  /** Port page: the totals, `data-port-total="<key of totals>"`; `#port-done` is the headline. */
+  total: '[data-port-total]',
+  done: '#port-done',
+  /** The filter state lives in the URL hash (#q=…&status=…&wave=…&area=…&max=1). */
+  query: '#port-q',
+  status: '#port-status',
+  wave: '#port-wave',
+  shown: '#port-shown',
+  /** One row per area (`data-area`, `data-status`, `data-wave`); a filtered-out row is hidden. */
+  rows: 'tr[data-area]',
+  /** Inside an area row: its modules, lines and done percent. */
+  modules: '[data-area-modules]',
+  lines: '[data-area-lines]',
+  areaDone: '[data-area-done]',
+  /** The button that opens an area's modules, and the row it opens. */
+  drill: (area: string) => `[data-drill="${area}"]`,
+  moduleRows: (area: string) => `tr[data-modules-of="${area}"] tr[data-module]`,
+  panel: '#port-panel',
+  maximize: '#port-maximize',
+};
+
+export const BLACKBOARD = {
+  /** The maximizable panel, with its data-wasm-url. */
+  panel: '#bb',
+  /** "sig_core.wasm loaded in this tab (contract N, sig.blackboard/1)" once the board runs. */
+  status: '#bb-status',
+  ready: /sig_core\.wasm loaded in this tab \(contract \d+, sig\.blackboard\/1\)/,
+  maximize: '#bb-maximize',
+  /** The bb.put form and its fields. */
+  ns: '#bb-ns',
+  topic: '#bb-topic',
+  id: '#bb-id',
+  kind: '#bb-kind',
+  value: '#bb-value',
+  put: '#bb-put',
+  /** What the last action did. */
+  result: '#bb-result',
+  /** bb.list or, with a query, bb.search: one row per document (`data-id`). */
+  search: '#bb-search',
+  rows: '#bb-rows tr',
+  count: '#bb-count',
+  walCount: '#bb-wal-count',
+  head: '#bb-head',
+  verify: '#bb-verify',
+  replay: '#bb-replay',
+  reset: '#bb-reset',
+  /** bb.get of the opened document, as JSON. */
+  doc: '#bb-doc',
 };

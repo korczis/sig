@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { API, LANDING, WASM } from '../lib/contract';
+import { API, BLACKBOARD, LANDING, PORT, WASM } from '../lib/contract';
 import { site } from '../lib/env';
 
 // axe on the pages a reader starts from, after their script finished: zero serious or critical
@@ -26,6 +26,16 @@ const PAGES: Checked[] = [
       await expect(page.locator(WASM.status)).toHaveText(WASM.ready);
       await expect(page.locator(WASM.rows).first()).toBeVisible();
     },
+  },
+  {
+    name: 'blackboard',
+    path: 'blackboard/',
+    ready: (page) => expect(page.locator(BLACKBOARD.status)).toHaveText(BLACKBOARD.ready),
+  },
+  {
+    name: 'port ledger',
+    path: 'port/',
+    ready: (page) => expect(page.locator(PORT.shown)).toHaveText(/^\d+$/),
   },
   {
     name: 'API reference (Swagger UI)',

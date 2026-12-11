@@ -1,6 +1,6 @@
 # e2e: production verification of the GitHub Pages site
 
-A Playwright suite that judges the static site `mix site.build` writes to `_site/` and GitHub
+A Playwright suite that judges the static site `sig site build` writes to `_site/` and GitHub
 Pages serves at <https://korczis.github.io/sig/>. It starts no server: it reads the site at
 `BASE_URL` in a real Chromium, as a reader does.
 [`.github/workflows/verify.yml`](../.github/workflows/verify.yml) runs it from a GitHub runner
@@ -16,14 +16,16 @@ after every deploy (`pages.yml` calls it with `sha` and `base_url`), and anyone 
 | `tests/landing.spec.ts` | The landing page shows its derived numbers. They agree with the data the site publishes: the provider counts (total, live, stub) match `api/providers.json`, whose `revision` is `EXPECTED_SHA`. The API operation count matches `api/openapi.json`, and the decision count matches the pages its own link lists. Every capability card links somewhere, and every link on it loads cleanly. A GitHub source link must answer; a GitHub 429 is retried, then recorded as *not judged*. |
 | `tests/wasm.spec.ts` | The sig-core wasm32 demo loads. A pasted `.envrc` gives a statement table: `export API_TOKEN=…` is flagged secret-like, and an `eval` of unknown output is `opaque` and alone turns review on. No value is ever shown. `plan.verify` accepts a forward order and reports `edge_points_backward` for a backward edge. The URL hash restores the state after a reload and in a fresh tab. Maximize fills the viewport and survives a reload, and Escape restores the panel. |
 | `tests/api.spec.ts` | Swagger UI renders one operation block per operation in `api/openapi.json`. The providers page, found through the landing page's link, lists every entry in `api/providers.json`. Its text filter narrows the table and survives a reload (URL hash), its status filter shows exactly the live providers, and clearing both shows every row again. |
-| `tests/a11y.spec.ts` | axe finds no serious or critical violation on the landing page, the wasm demo or the API reference. On the API page, Swagger UI's own `#swagger-ui .opblock-tag-section` is excluded (a `nested-interactive` finding in the vendored library's markup; the spec says why). |
+| `tests/port.spec.ts` | The port ledger as a reader sees it. The landing's "Port to Rust" headline (done, ported and dropped percent, lines, modules) and every wave's done percent equal `api/port.json`. The port page's totals, waves and every area row (status, wave, modules, lines, done percent) equal it too. The area with the most modules opens to exactly its modules; the status and wave filters show exactly the matching areas; a module name finds its area; the filters and the open area survive a reload (URL hash). The table maximizes, survives a reload, and Escape restores it. |
+| `tests/blackboard.spec.ts` | The live blackboard in `sig_core.wasm` (`bb.*`). Documents put through the form are listed, counted and found by `bb.search`; opening one shows `bb.get`; the WAL verifies with its hash chain. A reload replays the WAL from the URL hash into the same board (count, search, open document), and a deep link opened fresh does too. Delete, replay and empty work; a WAL tampered in the link is refused with `checksum_mismatch` and not replayed. The panel maximizes, survives a reload, and Escape restores it. |
+| `tests/a11y.spec.ts` | axe finds no serious or critical violation on the landing page, the wasm demo, the blackboard, the port ledger or the API reference. On the API page, Swagger UI's own `#swagger-ui .opblock-tag-section` is excluded (a `nested-interactive` finding in the vendored library's markup; the spec says why). |
 
 The run passes on its exit code alone. Progress lines prove nothing.
 
 ## The contract the site provides
 
 The tests read the ids and data attributes the site's templates
-(`lib/sig/site/templates/*.html.eex`) and scripts (`assets/js/site/*.js`) render. They are all
+(`crates/sig-site/templates/*.html.jinja`) and scripts (`assets/js/site/*.js`) render. They are all
 named in one file, [`lib/contract.ts`](lib/contract.ts), so a change on either side is one edit:
 
 - `revision.txt`: the 40-hex commit the site was built from. `api/providers.json` carries the same
@@ -46,6 +48,23 @@ named in one file, [`lib/contract.ts`](lib/contract.ts), so a change on either s
 - Providers (`providers/`): `#provider-q`, `#provider-status` and `#provider-rows tr` (a row
   filtered out is `hidden`). `#provider-shown` holds the count shown. The filter state lives in
   the URL hash.
+- Port ledger: `api/port.json` is the ledger (`sig.port.ledger/v1`). On the landing,
+  `[data-port-stat="<key>"]` holds `totals.<key>` for `done_percent`, `ported_percent`,
+  `dropped_percent`, `lines` and `modules`, and `[data-wave-done="<wave>"]` a wave's
+  `counts.done_percent`. On `port/`: `#port-done` and `[data-port-total="<key>"]` hold the
+  totals; `tr[data-area]` is one row per area (`data-status`, `data-wave`) with
+  `[data-area-modules]`, `[data-area-lines]` and `[data-area-done]`; `[data-drill="<id>"]` opens
+  `tr[data-modules-of="<id>"]`, whose `tr[data-module]` rows are the area's modules;
+  `#port-q`, `#port-status`, `#port-wave` filter and `#port-shown` counts; `#port-panel`
+  maximizes with `#port-maximize`. The state lives in the URL hash.
+- Blackboard (`blackboard/`): `#bb-status` reads `sig_core.wasm loaded in this tab (contract N,
+  sig.blackboard/1)` once the board runs. The form `#bb-ns`, `#bb-topic`, `#bb-id`, `#bb-kind`,
+  `#bb-value` and `#bb-put` puts a document; `#bb-result` says what happened. `#bb-rows tr`
+  (`data-id`, with `[data-action="open"]` and `[data-action="delete"]`) lists the board or what
+  `#bb-search` finds; `#bb-count`, `#bb-wal-count` and `#bb-head` describe the board and its WAL;
+  `#bb-doc` shows the opened document; `#bb-verify`, `#bb-replay` and `#bb-reset` act on the WAL.
+  `#bb` maximizes with `#bb-maximize`. The state (the WAL lines, the search, the open document,
+  the maximized view) lives in the URL hash.
 
 ## Run it
 
@@ -61,7 +80,8 @@ npx playwright install chromium        # --with-deps on a fresh Linux host
 
 ```sh
 # from the repository root
-mix docs && mix site.build --base /
+mix docs && (cd assets && yarn install --frozen-lockfile)
+cargo build --release -p sig-cli && ./target/release/sig site build --base /
 ulimit -n 8192              # python's server answers 404 when it runs out of file descriptors
 python3 -m http.server -d _site 8099 --bind 127.0.0.1 &
 SERVER=$!; trap 'kill $SERVER' EXIT
@@ -74,7 +94,7 @@ To serve it under the production base path `/sig/`, which also proves that no li
 base, build into a `sig/` folder and serve its parent:
 
 ```sh
-mix site.build --out /tmp/sigroot/sig
+./target/release/sig site build --out /tmp/sigroot/sig
 python3 -m http.server -d /tmp/sigroot 8099 --bind 127.0.0.1 &
 BASE_URL=http://127.0.0.1:8099/sig/ EXPECTED_SHA=$(cat /tmp/sigroot/sig/revision.txt) yarn test
 ```

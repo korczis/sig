@@ -37,3 +37,28 @@ export async function operations(request: APIRequestContext): Promise<{
   );
   return { spec, operations: ops };
 }
+
+export interface Counts {
+  modules: number;
+  lines: number;
+  done_percent: number;
+  ported_percent: number;
+  dropped_percent: number;
+}
+
+export interface Ledger {
+  schema: string;
+  totals: Counts;
+  waves: { wave: number; title: string; areas: string[]; counts: Counts }[];
+  areas: { id: string; wave: number; status: string; counts: Counts }[];
+  modules: { module: string; area: string | null }[];
+}
+
+/** api/port.json as published: the port ledger, `sig.port.ledger/v1`. */
+export async function ledger(request: APIRequestContext): Promise<Ledger> {
+  const res = await request.get(site('api/port.json'));
+  expect(res.status(), 'api/port.json answers').toBe(200);
+  const json = await res.json();
+  expect(json.schema, 'a port ledger').toBe('sig.port.ledger/v1');
+  return json;
+}
