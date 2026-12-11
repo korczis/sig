@@ -219,9 +219,9 @@ pub fn capabilities(ctx: &Ctx) -> Result<Vec<Jv>, String> {
             "OSINT over Czech registries",
             "M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375",
             format!(
-                "{} providers behind one behaviour: {} with a live data source ({}), {} \
-                 generated stubs that answer only when named. The coordinator fans a search \
-                 out over the live ones in parallel.",
+                "{} providers as data: {} with a live data source ({}), {} generated \
+                 stubs that answer only when named. The coordinator fans a search out over \
+                 the live ones in parallel; sig-osint runs them natively and as wasm32.",
                 c.total,
                 c.live,
                 live.join(", "),
@@ -230,7 +230,8 @@ pub fn capabilities(ctx: &Ctx) -> Result<Vec<Jv>, String> {
             vec![
                 ("Provider catalogue", format!("{b}providers/")),
                 ("ADR-0025", adr("adr-0025-osint")?),
-                ("Source", tree("lib/sig/osint")),
+                ("Providers", tree("share/osint/providers")),
+                ("Source", tree("crates/sig-osint")),
             ],
         ),
         (
@@ -347,7 +348,6 @@ fn provider_rows(ctx: &Ctx) -> Vec<Jv> {
         .iter()
         .map(|p| {
             let mut words: Vec<&str> = vec![&p.id, &p.name];
-            words.extend(p.module.as_deref());
             words.extend(p.country.as_deref());
             words.extend(p.region.as_deref());
             words.extend(p.category.as_deref());

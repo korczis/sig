@@ -189,10 +189,8 @@ fn providers_json_matches_the_catalogue_scanned_from_the_sources() {
         .unwrap();
     assert_eq!(ares["live"], true);
     assert_eq!(ares["country"], "CZ");
-    assert!(
-        ares["source"].as_str().unwrap().ends_with("ares.ex")
-            || ares["source"].as_str().unwrap().ends_with("ares.yaml")
-    );
+    assert_eq!(ares["source"], "share/osint/providers/ares.yaml");
+    assert!(ares.get("module").is_none());
 }
 
 #[test]

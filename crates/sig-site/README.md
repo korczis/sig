@@ -16,7 +16,7 @@ mix docs                                   # the ExDoc output it copies (while E
 
 | Fact | Source |
 | --- | --- |
-| Providers | `lib/sig/osint/providers/**/*.ex` (the `provider_info/0` map of every module declaring a provider behaviour) and `share/osint/providers/*.yaml` (the providers ported to data; a file replaces the Elixir entry with its id) |
+| Providers | `share/osint/providers/*.yaml`, the providers as data `sig osint` runs (one file per provider, its name the id) |
 | OpenAPI | `share/api/openapi.json`, written from `SigWeb.ApiSpec` by `scripts/openapi.sh`; CI runs `scripts/openapi.sh --check` |
 | LiveView routes | `lib/sig_web/router.ex`: distinct `live` paths under their `scope` prefixes, plus the three `live_dashboard` routes |
 | LLM backends | `Sig.LLM.Impl.*Backend` module names under `lib/`, the test backend aside |
@@ -32,7 +32,7 @@ mix docs                                   # the ExDoc output it copies (while E
 | --- | --- | --- |
 | `lib` | `Sig.Site`, `Mix.Tasks.Site.Build` | `build`: facts, assets, pages, data files, then the link check |
 | `facts` | `Sig.Site.Facts` | every derived number |
-| `providers` | `Sig.Site.Facts.providers/1` | the catalogue from Elixir sources and YAML data |
+| `providers` | `Sig.Site.Facts.providers/1` | the catalogue from `share/osint/providers/*.yaml` |
 | `adrs` | `Sig.Site.Adrs` | discovery, title, status, Markdown to HTML with links rewritten |
 | `assets` | `Sig.Site.Assets` | ExDoc copy, stylesheet, scripts, `sig_core.wasm`, federation data |
 | `pages` | `Sig.Site.Pages` and the EEx templates | minijinja templates in `templates/*.html.jinja` |
