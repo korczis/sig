@@ -34,7 +34,7 @@ repository.
 | `share/prompts/categories.yaml` | The prompt categories `sig prompts` describes. |
 | `share/dev/federation.yaml` | The SIG Dev Federation as data: file families and how each is read, secret names, providers (detect, probe, resolve), integrations, tenants, capability dependencies. |
 | `share/dev/environment.yaml` | The SIG repository's development environment as data (variables, URL schemes, commands, files, directories), judged by `sig dev doctor --env`. |
-| `$SIG_HOME` (default `~/.local/share/sig`) | Private: `config.yaml`, `templates/`, `ledger/` (a git repository with a Majordomus layer, one task per run), `evidence/<run>.jsonl`, `notes/`, `blackboard/<board>.wal.jsonl` (the Blackboard's WAL; optional private `policy.yaml`, `projections.yaml`), `llm/breakers.json` (the circuit breakers), optional `llm/config.yaml` and `llm/backends/*.yaml` (overrides). |
+| `$SIG_HOME` (default `~/.local/share/sig`) | Private: `config.yaml`, `templates/`, `ledger/` (a git repository with a Majordomus layer, one task per run), `evidence/<run>.jsonl`, `notes/`, `blackboard/<board>.wal.jsonl` (the Blackboard's WAL; optional private `policy.yaml`, `projections.yaml`), `llm/breakers.json` (the circuit breakers), `agents/engine.json` (the agent pool and coordinations; optional private `agents/agents.yaml` templates), optional `llm/config.yaml` and `llm/backends/*.yaml` (overrides). |
 
 A new intent is a YAML file plus a Rhai file. It needs no Rust change.
 
@@ -318,6 +318,26 @@ direnv) when the request is sent, and appears in no output, file, evidence or lo
 exits 10 with the error classified as the chat endpoint classified it (`unavailable` and
 `timeout` fall back, `quota_exceeded` and `invalid_request` do not). `SIG_LLM_REPLAY` answers
 from recorded replies; `crates/sig-cli/tests/llm.rs` runs the binary on it.
+
+## Agents (`sig agents`)
+
+The coordination engine and the task lifecycle of `crates/sig-agents`, with the pool and the
+coordinations in `$SIG_HOME/agents/engine.json` and the tasks on the Blackboard's WAL.
+
+```sh
+sig agents register <id> [--template analyst|researcher|coordinator|designer|engineer]
+                   [--capability C]... [--trait K=V]...
+sig agents list | traits [--category C] | templates
+sig agents coordinate '<task-json>' [--strategy hierarchical|specialist|consensus|swarm|pipeline]
+                   [--max-agents N]      # a task naming "agents" is assigned exactly those
+sig agents status <coordination>         # its tasks and the status they give it
+sig agents claim|complete|fail <task-id> --as <agent> [--result JSON] [--reason TEXT]
+# common: --board NAME (default `default`)
+```
+
+An agent acts on the board as `agent:<id>`, so the Blackboard policy decides what it may
+write; only a task's assigned agent moves it, and a pipeline's next stage waits for the
+previous one. A refusal exits 10.
 
 ## Prompts (`sig prompts`)
 

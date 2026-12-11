@@ -207,6 +207,31 @@ fn append(path: &Path, wal: &Wal, from: u64) -> Result<(), String> {
     f.sync_all().map_err(|e| e.to_string())
 }
 
+/// Run `f` on board `name` replayed from its WAL, under the WAL's lock and policy, then
+/// append what it committed. A broken WAL is refused before `f` runs (`sig bb repair`).
+pub fn with_board<T>(
+    home: &Path,
+    share: &Path,
+    name: &str,
+    f: impl FnOnce(&mut Board<MemoryStore>) -> Result<T, String>,
+) -> Result<T, String> {
+    let path = home.join("blackboard").join(format!("{name}.wal.jsonl"));
+    let _lock = Lock::take(&path)?;
+    let (wal, integrity) = read_wal(&path)?;
+    if !integrity.ok {
+        return Err(format!(
+            "wal_corrupt: {} (sig bb verify, then sig bb repair)",
+            path.display()
+        ));
+    }
+    let policy = load_policy(home, share)?;
+    let (mut board, _) = Board::from_wal(MemoryStore::new(), Some(policy), wal);
+    let before = board.wal.last_seq();
+    let out = f(&mut board);
+    append(&path, &board.wal, before + 1)?;
+    out
+}
+
 pub fn main(home: &Path, share: &Path, args: &[String]) -> Result<Option<Value>, String> {
     exec(home, share, &parse(args)?)
 }
