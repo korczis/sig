@@ -35,6 +35,17 @@ const cases = [
   [{ op: "plan.verify", steps: [["a", []], ["b", ["a"]]], order: [1, 0] }, (r) => r.ok === false],
   [{ op: "dev.envrc", text: "export API_TOKEN=s3cr3t\neval \"$(curl x)\"\n", detectors: [], secret_vars: ["TOKEN"] },
     (r) => r.lines[0].statement.name === "API_TOKEN" && r.lines[0].statement.secret_like && !JSON.stringify(r).includes("s3cr3t")],
+  // OSINT (contract 2): the embedded providers, an IČO's check digit, a request plan, a parse
+  [{ op: "osint.providers", live: true }, (r) => r.count >= 1 && r.providers.every((p) => p.live) && r.providers.some((p) => p.id === "ares")],
+  [{ op: "osint.normalize", query: " 00177041 " }, (r) => r.type === "ico" && r.ico_checksum === true],
+  [{ op: "osint.normalize", query: "12345678" }, (r) => r.type === "ico" && r.ico_checksum === false],
+  [{ op: "osint.plan", provider: "ares", query: "00177041" },
+    (r) => r.step === "request" && r.method === "GET" && r.url.endsWith("/ekonomicke-subjekty/00177041")],
+  [{ op: "osint.parse", provider: "ares", query: "00177041", status: 200,
+     body: JSON.stringify({ ico: "00177041", obchodniJmeno: "Škoda Auto a.s.", sidlo: { textovaAdresa: "Mladá Boleslav" } }) },
+    (r) => r.ok && r.results[0].name === "Škoda Auto a.s." && r.results[0].address === "Mladá Boleslav"],
+  [{ op: "osint.merge", answers: [{ provider: "b", status: "ok", results: [{ id: "1" }] }, { provider: "a", status: "ok", results: [{ id: "1" }] }] },
+    (r) => r.results.length === 1 && r.results[0].__provider__ === "a"],
 ];
 
 // The Blackboard (bb.*): a live board in the module, the same answers as the native tests.

@@ -6,6 +6,8 @@
 //! * [`redact`]: token shapes and the home directory out of anything recorded.
 //! * [`plan`]: dependency edges of declared steps and independent verification of an order.
 //! * `bb.*` operations: the Blackboard ([`sig_blackboard`]), one live board per name.
+//! * `osint.*` operations: the OSINT core ([`sig_osint`]): providers, query normalisation,
+//!   request plans, response parsing and result merging.
 
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -16,8 +18,9 @@ mod wasm;
 
 pub mod dev;
 
-/// The contract version of [`eval`]'s request and answer shapes.
-pub const CONTRACT: u32 = 1;
+/// The contract version of [`eval`]'s request and answer shapes. 2 added the `osint.*`
+/// operations; every operation of 1 is unchanged.
+pub const CONTRACT: u32 = 2;
 
 /// One retrieved value with its provenance: which source, which domain, how obtained.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -300,6 +303,13 @@ pub fn eval(request: &str) -> Result<String, String> {
     if let Some(answer) = blackboard::route(request) {
         return answer;
     }
+    let raw: Value = serde_json::from_str(request).map_err(|e| format!("bad_request: {e}"))?;
+    if raw["op"]
+        .as_str()
+        .is_some_and(|op| op.starts_with("osint."))
+    {
+        return sig_osint::eval(&raw).map(|answer| answer.to_string());
+    }
     let req: Request = serde_json::from_str(request).map_err(|e| format!("bad_request: {e}"))?;
     let answer: Value = match req {
         Request::Read {
@@ -486,6 +496,11 @@ mod tests {
         let out: Value = serde_json::from_str(&eval(&req.to_string()).unwrap()).unwrap();
         assert_eq!(out["decision"], "deny");
         assert!(eval("{\"op\":\"nope\"}").is_err());
+        assert!(eval("{\"op\":\"osint.nope\"}").is_err());
+        let ico: Value =
+            serde_json::from_str(&eval(r#"{"op":"osint.normalize","query":"00177041"}"#).unwrap())
+                .unwrap();
+        assert_eq!(ico["ico_checksum"], true);
         assert_eq!(sha256_hex(b"abc").len(), 64);
     }
 

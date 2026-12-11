@@ -14,6 +14,8 @@ name = "sig_core"
 crate-type = ["rlib"]
 
 [dependencies]
+# The OSINT core: its `osint.*` operations are reached through `eval`.
+sig-osint = { path = "../sig-osint" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"

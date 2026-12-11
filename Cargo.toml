@@ -3,7 +3,7 @@
 # wasm32, a host CLI, and behaviour in data plus Rhai under share/.
 [workspace]
 resolver = "2"
-members = ["crates/sig-core", "crates/sig-cli", "crates/sig-blackboard"]
+members = ["crates/sig-osint", "crates/sig-core", "crates/sig-cli", "crates/sig-blackboard"]
 
 [workspace.package]
 edition = "2021"

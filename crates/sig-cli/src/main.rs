@@ -11,12 +11,15 @@
 //! sig port status [--json] [--check] the derived Elixir-to-Rust port ledger (`port/mod.rs`)
 //! sig bb <put|get|update|delete|list|search|project|tail|replay|verify|repair|stats>
 //!                                   the Blackboard over a WAL in $SIG_HOME (see `bb.rs`)
+//! sig osint <providers|normalize|search|generate>
+//!                                   OSINT providers as data (see `osint/mod.rs`)
 //! ```
 
 mod bb;
 mod config;
 mod dev;
 mod host;
+mod osint;
 mod port;
 mod run;
 
@@ -32,7 +35,8 @@ const USAGE: &str = "usage:
   sig evidence <run>
   sig dev <scan|list|inspect|doctor|diff|capabilities|activate|verify|rollback>
   sig port status [--root DIR] [--map FILE] [--json] [--out FILE] [--check]
-  sig bb <put|get|update|delete|list|search|project|tail|replay|verify|repair|stats>";
+  sig bb <put|get|update|delete|list|search|project|tail|replay|verify|repair|stats>
+  sig osint <providers|normalize|search|generate>";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -52,6 +56,7 @@ fn main() -> ExitCode {
             Ok(Some(v)) => Ok(v),
             Err(e) => Err(e),
         },
+        Some("osint") => osint::main(&share(), &args[1..]),
         _ => Err(USAGE.into()),
     };
     match result {
