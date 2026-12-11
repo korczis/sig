@@ -16,6 +16,8 @@ pub mod chat;
 pub mod engine;
 pub mod lifecycle;
 pub mod ops;
+pub mod osint_agents;
 pub mod prompts;
 pub mod registry;
+pub mod society;
 pub mod traits;

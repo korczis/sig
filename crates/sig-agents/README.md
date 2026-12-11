@@ -16,7 +16,9 @@ the same answers natively, in wasm32 (sig-core's `agents.*` operations) and in t
 | `lifecycle` | the engine's Blackboard posts | a coordination's tasks on the Blackboard: assigned, claimed by their agent, done or failed; a pipeline's next stage waits for the previous one; the coordination's status derived from its tasks; every write under the board's policy and in its WAL |
 | `chat` | `Sig.Chat`, `Sig.Chat.Server` | channels (defaults, joins), messages and their types, direct messages, presence tied to a session, the LLM that answers in its channels (`#claude` Anthropic, `#chatgpt` OpenAI, `#ollama`, `#lm-studio`) and its apology on failure; the agents' channel interface |
 | `prompts` | `Sig.Agents.PromptLibrary` | the agent prompt library: prompts per agent type and OSINT role, investigation scenarios, coordination patterns (unknown ones get the defaults), the contextual prompt an agent gets in its scenario and pattern, search and analysis prompts filled from the context, and the prompt quality checks (length, clarity, specificity, actionability) |
-| `ops` | (JSON surface) | `agents.contract`, `agents.traits`, `agents.templates`, `agents.profile`, `agents.requirements`, `agents.assign`, `agents.announce`, `agents.run`, `agents.chat`, `agents.prompt`, `agents.prompt_quality` |
+| `society` | `Sig.Orchestration.AgentSocietyCoordinator`, `Sig.Persistence.SocietyPersistence` (`Society`, `Agent`, `IRCChannel`, `IRCMessage`, `Investigation`) | agent societies: formed by type (agents with capabilities and library prompts, four channels, semantic context), investigations over an OSINT search answer (results, semantic matches, progress and report posted to the society's board and announced on its channels), coordination messages, and their persistence as Blackboard documents (society, agents with deep-merged memory, channels with message counts, investigations, threaded messages, conversation history, cosine-similarity search over the recorded conversation, restoration) |
+| `osint_agents` | `Sig.OSINT.AgentIntegration` | OSINT agents by role with their library prompt, investigations that assign idle agents before creating new ones, the shared knowledge base, agent-enhanced search over each agent's search answer (role analyses, aggregation, metrics, results posted under the query's MD5), investigation status |
+| `ops` | (JSON surface) | `agents.contract`, `agents.traits`, `agents.templates`, `agents.profile`, `agents.requirements`, `agents.assign`, `agents.announce`, `agents.run`, `agents.chat`, `agents.prompt`, `agents.prompt_quality`, `agents.society` (societies and OSINT agents as steps on an in-memory board) |
 
 Traits are the composition unit: an agent template (`share/agents/agents.yaml`) is a set of
 capabilities and trait values; the coordination engine reads traits (`leadership` chooses a
@@ -32,6 +34,8 @@ Behaviour as data, under `share/agents/`:
 - `agents.yaml`: agent templates (analyst, researcher, coordinator, designer, engineer).
 - `chat.yaml`: default channels, the backend per channel, the LLM request and the prompts.
 - `prompt_library.yaml`: the prompt library, extracted from the Elixir module's attributes.
+- `society.yaml`: society types, agent capabilities, channels, the semantic context and the
+  search and history defaults.
 
 ## Deliberate divergences
 
@@ -39,6 +43,13 @@ Behaviour as data, under `share/agents/`:
   engine passed the whole task map and could not render it in a message).
 - Announcements carry no emoji; `coordinations_started` and `coordinations_completed` count.
 - A process tied to an agent's presence is a session id.
+- Societies and OSINT agents live on the Blackboard (SIG keeps no database): every record is
+  a document under the board's policy and WAL. The conversation search ranks recorded
+  messages by cosine similarity in memory, over the Elixir placeholder embedding derived
+  from the text (not stored). An investigation's search is the coordinator's search (the
+  hybrid mode asked the dropped Meilisearch index), so a result is a semantic match only
+  when it carries a `semantic_score`. A structured OSINT query's search key is the MD5 of
+  its canonical JSON, not of the Erlang term.
 - The prompt library's context hash is SHA-256 over canonical JSON (16 upper-case hex
   digits), not over the Erlang term.
 
@@ -54,6 +65,10 @@ answers the same `agents.*` cases in Node (`scripts/wasm-check.mjs`).
 `fixtures/prompt_library.golden.json`, recorded by running the Elixir module itself on the
 same inputs (`elixir` with `Code.require_file`), minus the clock and the context hash.
 
+`tests/society.rs` ports the coordinator's, the persistence's and the OSINT agent
+integration's tests (20) on an in-memory board, with the OSINT search answers given.
+
 The `sig agents` command (crates/sig-cli) runs the engine and the lifecycle with the host's
 effects: the pool and coordinations in `$SIG_HOME/agents/engine.json`, the tasks on the
-Blackboard WAL.
+Blackboard WAL; `sig agents society` and `sig agents osint` run societies and OSINT agents on
+the WAL, their searches through the ported OSINT coordinator.

@@ -1,0 +1,69 @@
+# Agent societies as data (crates/sig-agents, `society`), extracted from
+# Sig.Orchestration.AgentSocietyCoordinator and Sig.Persistence.SocietyPersistence: the society
+# types with their agents and capabilities, each agent type's capabilities, the channels a
+# society gets and their purposes, the semantic context and the search defaults.
+schema: sig.agents.society/v1
+
+society_types:
+  osint_investigation:
+    name: OSINT Investigation Society
+    agents: [coordinator, intelligence_gatherer, semantic_analyzer, reporter]
+    capabilities: [osint_search, semantic_analysis, pattern_recognition, report_generation]
+    blackboard_schema: osint_investigation_v1
+  threat_analysis:
+    name: Threat Analysis Society
+    agents: [coordinator, threat_hunter, risk_assessor, incident_responder]
+    capabilities: [threat_detection, risk_assessment, incident_response, security_analysis]
+    blackboard_schema: threat_analysis_v1
+  compliance_monitoring:
+    name: Compliance Monitoring Society
+    agents: [coordinator, compliance_auditor, policy_analyzer, report_generator]
+    capabilities: [compliance_checking, policy_analysis, regulatory_monitoring, audit_reporting]
+    blackboard_schema: compliance_monitoring_v1
+
+default_society_type: osint_investigation
+default_priority: medium
+# The Elixir defaults (ares, companies_house, sec_edgar) by their ids in share/osint/providers.
+default_providers: [ares, uk_companies_house, sec_edgar]
+
+agent_capabilities:
+  coordinator: [task_assignment, progress_tracking, resource_management, decision_making]
+  intelligence_gatherer: [osint_search, data_collection, source_validation, information_extraction]
+  semantic_analyzer: [semantic_analysis, pattern_recognition, relationship_mapping, context_understanding]
+  reporter: [report_generation, data_visualization, executive_summary, documentation]
+  threat_hunter: [threat_detection, indicator_analysis, risk_assessment, security_monitoring]
+  risk_assessor: [risk_analysis, impact_assessment, mitigation_planning, compliance_checking]
+  incident_responder: [incident_analysis, response_coordination, containment_strategy, recovery_planning]
+default_agent_capabilities: [general_analysis, information_processing]
+
+# The society's channels, `#<society_id>_<purpose>`, in this order, each with its description.
+channels:
+  - purpose: coordination
+    description: General coordination and task assignment
+  - purpose: intelligence
+    description: Intelligence sharing and validation
+  - purpose: analysis
+    description: Analysis discussion and correlation
+  - purpose: reporting
+    description: Report generation and dissemination
+
+semantic:
+  vector_dimensions: 768
+  # The pad of a text shorter than the vector.
+  pad: 0.1
+  threshold: 0.75
+  search_strategy: hybrid
+  model: sentence-transformers/all-MiniLM-L12-v2
+  priority_boost: { critical: 1.5, high: 1.2, medium: 1.0, low: 0.8 }
+
+search:
+  sources: [irc_messages, osint_data]
+  similarity_threshold: 0.7
+  limit: 20
+
+history:
+  limit: 100
+  blackboard_restore_limit: 1000
+  # get_relevant_agents_for_message/2: every agent scored this, above the threshold.
+  agent_relevance: 0.8
+  relevance_threshold: 0.6

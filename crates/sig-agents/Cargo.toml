@@ -17,3 +17,5 @@ serde_json = "1"
 serde_yaml = "0.9"
 sig-blackboard = { path = "../sig-blackboard" }
 sig-llm = { path = "../sig-llm" }
+# The search key of an OSINT agent search (the Elixir module's MD5).
+md-5 = "0.10"

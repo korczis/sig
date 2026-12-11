@@ -163,6 +163,13 @@ const agents = [
       && r.metadata.context_hash.length === 16],
   [{ op: "agents.prompt", kind: "search", role: "intelligence_gatherer", context: { query: "Acme" } },
     (r) => r.search_prompt.startsWith("Execute systematic intelligence gathering on target: Acme")],
+  [{ op: "agents.society", now: 10, steps: [
+      { op: "create", id: "osint_investigation_1", query: "Acme", options: { providers: ["ares"] } },
+      { op: "investigate", society: "osint_investigation_1", search: { results: [{ name: "Acme", semantic_score: 0.9 }] } },
+      { op: "search", query: "Investigation completed. Final report generated." },
+      { op: "osint_investigation", id: "inv", spec: { type: "entity_investigation" } }] },
+    (r) => r.steps[0].agents.length === 4 && r.steps[1].intelligence_summary.semantic_matches === 1
+      && r.steps[2].irc_messages[0].similarity > 0.999 && r.steps[3].agents.length === 2],
   [{ op: "agents.prompt_quality", content: "maybe possibly" },
     (r) => r.is_valid === false && r.recommendations.length === 3],
 ];

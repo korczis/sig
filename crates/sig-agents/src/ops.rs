@@ -54,6 +54,12 @@ pub const OPS: &[(&str, &str)] = &[
 contextual or analytics",
     ),
     (
+        "agents.society",
+        "agent societies and OSINT agents on an in-memory Blackboard through create, persist, \
+record, investigate, communicate, search, history, memory, relevant, restore, osint_agent, \
+osint_investigation, osint_search and osint_status steps",
+    ),
+    (
         "agents.prompt_quality",
         "a prompt's length, clarity, specificity and actionability checks",
     ),
@@ -201,6 +207,7 @@ pub fn eval(req: &Value) -> Result<Value, String> {
         "agents.run" => run(req, &tables, &templates),
         "agents.chat" => chat_steps(req),
         "agents.prompt" => prompt(req),
+        "agents.society" => society_steps(req),
         "agents.prompt_quality" => {
             let content = req
                 .get("content")
@@ -210,6 +217,195 @@ pub fn eval(req: &Value) -> Result<Value, String> {
         }
         _ => Err(format!("unknown op {op}")),
     }
+}
+
+/// `agents.society`: the steps in order on one in-memory board (no policy: the owner); a
+/// step that fails answers `{"error": ...}` and the next one runs.
+fn society_steps(req: &Value) -> Result<Value, String> {
+    use crate::{osint_agents as oa, society as so};
+    let cfg = so::Config::builtin();
+    let lib = crate::prompts::Library::builtin();
+    let mut b: Board<MemoryStore> = Board::new(MemoryStore::new(), None);
+    let sub = "owner";
+    let mut out = vec![];
+    for (i, s) in req
+        .get("steps")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .enumerate()
+    {
+        let at = s
+            .get("at")
+            .and_then(Value::as_i64)
+            .unwrap_or(now(req) + 1 + i as i64);
+        let g = |k: &str| s.get(k).and_then(Value::as_str).unwrap_or("").to_string();
+        let list = |k: &str| -> Vec<String> {
+            s.get(k)
+                .and_then(|v| serde_json::from_value(v.clone()).ok())
+                .unwrap_or_default()
+        };
+        let f = |k: &str, d: f64| s.get(k).and_then(Value::as_f64).unwrap_or(d);
+        let n = |k: &str, d: usize| s.get(k).and_then(Value::as_u64).map_or(d, |v| v as usize);
+        let answer: Result<Value, String> = match g("op").as_str() {
+            "create" => {
+                let o: so::SpecOptions = parse(s.get("options").unwrap_or(&json!({})), "options")?;
+                let spec = so::Spec::new(&cfg, &g("query"), &o);
+                so::create(&mut b, &cfg, &lib, spec, &g("id"), sub, at).map(|x| json!(x))
+            }
+            "persist" => so::persist(&mut b, s.get("data").unwrap_or(&Value::Null), sub, at),
+            "record" => {
+                let o: so::MessageOpts = parse(s.get("opts").unwrap_or(&json!({})), "opts")?;
+                so::record_message(
+                    &mut b,
+                    &g("channel"),
+                    &g("sender"),
+                    &g("content"),
+                    &o,
+                    sub,
+                    at,
+                )
+            }
+            "investigate" => so::society(&mut b, &g("society"), sub, at).and_then(|soc| {
+                let search = match s.get("error").and_then(Value::as_str) {
+                    Some(e) => Err(e.to_string()),
+                    None => Ok(s.get("search").cloned().unwrap_or(json!({"results": []}))),
+                };
+                let plan = s.get("plan").cloned().unwrap_or(json!({}));
+                so::investigate(
+                    &mut b,
+                    &soc,
+                    &plan,
+                    search,
+                    n("duration_ms", 0) as i64,
+                    sub,
+                    at,
+                )
+            }),
+            "communicate" => so::society(&mut b, &g("society"), sub, at).and_then(|soc| {
+                let mut ch = list("channels");
+                if ch.is_empty() {
+                    ch = vec!["coordination".into()];
+                }
+                let mt = s
+                    .get("message_type")
+                    .and_then(Value::as_str)
+                    .unwrap_or("coordination");
+                let pr = s
+                    .get("priority")
+                    .and_then(Value::as_str)
+                    .unwrap_or("medium");
+                so::communicate(&mut b, &soc, &g("message"), &ch, mt, pr, sub, at).map(|m| json!(m))
+            }),
+            "search" => {
+                let src = s.get("sources").map(|_| list("sources"));
+                so::sources(&cfg, src.as_deref()).map(|src| {
+                    let soc = list("societies");
+                    let mut found = Map::new();
+                    if src.iter().any(|x| x == "irc_messages") {
+                        let r = so::search_recorded(
+                            &mut b,
+                            &cfg,
+                            &g("query"),
+                            &soc,
+                            f("similarity_threshold", cfg.search.similarity_threshold),
+                            n("limit", cfg.search.limit),
+                            sub,
+                            at,
+                        );
+                        found.insert("irc_messages".into(), json!(r));
+                    }
+                    if src.iter().any(|x| x == "osint_data") {
+                        found.insert(
+                            "osint_providers".into(),
+                            json!(so::providers_of(&mut b, &soc, sub, at)),
+                        );
+                    }
+                    Value::Object(found)
+                })
+            }
+            "history" => {
+                let ch = s.get("channel").and_then(Value::as_str);
+                let ag = s.get("agent").and_then(Value::as_str);
+                Ok(json!(so::history(
+                    &mut b,
+                    &g("society"),
+                    n("limit", cfg.history.limit),
+                    ch,
+                    ag,
+                    sub,
+                    at
+                )))
+            }
+            "memory" => so::update_agent_memory(
+                &mut b,
+                &g("agent"),
+                s.get("update").unwrap_or(&json!({})),
+                sub,
+                at,
+            ),
+            "relevant" => Ok(json!(so::relevant_agents(
+                &mut b,
+                &cfg,
+                &g("society"),
+                sub,
+                at
+            ))),
+            "restore" => so::restore(&mut b, &cfg, &g("society"), sub, at),
+            "osint_agent" => oa::create_agent(
+                &mut b,
+                &lib,
+                &g("id"),
+                &g("role"),
+                &list("capabilities"),
+                s.get("investigation_type")
+                    .and_then(Value::as_str)
+                    .unwrap_or("general"),
+                sub,
+                at,
+            ),
+            "osint_investigation" => {
+                let mut k = 0;
+                let id = g("id");
+                oa::start_investigation(
+                    &mut b,
+                    &lib,
+                    &id,
+                    s.get("spec").unwrap_or(&json!({})),
+                    |role| {
+                        k += 1;
+                        format!("osint_{role}_{id}_{k}")
+                    },
+                    sub,
+                    at,
+                )
+            }
+            "osint_search" => {
+                let answers: Vec<Result<Value, String>> = s
+                    .get("answers")
+                    .and_then(Value::as_array)
+                    .into_iter()
+                    .flatten()
+                    .map(|a| match a.get("error") {
+                        Some(e) => Err(e.as_str().unwrap_or("error").to_string()),
+                        None => Ok(a.get("ok").cloned().unwrap_or(Value::Null)),
+                    })
+                    .collect();
+                oa::enhanced_search(
+                    &mut b,
+                    s.get("query").unwrap_or(&Value::Null),
+                    &list("agents"),
+                    &answers,
+                    sub,
+                    at,
+                )
+            }
+            "osint_status" => oa::investigation_status(&mut b, &g("id"), sub, at),
+            other => return Err(format!("unknown society step {other}")),
+        };
+        out.push(answer.unwrap_or_else(|e| json!({"error": e})));
+    }
+    Ok(json!({"steps": out, "wal": b.wal.last_seq()}))
 }
 
 /// `agents.prompt`: one of the prompt library's answers, with `context` and `now`.
