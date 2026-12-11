@@ -3,6 +3,18 @@ import { site } from './env';
 
 const METHODS = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace'];
 
+/** The parts of an OpenAPI document the suite reads. */
+export interface OpenApi {
+  openapi?: string;
+  info?: { title?: string };
+  servers?: { url: string }[];
+  paths?: Record<
+    string,
+    Record<string, { parameters?: { name: string; schema?: { enum?: string[] } }[] }>
+  >;
+  'x-revision'?: string;
+}
+
 export interface Provider {
   id: string;
   name: string;
@@ -10,20 +22,32 @@ export interface Provider {
   country?: string | null;
 }
 
-/** api/providers.json as published: `{ revision, providers: [...] }`. */
-export async function providers(
-  request: APIRequestContext,
-): Promise<{ revision: string; providers: Provider[] }> {
-  const res = await request.get(site('api/providers.json'));
-  expect(res.status(), 'api/providers.json answers').toBe(200);
+/** api/osint/providers.json as published (`sig api build`): `{ providers, total_count, ... }`. */
+export async function providers(request: APIRequestContext): Promise<{ providers: Provider[] }> {
+  const res = await request.get(site('api/osint/providers.json'));
+  expect(res.status(), 'api/osint/providers.json answers').toBe(200);
   const json = await res.json();
-  expect(Array.isArray(json.providers), 'providers.json holds a providers list').toBe(true);
+  expect(Array.isArray(json.providers), 'the API lists providers').toBe(true);
+  expect(json.total_count, 'total_count counts the list').toBe(json.providers.length);
   return json;
+}
+
+/**
+ * api/health.json as published: `{ status, service, commit }`, the commit the site was built
+ * from. Fetched past the Pages CDN's cache (a fresh query string), as revision.txt is.
+ */
+export async function health(
+  request: APIRequestContext,
+): Promise<{ status: string; service: string; commit: string }> {
+  const nonce = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const res = await request.get(`${site('api/health.json')}?nocache=${nonce}`);
+  expect(res.status(), 'api/health.json answers').toBe(200);
+  return res.json();
 }
 
 /** The operations api/openapi.json declares, as `METHOD path`. */
 export async function operations(request: APIRequestContext): Promise<{
-  spec: { info?: { title?: string } };
+  spec: OpenApi;
   operations: string[];
 }> {
   const res = await request.get(site('api/openapi.json'));

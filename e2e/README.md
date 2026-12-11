@@ -14,11 +14,12 @@ after every deploy (`pages.yml` calls it with `sha` and `base_url`), and anyone 
 | `tests/revision.spec.ts` | `revision.txt` is a 40-hex commit equal to `EXPECTED_SHA`. |
 | `tests/crawl.spec.ts` | From the landing page, every same-origin link under the base path is followed (nothing is listed by hand). Every page answers 200, logs no console error or uncaught exception, and loads every request it makes. Every asset it names (script, stylesheet, icon, image, frame) answers 200, and every `page#id` link names an element on that page. The full list of broken links is printed and attached as `crawl.json`. A 5xx or network failure is retried twice (after 1 s and 3 s), because a CDN edge that answers 503 once is not a broken site; a URL that loaded only on a retry is listed in the summary line, and a 4xx is never retried. |
 | `tests/crawl-retry.spec.ts` | The crawler itself, against a local server that fails on purpose: a page that answers 503 once is retried and listed, one that keeps answering 503 and a 404 are problems, and the 404 is asked only once. |
-| `tests/landing.spec.ts` | The landing page shows its derived numbers. They agree with the data the site publishes: the provider counts (total, live, stub) match `api/providers.json`, whose `revision` is `EXPECTED_SHA`. The API operation count matches `api/openapi.json`, and the decision count matches the pages its own link lists. Every capability card links somewhere, and every link on it loads cleanly. A GitHub source link must answer; a GitHub 429 is retried, then recorded as *not judged*. |
+| `tests/landing.spec.ts` | The landing page shows its derived numbers. They agree with the data the site publishes: the provider counts (total, live, stub) match the static API's `api/osint/providers.json`, built from `EXPECTED_SHA` (`api/health.json`'s `commit`). The API operation count matches `api/openapi.json`, and the decision count matches the pages its own link lists. Every capability card links somewhere, and every link on it loads cleanly. A GitHub source link must answer; a GitHub 429 is retried, then recorded as *not judged*. |
 | `tests/wasm.spec.ts` | The sig-core wasm32 demo loads. A pasted `.envrc` gives a statement table: `export API_TOKEN=…` is flagged secret-like, and an `eval` of unknown output is `opaque` and alone turns review on. No value is ever shown. `plan.verify` accepts a forward order and reports `edge_points_backward` for a backward edge. The URL hash restores the state after a reload and in a fresh tab. Maximize fills the viewport and survives a reload, and Escape restores the panel. |
-| `tests/api.spec.ts` | Swagger UI renders one operation block per operation in `api/openapi.json`. The providers page, found through the landing page's link, lists every entry in `api/providers.json`. Its text filter narrows the table and survives a reload (URL hash), its status filter shows exactly the live providers, and clearing both shows every row again. |
+| `tests/api.spec.ts` | Swagger UI renders one operation block per operation in `api/openapi.json`, and its "Try it out" on `/api/health.json` fetches the file from the site and shows 200 with `EXPECTED_SHA`. The providers page, found through the landing page's link, lists every entry in `api/osint/providers.json`. Its text filter narrows the table and survives a reload (URL hash), its status filter shows exactly the live providers, and clearing both shows every row again. |
 | `tests/port.spec.ts` | The port ledger as a reader sees it. The landing's "Port to Rust" headline (done, ported and dropped percent, lines, modules) and every wave's done percent equal `api/port.json`. The port page's totals, waves and every area row (status, wave, modules, lines, done percent) equal it too. The area with the most modules opens to exactly its modules; the status and wave filters show exactly the matching areas; a module name finds its area; the filters and the open area survive a reload (URL hash). The table maximizes, survives a reload, and Escape restores it. |
 | `tests/blackboard.spec.ts` | The live blackboard in `sig_core.wasm` (`bb.*`). Documents put through the form are listed, counted and found by `bb.search`; opening one shows `bb.get`; the WAL verifies with its hash chain. A reload replays the WAL from the URL hash into the same board (count, search, open document), and a deep link opened fresh does too. Delete, replay and empty work; a WAL tampered in the link is refused with `checksum_mismatch` and not replayed. The panel maximizes, survives a reload, and Escape restores it. |
+| `tests/api-files.spec.ts` | The static JSON API (`sig api build`) as a client sees it: `api/health.json` is `{status: "ok", service: "sig", commit: EXPECTED_SHA}`; `api/openapi.json` is OpenAPI 3.1 naming `EXPECTED_SHA` (`x-revision`) with the base path as its server; every path it describes, a templated one once per value of its enum (every provider), answers 200 with JSON, and `api/index.json` lists exactly those files. A 5xx is retried twice; the failures are listed together. |
 | `tests/a11y.spec.ts` | axe finds no serious or critical violation on the landing page, the wasm demo, the blackboard, the port ledger or the API reference. On the API page, two parts of Swagger UI's own markup are excluded, each with its reason in the spec: `#swagger-ui .opblock-tag-section` (a `nested-interactive` finding) and `#swagger-ui section.models` (the "Expand all" buttons of OpenAPI 3.1 schemas, below the contrast ratio in the library's stylesheet). |
 
 The run passes on its exit code alone. Progress lines prove nothing.
@@ -29,8 +30,8 @@ The tests read the ids and data attributes the site's templates
 (`crates/sig-site/templates/*.html.jinja`) and scripts (`assets/js/site/*.js`) render. They are all
 named in one file, [`lib/contract.ts`](lib/contract.ts), so a change on either side is one edit:
 
-- `revision.txt`: the 40-hex commit the site was built from. `api/providers.json` carries the same
-  value in `revision`.
+- `revision.txt`: the 40-hex commit the site was built from. `api/health.json` carries the same
+  value in `commit`, `api/openapi.json` in `x-revision` and `api/index.json` in `revision`.
 - Landing: `a[data-stat="<label>"]`, one per derived number, with the number as its text. The
   labels the agreement test reads are `OSINT providers`, `live providers`, `provider stubs`,
   `API operations` and `architecture decisions`. The capability cards are the parents of the `h3`
@@ -45,7 +46,10 @@ named in one file, [`lib/contract.ts`](lib/contract.ts), so a change on either s
     `#plan-result` shows `order verified` or the error sig-core returns.
   - The state, including the maximized view, lives in `location.hash`.
 - API (`api/`): Swagger UI's `#swagger-ui .opblock` blocks, operations listed (`docExpansion`
-  other than `none`).
+  other than `none`), with "Try it out" on GET (`supportedSubmitMethods`): an operation opens on
+  `.opblock-summary`, `button.try-out__btn` and `button.execute` run it, and
+  `.live-responses-table` shows the answer. The static API's files are those
+  `api/openapi.json` describes and `api/index.json` lists.
 - Providers (`providers/`): `#provider-q`, `#provider-status` and `#provider-rows tr` (a row
   filtered out is `hidden`). `#provider-shown` holds the count shown. The filter state lives in
   the URL hash.

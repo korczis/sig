@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { API, PROVIDERS } from '../lib/contract';
-import { operations, providers } from '../lib/data';
-import { site } from '../lib/env';
+import { health, operations, providers } from '../lib/data';
+import { expectedSha, site } from '../lib/env';
 import { watchErrors } from '../lib/page';
 
 // Swagger UI renders one operation block per operation openapi.json declares: the count comes
@@ -18,6 +18,29 @@ test('Swagger UI renders every operation of api/openapi.json', async ({ page, re
   expect(errors).toEqual([]);
 });
 
+// The API is served by the site itself, so Swagger UI's "Try it out" calls it: executing the
+// health operation answers 200 with the commit the site was built from.
+test('Swagger UI "Try it out" fetches api/health.json and shows the served commit', async ({
+  page,
+  request,
+}) => {
+  const { commit } = await health(request);
+  expect(commit).toBe(expectedSha());
+  const errors = watchErrors(page);
+  await page.goto(site('api/'));
+  const op = page.locator(API.operation).filter({ hasText: '/api/health.json' });
+  await expect(op).toHaveCount(1);
+  await op.locator(API.summary).click();
+  await op.locator(API.tryOut).click();
+  const answered = page.waitForResponse((r) => r.url().endsWith('/api/health.json'));
+  await op.locator(API.execute).click();
+  expect((await answered).status()).toBe(200);
+  const live = op.locator(API.liveResponse);
+  await expect(live).toContainText('200');
+  await expect(live).toContainText(commit);
+  expect(errors).toEqual([]);
+});
+
 /** The providers page, found the way a reader finds it: through the landing page's link. */
 async function providersPage(page: Page): Promise<string> {
   await page.goto(site());
@@ -29,7 +52,7 @@ async function providersPage(page: Page): Promise<string> {
   return target!;
 }
 
-test('the providers page lists api/providers.json and its filter narrows the table', async ({
+test('the providers page lists api/osint/providers.json and its filter narrows the table', async ({
   page,
   request,
 }) => {

@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { LANDING } from '../lib/contract';
-import { operations, providers } from '../lib/data';
+import { health, operations, providers } from '../lib/data';
 import { expectedSha, site } from '../lib/env';
 import { watchErrors } from '../lib/page';
 
@@ -42,11 +42,9 @@ test('landing numbers agree with the data the site publishes', async ({ page, re
     return n!.value;
   };
 
-  const catalogue = await providers(request);
-  expect(catalogue.revision, 'providers.json was built from the served commit').toBe(
-    expectedSha(),
-  );
-  const list = catalogue.providers;
+  const served = await health(request);
+  expect(served.commit, 'the API was built from the served commit').toBe(expectedSha());
+  const list = (await providers(request)).providers;
   expect(get('OSINT providers')).toBe(list.length);
   expect(get('live providers')).toBe(list.filter((p) => p.live).length);
   expect(get('provider stubs')).toBe(list.filter((p) => !p.live).length);

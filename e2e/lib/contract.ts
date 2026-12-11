@@ -35,6 +35,11 @@ export const WASM = {
 export const API = {
   operation: '#swagger-ui .opblock',
   title: '#swagger-ui .title',
+  /** Swagger UI's own controls: expand an operation, "Try it out", "Execute", the answer. */
+  summary: '.opblock-summary',
+  tryOut: 'button.try-out__btn',
+  execute: 'button.execute',
+  liveResponse: '.live-responses-table',
 };
 
 export const PROVIDERS = {
