@@ -63,3 +63,19 @@ search:
       response:
         <<: *subject
         items: ekonomickeSubjekty
+entity:
+  timeout_ms: 15000
+  headers:
+    Accept: application/json
+    User-Agent: Sig-OSINT-Client/1.0.0
+  errors:
+    - status: 404
+      error: not_found
+  routes:
+    - id: ico
+      match: '^(?P<ico>\d{8})$'
+      request:
+        url: https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/{$capture.ico}
+      response: *subject
+    - id: invalid
+      error: 'Invalid IČO: "{$query}"'

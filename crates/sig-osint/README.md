@@ -8,9 +8,9 @@ result merging. No I/O; it builds natively and for `wasm32-unknown-unknown`, whe
 
 | Module | What it does |
 | --- | --- |
-| `model` | A provider (`share/osint/providers/<id>.yaml`): metadata, and for a live provider its `search`: environment variables, headers, error rules, routes. |
+| `model` | A provider (`share/osint/providers/<id>.yaml`): metadata, and for a live provider its operations (`search`, `entity`, `relationships`, `documents`), each with environment variables, headers, error rules and routes. |
 | `query` | Classifies a query (IČO with its mod-11 check digit, DIČ, e-mail, URL, phone, address, name). |
-| `search` | `plan(provider, query, options)` gives the request to make (or an answer that needs none); `parse(provider, query, options, status, body)` gives the normalised entities. |
+| `search` | `plan(provider, operation, query, options)` gives the request to make (or an answer that needs none); `parse(provider, operation, query, options, status, body)` gives the normalised entities; `single` takes an `entity` operation's first entity or `not_found`. |
 | `expr` | The mapping language a response is read with (paths, templates, literals, operations). |
 | `markup` | A lenient HTML/XML reader into a JSON tree, and a CSS selector subset over it. |
 | `merge` | What the Elixir `Coordinator` did with the answers: cap, tag with `__provider__`, deduplicate by `id`, else `ico`, else the whole result, count. |
@@ -28,22 +28,37 @@ host: one HTTP exchange (status 0 = transport failure)
 parse(provider, query, status, body) -> entities | error
 ```
 
+An operation a provider does not define answers as a stub does: no results, and `not_found`
+for an entity. A required environment variable that is unset fails the operation before the
+query is looked at; an empty query fails next.
+
 A route is chosen by the first `match` (a regex over the trimmed query; named groups become
-`$capture.<name>`) that fits. Error rules map a status (and optionally a condition on the
-decoded body) to `empty` or an error text; a route's rules come before the provider's.
+`$capture.<name>`; `upper: true` matches the upper-cased query) that fits. `let` computes
+more `$capture` values from the query. A route answers at once with `result: empty`, an
+`error` (a template), or a `response` without a `request` (one entity from the query alone).
+Error rules map a status (absent: any non-2xx and transport failures, status 0), optionally
+with a condition on the decoded body, to `empty` or an error template (`$status`); a route's
+rules come before the operation's.
+
+A response reads `items` from the decoded body (JSON, or `format: html | xml` as a node
+tree), keeps the records `filter` holds for, puts those `first` holds for first, cuts to
+`max_results` with `take`, builds each entity from `fields`, and keeps the entities `where`
+holds for.
 
 ## The mapping language
 
-- a string is a path (`sidlo.textovaAdresa`; `ico|icoId` takes the first non-null); roots:
-  `$`, `$query`, `$max_results`, `$provider`, `$body`, `$capture.<group>`, `$env.<NAME>`,
-  `@<field>` (another field of the same entity);
+- a string is a path (`sidlo.textovaAdresa`; `ico|icoId` takes the first non-null, and
+  `name|=Unknown` falls back to a literal); roots: `$`, `$query`, `$max_results`,
+  `$provider`, `$body`, `$status`, `$capture.<group>`, `$env.<NAME>`, `@<field>` (another
+  field of the same entity, in any order);
 - a string with `{...}` is a template whose placeholders are paths;
 - `=text` is a literal string; numbers, booleans and null are literals;
 - operations: `const`, `concat`, `join` (`sep`, `keep_empty`), `coalesce`, `if`/`then`/`else`,
   `eq`, `present`, `not`, `and`, `or`, `starts_with`, `contains`, `matches`, `capture`,
   `lower`, `upper`, `trim`, `squish`, `strip`, `normalize`, `string`, `date`, `datetime`,
   `pad` (`width`, `fill`), `replace`, `object`, `each`/`map`, `find`/`where`/`then`, `at`,
-  `min`, `values`, and over markup `select`, `text`, `texts`, `attrs`.
+  `len`, `flatten`, `filter`/`where`, `with`/`do`, `zip`, `min`, `values`, and over markup
+  `select`, `text` (`.` for the node's own text), `texts`, `attrs`.
 
 An expression never fails: a missing value is `null`.
 

@@ -2,8 +2,9 @@
 //! a missing value is `null`) and pure.
 //!
 //! * a string is a **path** into the current record (`sidlo.textovaAdresa`), with `|` for
-//!   the first non-null alternative (`ico|icoId`); roots: `$` (the record), `$query`,
-//!   `$max_results`, `$provider`, `$body`, `$capture.<group>`, `$env.<NAME>`, `@<field>` (a
+//!   the first non-null alternative (`ico|icoId`; `=text` as an alternative is a literal);
+//!   roots: `$` (the record), `$query`, `$max_results`, `$provider`, `$body`, `$status`,
+//!   `$capture.<group>`, `$env.<NAME>`, `@<field>` (a
 //!   field of the same entity, in any order);
 //! * a string with `{...}` is a **template** whose placeholders are paths (null renders "");
 //! * a string starting with `=` is a **literal** (`=ARES`); numbers, booleans and null are
@@ -94,6 +95,18 @@ enum Op {
         then: Option<Expr>,
     },
     At(Expr, usize),
+    /// The length of a list or a string.
+    Len(Expr),
+    /// Lists concatenated: of a list of operands, or of the lists one operand gives.
+    Flatten(Vec<Expr>, bool),
+    /// The elements satisfying `where` (with `$` bound to each).
+    Filter(Expr, Expr),
+    /// `do` evaluated with `$` bound to the value of `with`.
+    With(Expr, Expr),
+    /// Parallel lists as one list of objects (`index` added), as long as the shortest.
+    Zip(IndexMap<String, Expr>),
+    /// The text of `$` itself.
+    OwnText,
     Min(Vec<Expr>),
     /// The values of an object, ordered by their key read as a number.
     Values(Expr),
@@ -154,6 +167,8 @@ pub struct Scope {
     pub captures: BTreeMap<String, String>,
     pub env: BTreeMap<String, String>,
     pub body: Value,
+    /// The HTTP status an error rule is answering.
+    pub status: u16,
 }
 
 impl Serialize for Expr {
@@ -302,11 +317,19 @@ fn get<'a>(mut v: &'a Value, segments: &[String]) -> Option<&'a Value> {
 fn resolve(alts: &[Vec<String>], item: &Value, fields: &dyn Fields, scope: &Scope) -> Value {
     for segs in alts {
         let (head, rest) = segs.split_first().expect("a path has a segment");
+        if let Some(lit) = head.strip_prefix('=') {
+            return json!([lit.to_string()]
+                .into_iter()
+                .chain(rest.iter().cloned())
+                .collect::<Vec<_>>()
+                .join("."));
+        }
         let found = match head.as_str() {
             "$" => get(item, rest).cloned(),
             "$query" => Some(json!(scope.query)),
             "$max_results" => Some(json!(scope.max_results)),
             "$provider" => Some(json!(scope.provider)),
+            "$status" => Some(json!(scope.status)),
             "$body" => get(&scope.body, rest).cloned(),
             "$capture" => rest
                 .first()
@@ -401,6 +424,11 @@ impl Op {
             "each",
             "find",
             "at",
+            "len",
+            "flatten",
+            "filter",
+            "with",
+            "zip",
             "min",
             "values",
             "select",
@@ -517,6 +545,15 @@ impl Op {
                 Op::At(Expr::parse(&list[0])?, n)
             }
             "min" => Op::Min(args(v, "min", 0)?),
+            "len" => Op::Len(one()?),
+            "flatten" => match v {
+                Value::Array(_) => Op::Flatten(args(v, "flatten", 0)?, true),
+                _ => Op::Flatten(vec![one()?], false),
+            },
+            "filter" => Op::Filter(one()?, opt("where")?.ok_or("filter: needs where")?),
+            "with" => Op::With(one()?, opt("do")?.ok_or("with: needs do")?),
+            "zip" => Op::Zip(fields(v)?),
+            "text" if v == "." => Op::OwnText,
             "values" => Op::Values(one()?),
             "select" => Op::Select(selector(v)?),
             "text" => Op::Text(selector(v)?),
@@ -638,6 +675,52 @@ impl Op {
                 _ => Value::Null,
             },
             Op::At(list, n) => ev(list).get(*n).cloned().unwrap_or(Value::Null),
+            Op::Len(e) => match ev(e) {
+                Value::Array(a) => json!(a.len()),
+                Value::String(s) => json!(s.chars().count()),
+                _ => Value::Null,
+            },
+            Op::Flatten(list, many) => {
+                let mut out = vec![];
+                let mut push = |v: Value| match v {
+                    Value::Array(a) => out.extend(a.into_iter().filter(|x| !x.is_null())),
+                    Value::Null => {}
+                    other => out.push(other),
+                };
+                if *many {
+                    list.iter().map(ev).for_each(&mut push);
+                } else if let Value::Array(a) = ev(&list[0]) {
+                    a.into_iter().for_each(&mut push);
+                }
+                Value::Array(out)
+            }
+            Op::Filter(list, cond) => match ev(list) {
+                Value::Array(a) => Value::Array(
+                    a.into_iter()
+                        .filter(|x| cond.test(x, fields, scope))
+                        .collect(),
+                ),
+                _ => json!([]),
+            },
+            Op::With(e, body) => body.eval(&ev(e), fields, scope),
+            Op::Zip(cols) => {
+                let lists: Vec<(&String, Vec<Value>)> = cols
+                    .iter()
+                    .map(|(k, e)| (k, ev(e).as_array().cloned().unwrap_or_default()))
+                    .collect();
+                let n = lists.iter().map(|(_, l)| l.len()).min().unwrap_or(0);
+                json!((0..n)
+                    .map(|i| {
+                        let mut row: Map<String, Value> = lists
+                            .iter()
+                            .map(|(k, l)| ((*k).clone(), l[i].clone()))
+                            .collect();
+                        row.insert("index".into(), json!(i));
+                        Value::Object(row)
+                    })
+                    .collect::<Vec<_>>())
+            }
+            Op::OwnText => json!(markup::text(item)),
             Op::Min(list) => list
                 .iter()
                 .filter_map(|e| ev(e).as_f64().map(|f| (f, ev(e))))
@@ -784,7 +867,34 @@ mod tests {
             ev(json!({"values": "$"}), json!({"10": "b", "2": "a"})),
             json!(["a", "b"])
         );
-        assert_eq!(ev(json!({"min": [7, "n"]}), item), json!(7));
+        assert_eq!(ev(json!({"min": [7, "n"]}), item.clone()), json!(7));
+        assert_eq!(ev(json!("nope|=fallback"), item.clone()), json!("fallback"));
+        let lists = json!({"a": [[1, 2], [3]], "b": [4, null], "o": [{"x": 1}, {"x": false}]});
+        assert_eq!(ev(json!({"flatten": "a"}), lists.clone()), json!([1, 2, 3]));
+        assert_eq!(
+            ev(json!({"flatten": ["a", "b", "nope"]}), lists.clone()),
+            json!([[1, 2], [3], 4])
+        );
+        assert_eq!(
+            ev(json!({"filter": "o", "where": "x"}), lists.clone()),
+            json!([{"x": 1}])
+        );
+        assert_eq!(
+            ev(json!({"with": "o.0", "do": "x"}), lists.clone()),
+            json!(1)
+        );
+        assert_eq!(ev(json!({"len": "a"}), lists.clone()), json!(2));
+        assert_eq!(
+            ev(json!({"zip": {"p": "a", "q": "b"}}), lists),
+            json!([{"p": [1, 2], "q": 4, "index": 0}, {"p": [3], "q": null, "index": 1}])
+        );
+        assert_eq!(
+            ev(
+                json!({"text": "."}),
+                json!({"tag": "b", "children": ["hi"]})
+            ),
+            json!("hi")
+        );
         assert!(Expr::parse(&json!({"nope": 1})).is_err());
         assert!(Expr::parse(&json!({"eq": ["a"]})).is_err());
     }

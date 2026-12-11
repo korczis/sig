@@ -595,3 +595,7 @@ network-security-config-debug
 
 # SIG agent (Rust workspace at the root)
 /target/
+
+# Recorded response bodies the Rust parity tests parse (crates/sig-osint/tests/parity.rs)
+!crates/sig-osint/tests/fixtures/*.html
+!crates/sig-osint/tests/fixtures/*.xml

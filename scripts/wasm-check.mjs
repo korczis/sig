@@ -36,7 +36,7 @@ const cases = [
   [{ op: "dev.envrc", text: "export API_TOKEN=s3cr3t\neval \"$(curl x)\"\n", detectors: [], secret_vars: ["TOKEN"] },
     (r) => r.lines[0].statement.name === "API_TOKEN" && r.lines[0].statement.secret_like && !JSON.stringify(r).includes("s3cr3t")],
   // OSINT (contract 2): the embedded providers, an IČO's check digit, a request plan, a parse
-  [{ op: "osint.providers", live: true }, (r) => r.count >= 1 && r.providers.every((p) => p.live) && r.providers.some((p) => p.id === "ares")],
+  [{ op: "osint.providers", live: true }, (r) => r.count === 9 && r.providers.every((p) => p.live) && r.providers.some((p) => p.id === "ares")],
   [{ op: "osint.normalize", query: " 00177041 " }, (r) => r.type === "ico" && r.ico_checksum === true],
   [{ op: "osint.normalize", query: "12345678" }, (r) => r.type === "ico" && r.ico_checksum === false],
   [{ op: "osint.plan", provider: "ares", query: "00177041" },
@@ -44,6 +44,12 @@ const cases = [
   [{ op: "osint.parse", provider: "ares", query: "00177041", status: 200,
      body: JSON.stringify({ ico: "00177041", obchodniJmeno: "Škoda Auto a.s.", sidlo: { textovaAdresa: "Mladá Boleslav" } }) },
     (r) => r.ok && r.results[0].name === "Škoda Auto a.s." && r.results[0].address === "Mladá Boleslav"],
+  [{ op: "osint.plan", provider: "ares_business", operation: "documents", query: "00177041" },
+    (r) => r.step === "done" && r.results[0].url.endsWith("?ico=00177041")],
+  [{ op: "osint.plan", provider: "uk_companies_house", query: "Google UK" }, (r) => r.step === "error" && r.error === "api_key_missing"],
+  [{ op: "osint.parse", provider: "cuzk", query: "kn", status: 200,
+     body: "<WMS_Capabilities><Capability><Layer><Name>KN</Name><Layer><Name>DKM</Name></Layer></Layer></Capability></WMS_Capabilities>" },
+    (r) => r.ok && r.results.length === 1 && r.results[0].id === "wms_layer_KN"],
   [{ op: "osint.merge", answers: [{ provider: "b", status: "ok", results: [{ id: "1" }] }, { provider: "a", status: "ok", results: [{ id: "1" }] }] },
     (r) => r.results.length === 1 && r.results[0].__provider__ === "a"],
 ];

@@ -153,6 +153,7 @@ the HTTP exchanges in parallel with timeouts and merges the answers as the Elixi
 sig osint providers [--live] [--country CC] [--feature F]
 sig osint normalize <query>
 sig osint search <query> [--provider ID]... [--max N] [--timeout MS] [--strategy all|any]
+sig osint entity|relationships|documents <id> --provider ID [--max N]
 sig osint generate [--check] [--from DIR]
 ```
 

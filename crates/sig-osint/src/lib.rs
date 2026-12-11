@@ -72,16 +72,18 @@ impl Registry {
 pub fn summary(p: &Provider) -> Value {
     let mut v = serde_json::to_value(p).expect("a provider serialises");
     let m = v.as_object_mut().unwrap();
-    m.remove("search");
     m.remove("doc");
+    for op in model::OPERATIONS {
+        m.remove(op);
+    }
     m.insert(
-        "env".into(),
-        json!(p
-            .search
-            .as_ref()
-            .map(|s| s.env.iter().map(|e| e.name.clone()).collect::<Vec<_>>())
-            .unwrap_or_default()),
+        "operations".into(),
+        json!(model::OPERATIONS
+            .iter()
+            .filter(|op| p.operation(op).ok().flatten().is_some())
+            .collect::<Vec<_>>()),
     );
+    m.insert("env".into(), json!(p.env_names()));
     v
 }
 
@@ -100,6 +102,13 @@ fn options(req: &Value) -> search::Options {
     }
 }
 
+/// The operation a plan or parse is for (`search` when absent).
+fn operation(req: &Value) -> &str {
+    req.get("operation")
+        .and_then(Value::as_str)
+        .unwrap_or("search")
+}
+
 fn str_field<'a>(req: &'a Value, k: &str) -> Result<&'a str, String> {
     req.get(k)
         .and_then(Value::as_str)
@@ -111,8 +120,10 @@ fn str_field<'a>(req: &'a Value, k: &str) -> Result<&'a str, String> {
 ///
 /// * `osint.providers` (`live`, `country`, `feature`: filters) -> `{count, providers}`
 /// * `osint.normalize` (`query`) -> the classification
-/// * `osint.plan` (`provider`, `query`, `max_results`, `env`) -> the request to make
-/// * `osint.parse` (`provider`, `query`, `status`, `body`, ...) -> `{ok, results | error}`
+/// * `osint.plan` (`provider`, `operation`, `query`, `max_results`, `env`) -> the request
+/// * `osint.parse` (`provider`, `operation`, `query`, `status`, `body`, ...) ->
+///   `{ok, results | error}`; `operation` is `search` (default), `entity`, `relationships`
+///   or `documents`
 /// * `osint.merge` (`answers`, `max_per_provider`, `strategy`) -> the merged search
 pub fn eval(req: &Value) -> Result<Value, String> {
     let op = str_field(req, "op")?;
@@ -140,7 +151,12 @@ pub fn eval(req: &Value) -> Result<Value, String> {
         "osint.plan" => {
             let reg = registry()?;
             let p = reg.get(str_field(req, "provider")?)?;
-            json!(search::plan(p, str_field(req, "query")?, &options(req)))
+            json!(search::plan(
+                p,
+                operation(req),
+                str_field(req, "query")?,
+                &options(req)
+            ))
         }
         "osint.parse" => {
             let reg = registry()?;
@@ -148,6 +164,7 @@ pub fn eval(req: &Value) -> Result<Value, String> {
             let status = req.get("status").and_then(Value::as_u64).unwrap_or(200) as u16;
             match search::parse(
                 p,
+                operation(req),
                 str_field(req, "query")?,
                 &options(req),
                 status,

@@ -7,6 +7,7 @@
 //! sig osint providers [--live] [--country CC] [--feature F]
 //! sig osint normalize <query>
 //! sig osint search <query> [--provider ID]... [--max N] [--timeout MS] [--strategy all|any]
+//! sig osint entity|relationships|documents <id> --provider ID [--max N]
 //! sig osint generate [--check] [--from DIR]
 //! ```
 
@@ -24,6 +25,7 @@ const USAGE: &str = "usage:
   sig osint providers [--live] [--country CC] [--feature F]
   sig osint normalize <query>
   sig osint search <query> [--provider ID]... [--max N] [--timeout MS] [--strategy all|any]
+  sig osint entity|relationships|documents <id> --provider ID [--max N]
   sig osint generate [--check] [--from DIR]";
 
 /// One HTTP exchange: the status (0 for a transport failure) and the body (or the failure).
@@ -123,6 +125,18 @@ pub fn main(share: &Path, args: &[String]) -> Result<Value, String> {
             };
             Ok(fan_out(query, providers, &settings, http()))
         }
+        Some(op @ ("entity" | "relationships" | "documents")) => {
+            let id = args.get(1).filter(|q| !q.starts_with("--")).ok_or(USAGE)?;
+            let reg = load(&dir)?;
+            let p = reg.get(&flag(args, "--provider").ok_or(USAGE)?)?.clone();
+            let opts = options(&p, number(args, "--max")?, |n: &str| std::env::var(n).ok());
+            let results = one(&p, op, id, &opts, &http())?;
+            Ok(if op == "entity" {
+                search::single(results)?
+            } else {
+                json!({"provider": p.id, "id": id, "count": results.len(), op: results})
+            })
+        }
         Some("generate") => generate::main(share, args),
         _ => Err(USAGE.into()),
     }
@@ -162,19 +176,37 @@ fn result(
     }
 }
 
-/// One provider's search: plan, exchange, parse.
+/// The options of one provider: the result cap and the environment variables it declares,
+/// read from `env` (the process environment, in the real host).
+fn options(
+    p: &Provider,
+    max_results: Option<u64>,
+    env: impl Fn(&str) -> Option<String>,
+) -> Options {
+    Options {
+        max_results,
+        env: p
+            .env_names()
+            .into_iter()
+            .filter_map(|n| env(&n).map(|v| (n, v)))
+            .collect(),
+    }
+}
+
+/// One provider operation: plan, exchange, parse.
 fn one(
     p: &Provider,
+    op: &str,
     query: &str,
     opts: &Options,
     transport: &Transport,
 ) -> Result<Vec<Value>, String> {
-    match search::plan(p, query, opts) {
+    match search::plan(p, op, query, opts) {
         Plan::Done { results } => Ok(results),
         Plan::Error { error } => Err(error),
         Plan::Request(req) => {
             let (status, body) = transport(&req);
-            search::parse(p, query, opts, status, &body)
+            search::parse(p, op, query, opts, status, &body)
         }
     }
 }
@@ -192,20 +224,11 @@ pub fn fan_out<E: Fn(&str) -> Option<String>>(
     let (tx, rx) = mpsc::channel();
     let ids: Vec<String> = providers.iter().map(|p| p.id.clone()).collect();
     for p in providers {
-        let env = p
-            .search
-            .iter()
-            .flat_map(|x| &x.env)
-            .filter_map(|v| (s.env)(&v.name).map(|val| (v.name.clone(), val)))
-            .collect();
-        let opts = Options {
-            max_results: s.max_results,
-            env,
-        };
+        let opts = options(&p, s.max_results, &s.env);
         let (tx, query, transport) = (tx.clone(), query.to_string(), transport.clone());
         std::thread::spawn(move || {
             let t = Instant::now();
-            let outcome = one(&p, &query, &opts, &transport);
+            let outcome = one(&p, "search", &query, &opts, &transport);
             let _ = tx.send(result(&p.id, "ok", outcome, t.elapsed().as_millis() as u64));
         });
     }
@@ -354,5 +377,7 @@ mod tests {
         assert!(main(&s, &a(&["search", "x", "--strategy", "nope"])).is_err());
         assert!(main(&s, &a(&["search", "x", "--provider", "nope"])).is_err());
         assert!(main(&s, &a(&["nope"])).is_err());
+        assert!(main(&s, &a(&["entity", "00177041"])).is_err());
+        assert!(main(&s, &a(&["entity", "x", "--provider", "nope"])).is_err());
     }
 }

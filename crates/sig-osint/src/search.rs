@@ -4,7 +4,7 @@
 
 use crate::expr::{self, Scope};
 use crate::markup;
-use crate::model::{ErrorRule, Format, Provider, Route};
+use crate::model::{ErrorRule, Format, Provider, Response, Route, Search};
 use regex::Regex;
 use serde::Serialize;
 use serde_json::{json, Map, Value};
@@ -78,20 +78,39 @@ fn base64(bytes: &[u8]) -> String {
     out
 }
 
-/// The route a query takes and the scope its templates and mapping see.
+/// What an operation answers when the provider does not define it, as a stub does.
+fn undefined(op: &str) -> Plan {
+    if op == "entity" {
+        Plan::Error {
+            error: "not_found".into(),
+        }
+    } else {
+        Plan::Done { results: vec![] }
+    }
+}
+
+fn identity(s: &str) -> String {
+    s.to_string()
+}
+
+/// The operation's definition, the route a query takes and the scope its templates and
+/// mapping see; or the answer when no request is needed.
 fn route<'a>(
     provider: &'a Provider,
+    op: &str,
     query: &str,
     opts: &Options,
-) -> Result<(&'a Route, Scope), Box<Plan>> {
-    let search = provider
-        .search
-        .as_ref()
-        .ok_or(Box::new(Plan::Done { results: vec![] }))?;
+) -> Result<(&'a Search, &'a Route, Scope), Box<Plan>> {
+    let search = match provider.operation(op) {
+        Ok(Some(s)) => s,
+        Ok(None) => return Err(Box::new(undefined(op))),
+        Err(error) => return Err(Box::new(Plan::Error { error })),
+    };
     for var in &search.env {
-        if opts.env.get(&var.name).is_none_or(|v| v.is_empty()) {
+        let missing = opts.env.get(&var.name).is_none_or(|v| v.is_empty());
+        if let (true, Some(error)) = (missing, &var.missing) {
             return Err(Box::new(Plan::Error {
-                error: var.missing.clone(),
+                error: error.clone(),
             }));
         }
     }
@@ -109,25 +128,27 @@ fn route<'a>(
         query: query.to_string(),
         max_results: max,
         provider: provider.id.clone(),
-        captures: BTreeMap::new(),
-        env: opts.env.clone(),
-        body: Value::Null,
+        env: opts
+            .env
+            .iter()
+            .filter(|(k, v)| !v.is_empty() && search.env.iter().any(|e| &e.name == *k))
+            .map(|(k, v)| (k.clone(), v.clone()))
+            .collect(),
+        ..Scope::default()
     };
+    let fail = |error: String| Box::new(Plan::Error { error });
     for r in &search.routes {
         let subject = if r.upper {
             query.to_uppercase()
         } else {
             query.to_string()
         };
-        let Some(pattern) = &r.pattern else {
-            return Ok((r, scope));
-        };
-        let re = Regex::new(pattern).map_err(|e| {
-            Box::new(Plan::Error {
-                error: format!("{}: route {}: {e}", provider.id, r.id),
-            })
-        })?;
-        if let Some(caps) = re.captures(&subject) {
+        if let Some(pattern) = &r.pattern {
+            let re = Regex::new(pattern)
+                .map_err(|e| fail(format!("{}: route {}: {e}", provider.id, r.id)))?;
+            let Some(caps) = re.captures(&subject) else {
+                continue;
+            };
             for name in re.capture_names().flatten() {
                 if let Some(m) = caps.name(name) {
                     scope
@@ -135,17 +156,21 @@ fn route<'a>(
                         .insert(name.to_string(), m.as_str().to_string());
                 }
             }
-            return Ok((r, scope));
         }
+        for (name, e) in &r.bindings {
+            let v = e.eval(&Value::Null, &Map::new(), &scope);
+            scope.captures.insert(name.clone(), expr::text_of(&v));
+        }
+        return Ok((search, r, scope));
     }
-    Err(Box::new(Plan::Done { results: vec![] }))
+    Err(Box::new(undefined(op)))
 }
 
 fn fill(value: &Value, scope: &Scope) -> Result<Value, String> {
     Ok(match value {
         Value::String(s) => match expr::template_value(s, scope)? {
             Some(v) => v,
-            None => json!(expr::render_template(s, scope, &|x| x.to_string())?),
+            None => json!(expr::render_template(s, scope, &identity)?),
         },
         Value::Array(a) => {
             Value::Array(a.iter().map(|v| fill(v, scope)).collect::<Result<_, _>>()?)
@@ -159,38 +184,42 @@ fn fill(value: &Value, scope: &Scope) -> Result<Value, String> {
     })
 }
 
-/// The first step of a search of `provider` for `query`.
-pub fn plan(provider: &Provider, query: &str, opts: &Options) -> Plan {
-    let (r, scope) = match route(provider, query, opts) {
+/// The first step of operation `op` (`search`, `entity`, `relationships`, `documents`) of
+/// `provider` for `query` (an entity id for the last three).
+pub fn plan(provider: &Provider, op: &str, query: &str, opts: &Options) -> Plan {
+    let (search, r, scope) = match route(provider, op, query, opts) {
         Ok(x) => x,
         Err(done) => return *done,
     };
     if let Some(e) = &r.error {
-        return Plan::Error { error: e.clone() };
+        return Plan::Error {
+            error: expr::render_template(e, &scope, &identity).unwrap_or_else(|x| x),
+        };
     }
     let Some(req) = &r.request else {
-        return Plan::Done { results: vec![] };
+        return match &r.response {
+            Some(resp) => Plan::Done {
+                results: entities(resp, vec![Value::Null], &scope),
+            },
+            None => Plan::Done { results: vec![] },
+        };
     };
-    let search = provider.search.as_ref().unwrap();
     let build = || -> Result<HttpRequest, String> {
         let mut url = expr::render_template(&req.url, &scope, &encode_component)?;
         let mut sep = if url.contains('?') { '&' } else { '?' };
         for (k, v) in &req.query {
-            let v = expr::render_template(v, &scope, &|x| x.to_string())?;
+            let v = expr::render_template(v, &scope, &identity)?;
             url.push(sep);
             url.push_str(&format!("{}={}", encode_form(k), encode_form(&v)));
             sep = '&';
         }
         let mut headers = vec![];
         for (k, v) in search.headers.iter().chain(req.headers.iter()) {
-            headers.push((
-                k.clone(),
-                expr::render_template(v, &scope, &|x| x.to_string())?,
-            ));
+            headers.push((k.clone(), expr::render_template(v, &scope, &identity)?));
         }
         if let Some(auth) = &req.basic_auth {
-            let user = expr::render_template(&auth.username, &scope, &|x| x.to_string())?;
-            let pass = expr::render_template(&auth.password, &scope, &|x| x.to_string())?;
+            let user = expr::render_template(&auth.username, &scope, &identity)?;
+            let pass = expr::render_template(&auth.password, &scope, &identity)?;
             headers.push((
                 "Authorization".into(),
                 format!("Basic {}", base64(format!("{user}:{pass}").as_bytes())),
@@ -215,47 +244,67 @@ pub fn plan(provider: &Provider, query: &str, opts: &Options) -> Plan {
     }
 }
 
-fn decode_body(format: Format, body: &str) -> Value {
+fn decode_body(format: Format, body: &str) -> Result<Value, String> {
     match format {
-        Format::Json => serde_json::from_str(body).unwrap_or(Value::String(body.to_string())),
-        Format::Html => markup::parse(body, true),
-        Format::Xml => markup::parse(body, false),
+        Format::Json => serde_json::from_str(body).map_err(|_| "unexpected_body: not JSON".into()),
+        Format::Html => Ok(markup::parse(body, true)),
+        Format::Xml if body.trim_start().starts_with('<') => Ok(markup::parse(body, false)),
+        Format::Xml => Err("parse: not XML".into()),
     }
 }
 
 fn rule_outcome(
     rules: &[ErrorRule],
-    status: u16,
     body: &Value,
     scope: &Scope,
 ) -> Option<Result<Vec<Value>, String>> {
     let rule = rules.iter().find(|r| {
-        r.status.is_none_or(|s| s == status)
+        r.status.is_none_or(|s| s == scope.status)
             && r.when
                 .as_ref()
                 .is_none_or(|w| w.test(body, &Map::new(), scope))
     })?;
-    Some(match (&r_result(rule), &rule.error) {
-        (Some(_), _) => Ok(vec![]),
-        (None, Some(e)) => Err(e.clone()),
-        (None, None) => Err(format!("http_status {status}")),
+    Some(match (rule.result.as_deref(), &rule.error) {
+        (Some("empty"), _) => Ok(vec![]),
+        (_, Some(e)) => Err(expr::render_template(e, scope, &identity).unwrap_or_else(|x| x)),
+        _ => Err(format!("http_status {}", scope.status)),
     })
 }
 
-fn r_result(rule: &ErrorRule) -> Option<&str> {
-    rule.result.as_deref().filter(|r| *r == "empty")
+fn entities(resp: &Response, mut records: Vec<Value>, scope: &Scope) -> Vec<Value> {
+    if let Some(f) = &resp.filter {
+        records.retain(|x| f.test(x, &Map::new(), scope));
+    }
+    if let Some(first) = &resp.first {
+        // stable: the records the condition holds for come first, each group in order
+        records.sort_by_key(|x| !first.test(x, &Map::new(), scope));
+    }
+    if resp.take {
+        records.truncate(scope.max_results as usize);
+    }
+    records
+        .iter()
+        .map(|x| Value::Object(expr::entity(&resp.fields, x, scope)))
+        .filter(|e| {
+            resp.keep
+                .as_ref()
+                .is_none_or(|k| k.test(e, &Map::new(), scope))
+        })
+        .collect()
 }
 
 /// The entities of the response (`status`, `body`) to the request [`plan`] made for the same
-/// provider, query and options. Status 0 is a transport failure, `body` its message.
+/// provider, operation, query and options. Status 0 is a transport failure, `body` its
+/// message.
 pub fn parse(
     provider: &Provider,
+    op: &str,
     query: &str,
     opts: &Options,
     status: u16,
     body: &str,
 ) -> Result<Vec<Value>, String> {
-    let (r, mut scope) = match route(provider, query, opts) {
+    let (search, r, mut scope) = match route(provider, op, query, opts) {
         Ok(x) => x,
         Err(early) => {
             return match *early {
@@ -265,12 +314,11 @@ pub fn parse(
             }
         }
     };
-    let search = provider.search.as_ref().unwrap();
-    let format = r.response.as_ref().map(|x| x.format).unwrap_or_default();
+    scope.status = status;
     if !(200..300).contains(&status) {
         let decoded = serde_json::from_str(body).unwrap_or(Value::String(body.to_string()));
-        return rule_outcome(&r.errors, status, &decoded, &scope)
-            .or_else(|| rule_outcome(&search.errors, status, &decoded, &scope))
+        return rule_outcome(&r.errors, &decoded, &scope)
+            .or_else(|| rule_outcome(&search.errors, &decoded, &scope))
             .unwrap_or_else(|| {
                 Err(if status == 0 {
                     format!("transport: {body}")
@@ -282,34 +330,23 @@ pub fn parse(
     let Some(resp) = &r.response else {
         return Ok(vec![]);
     };
-    let decoded = decode_body(format, body);
-    if format == Format::Json && decoded.is_string() {
-        return Err("unexpected_body: not JSON".into());
-    }
+    let decoded = decode_body(resp.format, body)?;
     scope.body = decoded.clone();
     let items = match &resp.items {
         Some(e) => e.eval(&decoded, &Map::new(), &scope),
         None => decoded,
     };
-    let mut records = match items {
+    let records = match items {
         Value::Array(a) => a,
         Value::Null => vec![],
         one => vec![one],
     };
-    if let Some(f) = &resp.filter {
-        records.retain(|x| f.test(x, &Map::new(), &scope));
-    }
-    if let Some(first) = &resp.first {
-        // stable: the records the condition holds for come first, each group in order
-        records.sort_by_key(|x| !first.test(x, &Map::new(), &scope));
-    }
-    if resp.take {
-        records.truncate(scope.max_results as usize);
-    }
-    Ok(records
-        .iter()
-        .map(|x| Value::Object(expr::entity(&resp.fields, x, &scope)))
-        .collect())
+    Ok(entities(resp, records, &scope))
+}
+
+/// An `entity` operation's answer: its first entity, else `not_found`.
+pub fn single(results: Vec<Value>) -> Result<Value, String> {
+    results.into_iter().next().ok_or_else(|| "not_found".into())
 }
 
 #[cfg(test)]

@@ -1,0 +1,73 @@
+# The public register search page of or.justice.cz (HTML; Justice.cz offers no search API).
+# Replaces Sig.OSINT.Providers.JusticeCz (lib/sig/osint/providers/justice_cz.ex).
+id: justice_cz
+name: Obchodní rejstřík (Justice.cz)
+description: Czech commercial register at or.justice.cz
+country: CZ
+region: Central Europe
+category: business_registry
+url: https://or.justice.cz
+primary: true
+priority: 9
+reliability: 0.9
+features: [entity_search]
+authentication: none
+live: true
+search:
+  timeout_ms: 20000
+  headers: &headers
+    User-Agent: Sig-OSINT-Client/1.0.0
+    Accept: text/html,application/xhtml+xml
+  errors: &errors
+    - error: 'Search failed: http_status {$status}'
+  routes:
+    - id: ico
+      match: '^\d{8}$'
+      request:
+        url: https://or.justice.cz/ias/ui/rejstrik-$firma
+        query: {ico: "{$query}"}
+      response: &results
+        format: html
+        items: {select: .search-results li.result}
+        # a result's table: name, IČO (digit groups spaced), file number, seat; its links
+        # carry the register's subjektId
+        filter: {trim: {text: td strong.left}}
+        fields:
+          name: {trim: {text: td strong.left}}
+          ico:
+            find: {texts: td}
+            where: {matches: [{strip: $}, '^\d{8}$']}
+            then: {strip: $}
+          file_number: {at: [{texts: td}, 2]}
+          address: {squish: {text: 'td[colspan] span span'}}
+          subject_id:
+            find: {attrs: [a, href]}
+            where: {matches: [$, 'subjektId=\d+']}
+            then: {capture: [$, 'subjektId=(\d+)']}
+          id: "@ico|@subject_id"
+          provider: =justice_cz
+          source_url:
+            if: "@subject_id"
+            then: https://or.justice.cz/ias/ui/rejstrik-firma.vysledky?subjektId={@subject_id}
+            else: =https://or.justice.cz
+    - id: name
+      request:
+        url: https://or.justice.cz/ias/ui/rejstrik-$firma
+        query: {nazev: "{$query}"}
+      response: *results
+# An IČO's subject: the search result with that IČO, else not_found.
+entity:
+  timeout_ms: 20000
+  headers: *headers
+  errors: *errors
+  routes:
+    - id: ico
+      match: '^\d{8}$'
+      request:
+        url: https://or.justice.cz/ias/ui/rejstrik-$firma
+        query: {ico: "{$query}"}
+      response:
+        <<: *results
+        where: {eq: [ico, $query]}
+    - id: invalid
+      error: 'Invalid IČO: "{$query}"'

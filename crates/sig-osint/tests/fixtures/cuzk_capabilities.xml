@@ -1,0 +1,710 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<WMS_Capabilities xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xlink="http://www.w3.org/1999/xlink" xsi:schemaLocation="http://www.opengis.net/wms http://schemas.opengis.net/wms/1.3.0/capabilities_1_3_0.xsd" version="1.3.0" xmlns="http://www.opengis.net/wms">
+  <Service>
+    <Name>WMS</Name>
+    <Title>WMS Katastrální mapy</Title>
+    <Abstract>WMS pro katastrální mapy - ČÚZK</Abstract>
+    <KeywordList>
+      <Keyword>definiční bod</Keyword>
+      <Keyword>katastr</Keyword>
+      <Keyword>katastrální mapa</Keyword>
+	  <Keyword>nemovitosti s cenovými údaji</Keyword>
+	  <Keyword>nemovitosti s nesoulady</Keyword>
+	  <Keyword>nemovitosti řešené ÚZSVM</Keyword>
+	  <Keyword>charakteristiky vlastnictví</Keyword>
+    </KeywordList>
+    <OnlineResource xlink:href="https://cuzk.gov.cz/Katastr-nemovitosti/Poskytovani-udaju-z-KN/Webove-mapove-sluzby-pro-katastralni-mapy-(WMS-KN).aspx" xlink:type="simple" />
+    <Fees>none</Fees>
+    <AccessConstraints>none</AccessConstraints>
+    <MaxWidth>4096</MaxWidth>
+    <MaxHeight>4096</MaxHeight>
+  </Service>
+  <Capability>
+    <Request>
+      <GetCapabilities>
+        <Format>text/xml</Format>
+        <DCPType>
+          <HTTP>
+            <Get>
+              <OnlineResource xlink:href="https://services.cuzk.gov.cz/wms/local-km-wms.asp?" xlink:type="simple" />
+            </Get>
+            <Post>
+              <OnlineResource xlink:href="https://services.cuzk.gov.cz/wms/local-km-wms.asp??" xlink:type="simple" />
+            </Post>
+          </HTTP>
+        </DCPType>
+      </GetCapabilities>
+      <GetMap>
+        <Format>image/png</Format>
+        <Format>image/png; mode=24bit</Format>
+        <Format>image/jpeg</Format>
+        <Format>image/gif</Format>
+        <Format>image/bmp</Format>
+        <DCPType>
+          <HTTP>
+            <Get>
+              <OnlineResource xlink:href="https://services.cuzk.gov.cz/wms/local-km-wms.asp?" xlink:type="simple" />
+            </Get>
+            <Post>
+              <OnlineResource xlink:href="https://services.cuzk.gov.cz/wms/local-km-wms.asp?" xlink:type="simple" />
+            </Post>
+          </HTTP>
+        </DCPType>
+      </GetMap>
+      <GetFeatureInfo>
+        <Format>text/html</Format>
+        <DCPType>
+          <HTTP>
+            <Get>
+              <OnlineResource xlink:href="https://services.cuzk.gov.cz/wms/local-km-wms.asp?" xlink:type="simple" />
+            </Get>
+          </HTTP>
+        </DCPType>
+      </GetFeatureInfo>
+    </Request>
+    <Exception>
+      <Format>XML</Format>
+      <Format>INIMAGE</Format>
+    </Exception>
+    
+    <Layer queryable="0" opaque="0" noSubsets="0">
+      <Title>WMS KN - CUZK</Title>
+      <CRS>EPSG:5514</CRS>
+      <CRS>EPSG:5221</CRS>
+      <CRS>EPSG:4258</CRS>
+      <CRS>EPSG:4326</CRS>
+      <CRS>EPSG:3034</CRS>
+      <CRS>EPSG:3035</CRS>
+      <CRS>EPSG:3045</CRS>
+      <CRS>EPSG:3046</CRS>
+      <CRS>EPSG:3857</CRS>
+      <CRS>EPSG:3835</CRS>
+      <CRS>EPSG:3836</CRS>
+      <CRS>EPSG:32633</CRS>
+      <CRS>EPSG:32634</CRS>
+      <CRS>EPSG:900913</CRS>
+      <CRS>EPSG:102066</CRS>
+      <CRS>EPSG:102067</CRS>
+      <EX_GeographicBoundingBox>
+        <westBoundLongitude>12</westBoundLongitude>
+        <eastBoundLongitude>19</eastBoundLongitude>
+        <southBoundLatitude>48.5</southBoundLatitude>
+        <northBoundLatitude>51.5</northBoundLatitude>
+      </EX_GeographicBoundingBox>
+      <BoundingBox CRS="EPSG:5514" minx="-910000" miny="-1230000" maxx="-430000" maxy="-930000"/>
+      <BoundingBox CRS="EPSG:5221" minx="-910000" miny="-1230000" maxx="-430000" maxy="-930000"/>
+      <BoundingBox CRS="EPSG:4258" minx="48.5" miny="12" maxx="51.5" maxy="19"/>
+      <BoundingBox CRS="EPSG:4326" minx="48.5" miny="12" maxx="51.5" maxy="19"/>
+      <BoundingBox CRS="EPSG:3034" miny="4125000" minx="2400000" maxy="4640000" maxx="2770000"/>
+      <BoundingBox CRS="EPSG:3035" minx="2780000" miny="4400000" maxx="3200000" maxy="5000000"/>
+      <BoundingBox CRS="EPSG:3045" miny="279000" minx="5340000" maxy="792000" maxx="5700000"/>
+      <BoundingBox CRS="EPSG:3046" miny="-143500" minx="5373000" maxy="351500" maxx="5697000"/>
+      <BoundingBox CRS="EPSG:3857" minx="1320000" miny="6140000" maxx="2113000" maxy="6693000"/>
+      <BoundingBox CRS="EPSG:3835" miny="3290000" minx="5360000" maxy="3790000" maxx="5665000"/>
+      <BoundingBox CRS="EPSG:3836" miny="3800000" minx="5354000" maxy="4350000" maxx="5720000"/>
+      <BoundingBox CRS="EPSG:32633" minx="280000" miny="5300000" maxx="783000" maxy="5700000"/>
+      <BoundingBox CRS="EPSG:32634" minx="-142500" miny="5363000" maxx="354000" maxy="5716000"/>
+      <BoundingBox CRS="EPSG:900913" minx="1320000" miny="6140000" maxx="2113000" maxy="6693000"/>
+      <BoundingBox CRS="EPSG:102066" minx="-910000" miny="-1230000" maxx="-430000" maxy="-930000"/>
+      <BoundingBox CRS="EPSG:102067" minx="-910000" miny="-1230000" maxx="-430000" maxy="-930000"/>
+      <Attribution>
+        <Title>Český úřad zeměměřický a katastrální</Title>
+        <OnlineResource xlink:type="simple" xlink:href="https://www.cuzk.gov.cz"/>
+        <LogoURL width="20" height="20">
+          <Format>image/png</Format>
+          <OnlineResource xlink:type="simple" xlink:href="https://services.cuzk.gov.cz/img/cuzk.png"/>
+        </LogoURL>
+      </Attribution>
+      <AuthorityURL name="CZ-CUZK-CP">
+        <OnlineResource xlink:type="simple" xlink:href="https://www.cuzk.gov.cz"/>
+      </AuthorityURL>
+      <Identifier authority="CZ-CUZK-CP">CZ-CUZK-WMS-KM</Identifier>
+      <Layer queryable="0" opaque="0" noSubsets="0">
+        <Name>KN</Name>
+        <Title>Katastr nemovitostí</Title>
+        <Layer queryable="0" opaque="0" noSubsets="0">
+          <Name>RST_KN</Name>
+          <Title>Analogové mapy</Title>
+          <MinScaleDenominator>0</MinScaleDenominator>
+          <MaxScaleDenominator>5000</MaxScaleDenominator>
+        </Layer>
+        <Layer queryable="0" opaque="0" noSubsets="0">
+          <Name>RST_KMD</Name>
+          <Title>KM-D</Title>
+          <MinScaleDenominator>0</MinScaleDenominator>
+          <MaxScaleDenominator>5000</MaxScaleDenominator>
+        </Layer>
+        <Layer queryable="0" opaque="0" noSubsets="0">
+          <Name>omp</Name>
+          <Title>Orientační mapa parcel</Title>
+          <MinScaleDenominator>0</MinScaleDenominator>
+          <MaxScaleDenominator>5000</MaxScaleDenominator>
+        </Layer>
+      <Layer queryable="0" opaque="0" noSubsets="0">
+        <Name>DKM</Name>
+        <Title>Vrstva DKM</Title>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>parcelni_cisla</Name>
+            <Title>Parcelní čísla</Title>
+            <MinScaleDenominator>0</MinScaleDenominator>
+            <MaxScaleDenominator>2000</MaxScaleDenominator>
+          </Layer>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>obrazy_parcel</Name>
+            <Title>Obrazy parcel</Title>
+            <MinScaleDenominator>0</MinScaleDenominator>
+            <MaxScaleDenominator>2000</MaxScaleDenominator>
+          </Layer>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>hranice_parcel</Name>
+            <Title>Hranice parcel</Title>
+            <MinScaleDenominator>0</MinScaleDenominator>
+            <MaxScaleDenominator>5000</MaxScaleDenominator>
+          </Layer>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>dalsi_p_mapy</Name>
+            <Title>Další prvky mapy</Title>
+            <MinScaleDenominator>0</MinScaleDenominator>
+            <MaxScaleDenominator>3000</MaxScaleDenominator>
+          </Layer>
+        </Layer>
+      </Layer>
+      <Layer queryable="0" opaque="0" noSubsets="0">
+        <Name>KN_I</Name>
+        <Title>Katastr nemovitostí inverzní</Title>
+        <Layer queryable="0" opaque="0" noSubsets="0">
+          <Name>RST_KN_I</Name>
+          <Title>Analogové mapy inverzní</Title>
+          <MinScaleDenominator>0</MinScaleDenominator>
+          <MaxScaleDenominator>5000</MaxScaleDenominator>
+        </Layer>
+        <Layer queryable="0" opaque="0" noSubsets="0">
+          <Name>RST_KMD_I</Name>
+          <Title>KM-D inverzní</Title>
+          <MinScaleDenominator>0</MinScaleDenominator>
+          <MaxScaleDenominator>5000</MaxScaleDenominator>
+        </Layer>
+        <Layer queryable="0" opaque="0" noSubsets="0">
+          <Name>omp_i</Name>
+          <Title>Orientačni mapa parcel</Title>
+          <MinScaleDenominator>0</MinScaleDenominator>
+          <MaxScaleDenominator>5000</MaxScaleDenominator>
+        </Layer>
+      <Layer queryable="0" opaque="0" noSubsets="0">
+        <Name>DKM_I</Name>
+        <Title>Vrstva DKM inverzní</Title>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>parcelni_cisla_i</Name>
+            <Title>Parcelní čísla inverzní</Title>
+            <MinScaleDenominator>0</MinScaleDenominator>
+            <MaxScaleDenominator>2000</MaxScaleDenominator>
+          </Layer>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>obrazy_parcel_i</Name>
+            <Title>Obrazy parcel inverzní</Title>
+            <MinScaleDenominator>0</MinScaleDenominator>
+            <MaxScaleDenominator>2000</MaxScaleDenominator>
+          </Layer>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>hranice_parcel_i</Name>
+            <Title>Hranice parcel inverzní</Title>
+            <MinScaleDenominator>0</MinScaleDenominator>
+            <MaxScaleDenominator>5000</MaxScaleDenominator>
+          </Layer>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>dalsi_p_mapy_i</Name>
+            <Title>Další prvky mapy inverzní</Title>
+            <MinScaleDenominator>0</MinScaleDenominator>
+            <MaxScaleDenominator>3000</MaxScaleDenominator>
+          </Layer>
+        </Layer>
+      </Layer>
+      <Layer queryable="0" opaque="0" noSubsets="0">
+        <Name>hranice_parcel_barevne</Name>
+        <Title>Hranice parcel podle kvality</Title>
+        <MinScaleDenominator>0</MinScaleDenominator>
+        <MaxScaleDenominator>5000</MaxScaleDenominator>
+      </Layer>
+      <Layer queryable="0" opaque="0" noSubsets="0">
+        <Name>podrobne_body_barevne</Name>
+        <Title>Podrobné body podle kódu kvality</Title>
+        <MinScaleDenominator>0</MinScaleDenominator>
+        <MaxScaleDenominator>2000</MaxScaleDenominator>
+      </Layer>
+      <Layer queryable="1" opaque="0" noSubsets="0">
+        <Name>DEF_BUDOVY</Name>
+        <Title>Definiční body budov - KN</Title>
+        <MinScaleDenominator>0</MinScaleDenominator>
+        <MaxScaleDenominator>5000</MaxScaleDenominator>
+      </Layer>
+	  <Layer queryable="0" opaque="0" noSubsets="0">
+        <Name>Pol_staveb_vse</Name>
+        <Title>Polygony budov</Title>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>POL_BUDOV</Name>
+            <Title>Polygony hlavních staveb</Title>
+            <MinScaleDenominator>0</MinScaleDenominator>
+            <MaxScaleDenominator>5000</MaxScaleDenominator>
+          </Layer>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>Pol_vedl_staveb_plochy</Name>
+            <Title>Polygony vedlejších staveb</Title>
+            <MinScaleDenominator>0</MinScaleDenominator>
+            <MaxScaleDenominator>5000</MaxScaleDenominator>
+          </Layer>
+	  </Layer>
+      <Layer queryable="1" opaque="0" noSubsets="0">
+        <Name>DEF_PARCELY</Name>
+        <Title>Definiční body parcel - KN</Title>
+        <MinScaleDenominator>0</MinScaleDenominator>
+        <MaxScaleDenominator>5000</MaxScaleDenominator>
+      </Layer>
+      <Layer queryable="0" opaque="0" noSubsets="0">
+        <Name>RST_PK</Name>
+        <Title>Pozemkový katastr</Title>
+        <MinScaleDenominator>0</MinScaleDenominator>
+        <MaxScaleDenominator>5000</MaxScaleDenominator>
+      </Layer>
+      <Layer queryable="0" opaque="0" noSubsets="0">
+        <Name>RST_PK_I</Name>
+        <Title>Pozemkový katastr inverzní</Title>
+        <MinScaleDenominator>0</MinScaleDenominator>
+        <MaxScaleDenominator>5000</MaxScaleDenominator>
+      </Layer>
+      <Layer queryable="0" opaque="0" noSubsets="0">
+        <Name>prehledky</Name>
+        <Title>Přehledky</Title>
+        <Layer queryable="0" opaque="0" noSubsets="0">
+          <Name>prehledka_kat_prac</Name>
+          <Title>Přehledka-kat. pracoviště</Title>
+          <MinScaleDenominator>100001</MinScaleDenominator>
+          <MaxScaleDenominator>500000</MaxScaleDenominator>
+        </Layer>
+        <Layer queryable="0" opaque="0" noSubsets="0">
+          <Name>prehledka_kat_uz</Name>
+          <Title>Přehledka-kat. územi</Title>
+          <MinScaleDenominator>5001</MinScaleDenominator>
+          <MaxScaleDenominator>100000</MaxScaleDenominator>
+        </Layer>
+        <Layer queryable="0" opaque="0" noSubsets="0">
+          <Name>prehledka_kraju-linie</Name>
+          <Title>Přehledka-kraje</Title>
+          <MinScaleDenominator>500001</MinScaleDenominator>
+          <MaxScaleDenominator>1000000000</MaxScaleDenominator>
+        </Layer>
+      </Layer>
+      <Layer queryable="0" opaque="0" noSubsets="0">
+        <Name>bp</Name>
+        <Title>Polohová bodová pole</Title>
+        <Layer queryable="0" opaque="0" noSubsets="0">
+          <Name>bp_ppbp</Name>
+          <Title>PPBP</Title>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>bp_ppbp_cisla</Name>
+            <Title>PPBP čísla</Title>
+            <MinScaleDenominator>0</MinScaleDenominator>
+            <MaxScaleDenominator>25000</MaxScaleDenominator>
+          </Layer>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>bp_ppbp_znacky</Name>
+            <Title>PPBP značky</Title>
+            <MinScaleDenominator>0</MinScaleDenominator>
+            <MaxScaleDenominator>25000</MaxScaleDenominator>
+          </Layer>
+        </Layer>
+        <Layer queryable="0" opaque="0" noSubsets="0">
+          <Name>bp_zpbp</Name>
+          <Title>ZPBP a ZhB</Title>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>bp_zpbp_cisla</Name>
+            <Title>ZPBP a ZhB čísla</Title>
+            <MinScaleDenominator>0</MinScaleDenominator>
+            <MaxScaleDenominator>25000</MaxScaleDenominator>
+          </Layer>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>bp_zpbp_znacky</Name>
+            <Title>ZPBP a ZhB značky</Title>
+            <MinScaleDenominator>0</MinScaleDenominator>
+            <MaxScaleDenominator>25000</MaxScaleDenominator>
+          </Layer>
+        </Layer>
+        <Layer queryable="0" opaque="0" noSubsets="0">
+          <Name>bp_pridruzene</Name>
+          <Title>Přidružené body</Title>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>bp_pridruzene_cisla</Name>
+            <Title>Přidružené body čísla</Title>
+            <MinScaleDenominator>0</MinScaleDenominator>
+            <MaxScaleDenominator>25000</MaxScaleDenominator>
+          </Layer>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>bp_pridruzene_znacky</Name>
+            <Title>Přidružené body značky</Title>
+            <MinScaleDenominator>0</MinScaleDenominator>
+            <MaxScaleDenominator>25000</MaxScaleDenominator>
+          </Layer>
+        </Layer>
+      </Layer>
+      <Layer queryable="0" opaque="0" noSubsets="0">
+        <Name>vb_linie</Name>
+        <Title>Věcná břemena linie</Title>
+        <MinScaleDenominator>0</MinScaleDenominator>
+        <MaxScaleDenominator>3000</MaxScaleDenominator>
+      </Layer>
+      <Layer queryable="0" opaque="0" noSubsets="0">
+        <Name>vb_linie_i</Name>
+        <Title>Věcná břemena linie inverzní</Title>
+        <MinScaleDenominator>0</MinScaleDenominator>
+        <MaxScaleDenominator>3000</MaxScaleDenominator>
+      </Layer>
+      <Layer queryable="0" opaque="0" noSubsets="0">
+        <Name>vb</Name>
+        <Title>Věcná břemena - plochy</Title>
+        <Layer queryable="0" opaque="0" noSubsets="0">
+          <Name>vb_plochy_cast</Name>
+          <Title>Věcná břemena - plochy k části parcely</Title>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>vb_plochy_cast_ostatni</Name>
+            <Title>Věcná břemena - plochy k části - ostatní</Title>
+            <MinScaleDenominator>0</MinScaleDenominator>
+            <MaxScaleDenominator>3000</MaxScaleDenominator>
+          </Layer>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>vb_plochy_cast_uzivani</Name>
+            <Title>Věcná břemena - plochy k části - užívání</Title>
+            <MinScaleDenominator>0</MinScaleDenominator>
+            <MaxScaleDenominator>3000</MaxScaleDenominator>
+          </Layer>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>vb_plochy_cast_vedeni</Name>
+            <Title>Věcná břemena - plochy k části - vedení</Title>
+            <MinScaleDenominator>0</MinScaleDenominator>
+            <MaxScaleDenominator>3000</MaxScaleDenominator>
+          </Layer>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>vb_plochy_cast_chuze</Name>
+            <Title>Věcná břemena - plochy k části - chůze a jízda</Title>
+            <MinScaleDenominator>0</MinScaleDenominator>
+            <MaxScaleDenominator>3000</MaxScaleDenominator>
+          </Layer>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>vb_plochy_cast_listina</Name>
+            <Title>Věcná břemena - plochy k části - podle listiny</Title>
+            <MinScaleDenominator>0</MinScaleDenominator>
+            <MaxScaleDenominator>3000</MaxScaleDenominator>
+          </Layer>
+        </Layer>
+        <Layer queryable="0" opaque="0" noSubsets="0">
+          <Name>vb_plochy_parcela</Name>
+          <Title>Věcná břemena plochy na parcele</Title>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>vb_plochy_parcela_ostatni</Name>
+            <Title>Věcná břemena - plochy na parcele - ostatní</Title>
+            <MinScaleDenominator>0</MinScaleDenominator>
+            <MaxScaleDenominator>3000</MaxScaleDenominator>
+          </Layer>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>vb_plochy_parcela_uzivani</Name>
+            <Title>Věcná břemena - plochy na parcele - užívání</Title>
+            <MinScaleDenominator>0</MinScaleDenominator>
+            <MaxScaleDenominator>3000</MaxScaleDenominator>
+          </Layer>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>vb_plochy_parcela_vedeni</Name>
+            <Title>Věcná břemena - plochy na parcele - vedení</Title>
+            <MinScaleDenominator>0</MinScaleDenominator>
+            <MaxScaleDenominator>3000</MaxScaleDenominator>
+          </Layer>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>vb_plochy_parcela_chuze</Name>
+            <Title>Věcná břemena - plochy na parcele - chůze a jízda</Title>
+            <MinScaleDenominator>0</MinScaleDenominator>
+            <MaxScaleDenominator>3000</MaxScaleDenominator>
+          </Layer>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>vb_plochy_parcela_listina</Name>
+            <Title>Věcná břemena - plochy na parcele - podle listiny</Title>
+            <MinScaleDenominator>0</MinScaleDenominator>
+            <MaxScaleDenominator>3000</MaxScaleDenominator>
+          </Layer>
+        </Layer>
+      </Layer>
+      <Layer queryable="0" opaque="0" noSubsets="0">
+          <Name>nem_nedostatecne_identif_vlast</Name>
+        <Title>Nemovitosti evidované pro nedostatečně identifikovaného vlastníka, předávané na ÚZSVM, dle §§ 64,65 zákona č. 256/2013 Sb., o katastru nemovitostí</Title>
+        <MinScaleDenominator>0</MinScaleDenominator>
+        <MaxScaleDenominator>3000</MaxScaleDenominator>
+      </Layer>
+      <Layer queryable="0" opaque="0" noSubsets="0">
+          <Name>nemovitosti_nesoulady</Name>
+        <Title>Nemovitosti s nesoulady</Title>
+        <MinScaleDenominator>0</MinScaleDenominator>
+        <MaxScaleDenominator>10000</MaxScaleDenominator>
+      </Layer>
+	  <Layer queryable="0" opaque="0" noSubsets="0">
+		<Name>nem_ceny</Name>
+        <Title>Nemovitosti s cenovými údaji</Title>
+        <Layer queryable="0" opaque="0" noSubsets="0">
+		  <Name>nem_ceny_2014</Name>
+          <Title>Nemovitosti s cenovými údaji - 2014</Title>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>nem_ceny_2014_nemovitosti</Name> 
+            <Title>Nemovitosti s cenovými údaji - 2014 - nemovitosti</Title>
+            <MinScaleDenominator>50</MinScaleDenominator>
+            <MaxScaleDenominator>5000</MaxScaleDenominator>
+          </Layer>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>nem_ceny_2014_popis</Name>
+            <Title>Nemovitosti s cenovými údaji - 2014 - popis</Title>
+            <MinScaleDenominator>50</MinScaleDenominator>
+            <MaxScaleDenominator>3000</MaxScaleDenominator>
+          </Layer>
+        </Layer>
+		<Layer queryable="0" opaque="0" noSubsets="0">
+		  <Name>nem_ceny_2015</Name>
+          <Title>Nemovitosti s cenovými údaji - 2015</Title>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>nem_ceny_2015_nemovitosti</Name>
+            <Title>Nemovitosti s cenovými údaji - 2015 - nemovitosti</Title>
+            <MinScaleDenominator>50</MinScaleDenominator>
+            <MaxScaleDenominator>5000</MaxScaleDenominator>
+          </Layer>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>nem_ceny_2015_popis</Name>
+            <Title>Nemovitosti s cenovými údaji - 2015 - popis</Title>
+            <MinScaleDenominator>50</MinScaleDenominator>
+            <MaxScaleDenominator>3000</MaxScaleDenominator>
+          </Layer>
+        </Layer>
+		<Layer queryable="0" opaque="0" noSubsets="0">
+		  <Name>nem_ceny_2016</Name>
+          <Title>Nemovitosti s cenovými údaji - 2016</Title>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>nem_ceny_2016_nemovitosti</Name>
+            <Title>Nemovitosti s cenovými údaji - 2016 - nemovitosti</Title>
+            <MinScaleDenominator>50</MinScaleDenominator>
+            <MaxScaleDenominator>5000</MaxScaleDenominator>
+          </Layer>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>nem_ceny_2016_popis</Name>
+            <Title>Nemovitosti s cenovými údaji - 2016 - popis</Title>
+            <MinScaleDenominator>50</MinScaleDenominator>
+            <MaxScaleDenominator>3000</MaxScaleDenominator>
+          </Layer>
+        </Layer>
+		<Layer queryable="0" opaque="0" noSubsets="0">
+		  <Name>nem_ceny_2017</Name>
+          <Title>Nemovitosti s cenovými údaji - 2017</Title>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>nem_ceny_2017_nemovitosti</Name>
+            <Title>Nemovitosti s cenovými údaji - 2017 - nemovitosti</Title>
+            <MinScaleDenominator>50</MinScaleDenominator>
+            <MaxScaleDenominator>5000</MaxScaleDenominator>
+          </Layer>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>nem_ceny_2017_popis</Name>
+            <Title>Nemovitosti s cenovými údaji - 2017 - popis</Title>
+            <MinScaleDenominator>50</MinScaleDenominator>
+            <MaxScaleDenominator>3000</MaxScaleDenominator>
+          </Layer>
+        </Layer>
+		<Layer queryable="0" opaque="0" noSubsets="0">
+		  <Name>nem_ceny_2018</Name>
+          <Title>Nemovitosti s cenovými údaji - 2018</Title>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>nem_ceny_2018_nemovitosti</Name>
+            <Title>Nemovitosti s cenovými údaji - 2018 - nemovitosti</Title>
+            <MinScaleDenominator>50</MinScaleDenominator>
+            <MaxScaleDenominator>5000</MaxScaleDenominator>
+          </Layer>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>nem_ceny_2018_popis</Name>
+            <Title>Nemovitosti s cenovými údaji - 2018 - popis</Title>
+            <MinScaleDenominator>50</MinScaleDenominator>
+            <MaxScaleDenominator>3000</MaxScaleDenominator>
+          </Layer>
+        </Layer>
+		<Layer queryable="0" opaque="0" noSubsets="0">
+		  <Name>nem_ceny_2019</Name>
+          <Title>Nemovitosti s cenovými údaji - 2019</Title>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>nem_ceny_2019_nemovitosti</Name>
+            <Title>Nemovitosti s cenovými údaji - 2019 - nemovitosti</Title>
+            <MinScaleDenominator>50</MinScaleDenominator>
+            <MaxScaleDenominator>5000</MaxScaleDenominator>
+          </Layer>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>nem_ceny_2019_popis</Name>
+            <Title>Nemovitosti s cenovými údaji - 2019 - popis</Title>
+            <MinScaleDenominator>50</MinScaleDenominator>
+            <MaxScaleDenominator>3000</MaxScaleDenominator>
+          </Layer>
+        </Layer>
+		<Layer queryable="0" opaque="0" noSubsets="0">
+		  <Name>nem_ceny_2020</Name>
+          <Title>Nemovitosti s cenovými údaji - 2020</Title>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>nem_ceny_2020_nemovitosti</Name>
+            <Title>Nemovitosti s cenovými údaji - 2020 - nemovitosti</Title>
+            <MinScaleDenominator>50</MinScaleDenominator>
+            <MaxScaleDenominator>5000</MaxScaleDenominator>
+          </Layer>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>nem_ceny_2020_popis</Name>
+            <Title>Nemovitosti s cenovými údaji - 2020 - popis</Title>
+            <MinScaleDenominator>50</MinScaleDenominator>
+            <MaxScaleDenominator>3000</MaxScaleDenominator>
+          </Layer>
+        </Layer>
+		<Layer queryable="0" opaque="0" noSubsets="0">
+		  <Name>nem_ceny_2021</Name>
+          <Title>Nemovitosti s cenovými údaji - 2021</Title>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>nem_ceny_2021_nemovitosti</Name>
+            <Title>Nemovitosti s cenovými údaji - 2021 - nemovitosti</Title>
+            <MinScaleDenominator>50</MinScaleDenominator>
+            <MaxScaleDenominator>5000</MaxScaleDenominator>
+          </Layer>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>nem_ceny_2021_popis</Name>
+            <Title>Nemovitosti s cenovými údaji - 2021 - popis</Title>
+            <MinScaleDenominator>50</MinScaleDenominator>
+            <MaxScaleDenominator>3000</MaxScaleDenominator>
+          </Layer>
+        </Layer>
+		<Layer queryable="0" opaque="0" noSubsets="0">
+		  <Name>nem_ceny_2022</Name>
+          <Title>Nemovitosti s cenovými údaji - 2022</Title>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>nem_ceny_2022_nemovitosti</Name>
+            <Title>Nemovitosti s cenovými údaji - 2022 - nemovitosti</Title>
+            <MinScaleDenominator>50</MinScaleDenominator>
+            <MaxScaleDenominator>5000</MaxScaleDenominator>
+          </Layer>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>nem_ceny_2022_popis</Name>
+            <Title>Nemovitosti s cenovými údaji - 2022 - popis</Title>
+            <MinScaleDenominator>50</MinScaleDenominator>
+            <MaxScaleDenominator>3000</MaxScaleDenominator>
+          </Layer>
+        </Layer>
+		<Layer queryable="0" opaque="0" noSubsets="0">
+		  <Name>nem_ceny_2023</Name>
+          <Title>Nemovitosti s cenovými údaji - 2023</Title>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>nem_ceny_2023_nemovitosti</Name>
+            <Title>Nemovitosti s cenovými údaji - 2023 - nemovitosti</Title>
+            <MinScaleDenominator>50</MinScaleDenominator>
+            <MaxScaleDenominator>5000</MaxScaleDenominator>
+          </Layer>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>nem_ceny_2023_popis</Name>
+            <Title>Nemovitosti s cenovými údaji - 2023 - popis</Title>
+            <MinScaleDenominator>50</MinScaleDenominator>
+            <MaxScaleDenominator>3000</MaxScaleDenominator>
+          </Layer>
+        </Layer>
+		<Layer queryable="0" opaque="0" noSubsets="0">
+		  <Name>nem_ceny_2024</Name>
+          <Title>Nemovitosti s cenovými údaji - 2024</Title>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>nem_ceny_2024_nemovitosti</Name>
+            <Title>Nemovitosti s cenovými údaji - 2024 - nemovitosti</Title>
+            <MinScaleDenominator>50</MinScaleDenominator>
+            <MaxScaleDenominator>5000</MaxScaleDenominator>
+          </Layer>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>nem_ceny_2024_popis</Name>
+            <Title>Nemovitosti s cenovými údaji - 2024 - popis</Title>
+            <MinScaleDenominator>50</MinScaleDenominator>
+            <MaxScaleDenominator>3000</MaxScaleDenominator>
+          </Layer>
+        </Layer>
+		<Layer queryable="0" opaque="0" noSubsets="0">
+		  <Name>nem_ceny_2025</Name>
+          <Title>Nemovitosti s cenovými údaji - 2025</Title>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>nem_ceny_2025_nemovitosti</Name>
+            <Title>Nemovitosti s cenovými údaji - 2025 - nemovitosti</Title>
+            <MinScaleDenominator>50</MinScaleDenominator>
+            <MaxScaleDenominator>5000</MaxScaleDenominator>
+          </Layer>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>nem_ceny_2025_popis</Name>
+            <Title>Nemovitosti s cenovými údaji - 2025 - popis</Title>
+            <MinScaleDenominator>50</MinScaleDenominator>
+            <MaxScaleDenominator>3000</MaxScaleDenominator>
+          </Layer>
+        </Layer>
+		<Layer queryable="0" opaque="0" noSubsets="0">
+		  <Name>nem_ceny_2026</Name>
+          <Title>Nemovitosti s cenovými údaji - 2026</Title>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>nem_ceny_2026_nemovitosti</Name>
+            <Title>Nemovitosti s cenovými údaji - 2026 - nemovitosti</Title>
+            <MinScaleDenominator>50</MinScaleDenominator>
+            <MaxScaleDenominator>5000</MaxScaleDenominator>
+          </Layer>
+          <Layer queryable="0" opaque="0" noSubsets="0">
+            <Name>nem_ceny_2026_popis</Name>
+            <Title>Nemovitosti s cenovými údaji - 2026 - popis</Title>
+            <MinScaleDenominator>50</MinScaleDenominator>
+            <MaxScaleDenominator>3000</MaxScaleDenominator>
+          </Layer>
+        </Layer>
+	  </Layer>
+	  <Layer queryable="0" opaque="0" noSubsets="0">
+        <Name>char_vl</Name>
+        <Title>Charakteristiky vlastnictví</Title>
+        <Layer queryable="0" opaque="0" noSubsets="0">
+          <Name>char_vl_stat</Name>
+          <Title>Státní majetek</Title>
+          <MinScaleDenominator>50</MinScaleDenominator>
+          <MaxScaleDenominator>8000</MaxScaleDenominator>
+        </Layer>
+        <Layer queryable="0" opaque="0" noSubsets="0">
+          <Name>char_vl_kraje</Name>
+          <Title>Krajský majetek</Title>
+          <MinScaleDenominator>50</MinScaleDenominator>
+          <MaxScaleDenominator>8000</MaxScaleDenominator>
+        </Layer>
+        <Layer queryable="0" opaque="0" noSubsets="0">
+          <Name>char_vl_obec</Name>
+          <Title>Obecní majetek</Title>
+          <MinScaleDenominator>50</MinScaleDenominator>
+          <MaxScaleDenominator>8000</MaxScaleDenominator>
+        </Layer>
+		<Layer queryable="0" opaque="0" noSubsets="0">
+          <Name>char_vl_soukr_podil</Name>
+          <Title>Soukromé a podílové vlastnictví</Title>
+          <MinScaleDenominator>50</MinScaleDenominator>
+          <MaxScaleDenominator>8000</MaxScaleDenominator>
+        </Layer>
+      </Layer>
+      <Layer queryable="1" opaque="0" noSubsets="0">
+        <Name>polygony_parcel</Name>
+        <Title>Polygony parcel pro volání dotazu GetFeatureInfo</Title>
+        <MinScaleDenominator>0</MinScaleDenominator>
+        <MaxScaleDenominator>1000000</MaxScaleDenominator>
+      </Layer>  
+      <Layer queryable="1" opaque="0" noSubsets="0">
+        <Name>polygony_budov</Name>
+        <Title>Polygony hlavních staveb pro volání dotazu GetFeatureInfo</Title>
+        <MinScaleDenominator>0</MinScaleDenominator>
+        <MaxScaleDenominator>1000000</MaxScaleDenominator>
+      </Layer>  
+      <Layer queryable="1" opaque="0" noSubsets="0">
+        <Name>polygony_k_u</Name>
+        <Title>Polygony katastrálních území pro volání dotazu GetFeatureInfo</Title>
+        <MinScaleDenominator>0</MinScaleDenominator>
+        <MaxScaleDenominator>1000000</MaxScaleDenominator>
+      </Layer>
+	<Layer queryable="1" opaque="0" noSubsets="0">
+        <Name>nem_ceny_gfi</Name>
+        <Title>Cenové údaje za všechny roky pro volání dotazu GetFeatureInfo</Title>
+        <MinScaleDenominator>0</MinScaleDenominator>
+        <MaxScaleDenominator>3000</MaxScaleDenominator>
+      </Layer>
+    </Layer>
+  </Capability>
+</WMS_Capabilities>

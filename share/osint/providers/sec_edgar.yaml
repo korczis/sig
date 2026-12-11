@@ -1,0 +1,168 @@
+# SEC EDGAR: company_tickers.json for names and tickers, data.sec.gov for a CIK and filings.
+# Replaces Sig.OSINT.Providers.SecEdgar (lib/sig/osint/providers/sec_edgar.ex).
+# SEC asks every client for a User-Agent that names a contact: set SIG_SEC_USER_AGENT
+# (for example "Organisation admin@example.org"); without it the generic agent is sent.
+id: sec_edgar
+name: SEC EDGAR
+description: SEC EDGAR database for US company filings and financial information
+country: US
+region: United States
+category: financial_registry
+url: https://data.sec.gov
+primary: true
+priority: 8
+reliability: 0.95
+features: [entity_search, detailed_info, document_search, relationship_search]
+authentication: none
+live: true
+search:
+  max_results: 10
+  timeout_ms: 15000
+  env: &env
+    - name: SIG_SEC_USER_AGENT
+  headers: &headers
+    User-Agent: "{$env.SIG_SEC_USER_AGENT|=Sig-OSINT-Client/1.0.0}"
+    Accept: application/json,text/html
+  routes:
+    # a CIK is 1-10 digits, left-padded to 10; any failure is no result
+    - id: cik
+      match: '^(?P<cik>\d{1,10})$'
+      let: &cik10
+        cik10: {pad: $query, width: 10, fill: "0"}
+      request:
+        url: https://data.sec.gov/api/xbrl/companyfacts/CIK{$capture.cik10}.json
+      errors:
+        - result: empty
+      response:
+        filter: {and: [{present: entityName}, {present: cik}]}
+        fields:
+          id: {string: cik}
+          name: entityName
+          provider: =sec_edgar
+          cik: cik
+          type: =public_company
+          source_url: https://data.sec.gov/api/xbrl/companyfacts/CIK{$capture.cik10}.json
+    # a ticker matches exactly; a name is contained in a company's conformed name, ignoring
+    # case and punctuation (only companies with a ticker are listed)
+    - id: name
+      request:
+        url: https://www.sec.gov/files/company_tickers.json
+      errors:
+        - error: 'Company search failed: http_status {$status}'
+      response:
+        items: {values: $}
+        filter:
+          or:
+            - {eq: [ticker, {upper: $query}]}
+            - {contains: [{normalize: title}, {normalize: $query}]}
+        take: true
+        fields:
+          id: {string: cik_str}
+          name: title
+          provider: =sec_edgar
+          cik: cik_str
+          ticker: ticker
+          type: =public_company
+          source_url:
+            concat:
+              - =https://data.sec.gov/api/xbrl/companyfacts/CIK
+              - {pad: {string: cik_str}, width: 10, fill: "0"}
+              - =.json
+entity:
+  timeout_ms: 15000
+  env: *env
+  headers: *headers
+  errors:
+    - status: 404
+      error: not_found
+    - error: 'Entity fetch failed: http_status {$status}'
+  routes:
+    - id: cik
+      let: *cik10
+      request:
+        url: https://data.sec.gov/api/xbrl/companyfacts/CIK{$capture.cik10}.json
+      response:
+        filter: {and: [{present: entityName}, {present: cik}]}
+        fields:
+          id: $query
+          name: entityName
+          provider: =sec_edgar
+          cik: cik
+          tickers: {coalesce: [tickers, []]}
+          exchanges: {coalesce: [exchanges, []]}
+          sic_code: sic
+          sic_description: sicDescription
+          insider_transaction_for_owner_exists: insiderTransactionForOwnerExists
+          insider_transaction_for_issuer_exists: insiderTransactionForIssuerExists
+          entity_type: entityType
+          fiscal_year_end: fiscalYearEnd
+          category: category
+          type: =public_company
+          source_url: https://data.sec.gov/api/xbrl/companyfacts/CIK{$capture.cik10}.json
+# Recent filings from the submissions API.
+documents:
+  max_results: 20
+  timeout_ms: 15000
+  env: *env
+  headers: *headers
+  errors:
+    - status: 404
+      error: not_found
+    - error: 'Submissions fetch failed: http_status {$status}'
+  routes:
+    - id: cik
+      let: *cik10
+      request:
+        url: https://data.sec.gov/submissions/CIK{$capture.cik10}.json
+      response:
+        items:
+          zip:
+            form: filings.recent.form
+            filing_date: filings.recent.filingDate
+            accession_number: filings.recent.accessionNumber
+            acceptance_datetime: filings.recent.acceptanceDateTime
+            primary_document: filings.recent.primaryDocument
+        take: true
+        fields:
+          id: filing_{index}_{$query}
+          title: "SEC Filing: {form} - {filing_date}"
+          type: =sec_filing
+          provider: =sec_edgar
+          entity_id: $query
+          form_type: form
+          filing_date: filing_date
+          accession_number: accession_number
+          acceptance_datetime: acceptance_datetime
+          primary_document: primary_document
+          source_url:
+            concat:
+              - =https://www.sec.gov/Archives/edgar/data/
+              - $capture.cik10
+              - =/
+              - {replace: [accession_number, "-", ""]}
+              - =/
+              - primary_document
+# Subsidiaries as XBRL facts report them; any failure is no result.
+relationships:
+  timeout_ms: 15000
+  env: *env
+  headers: *headers
+  errors:
+    - result: empty
+  routes:
+    - id: cik
+      let: *cik10
+      request:
+        url: https://data.sec.gov/api/xbrl/companyfacts/CIK{$capture.cik10}.json
+      response:
+        items:
+          flatten:
+            - {flatten: {values: facts.us-gaap.SubsidiaryOrEquityMethodInvestee.units}}
+            - {flatten: {values: facts.us-gaap.Subsidiaries.units}}
+        fields:
+          from: $query
+          to: val|=Unknown Subsidiary
+          type: =subsidiary
+          provider: =sec_edgar
+          filing_date: end
+          source_url: https://data.sec.gov/api/xbrl/companyfacts/CIK{$capture.cik10}.json

@@ -48,9 +48,47 @@ pub struct Provider {
     pub doc: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub search: Option<Search>,
+    /// One entity by its id (`get_entity/2`): the first entity the operation yields.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub entity: Option<Search>,
+    /// The entity's relationships (`get_relationships/2`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub relationships: Option<Search>,
+    /// The entity's documents (`get_documents/2`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub documents: Option<Search>,
     /// Every other metadata key (language, data_types, rate_limits, ...), verbatim.
     #[serde(flatten)]
     pub extra: BTreeMap<String, Value>,
+}
+
+/// The operations a provider may define. One it does not define answers as a stub does:
+/// no results, and `not_found` for an entity.
+pub const OPERATIONS: [&str; 4] = ["search", "entity", "relationships", "documents"];
+
+impl Provider {
+    /// The definition of operation `op`, if the provider has one.
+    pub fn operation(&self, op: &str) -> Result<Option<&Search>, String> {
+        Ok(match op {
+            "search" => self.search.as_ref(),
+            "entity" => self.entity.as_ref(),
+            "relationships" => self.relationships.as_ref(),
+            "documents" => self.documents.as_ref(),
+            other => return Err(format!("unknown operation: {other}")),
+        })
+    }
+
+    /// The environment variables any operation reads (secrets are read by the host).
+    pub fn env_names(&self) -> Vec<String> {
+        let mut names: Vec<String> = OPERATIONS
+            .iter()
+            .filter_map(|op| self.operation(op).ok().flatten())
+            .flat_map(|s| s.env.iter().map(|e| e.name.clone()))
+            .collect();
+        names.sort();
+        names.dedup();
+        names
+    }
 }
 
 fn default_max_results() -> u64 {
@@ -85,10 +123,13 @@ pub struct Search {
     pub routes: Vec<Route>,
 }
 
+/// An environment variable: with `missing`, required (its absence is that error); without,
+/// optional (a template reads it as `$env.NAME`, null when unset).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct EnvVar {
     pub name: String,
-    pub missing: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub missing: Option<String>,
 }
 
 /// A query class and what it does: answer at once (`result`), fail (`error`), or request.
@@ -102,11 +143,16 @@ pub struct Route {
     /// Match against the upper-cased query.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub upper: bool,
+    /// Values computed from the query before anything else (`$capture.<name>`).
+    #[serde(default, rename = "let", skip_serializing_if = "IndexMap::is_empty")]
+    pub bindings: IndexMap<String, Expr>,
     /// `empty`: no result, no request.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub result: Option<String>,
+    /// A template (`$query` is the query): the search fails without a request.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
+    /// Without a request, a `response` builds one entity from the query alone.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub request: Option<Request>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -153,7 +199,7 @@ pub struct ErrorRule {
     /// A condition over the decoded body.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub when: Option<Expr>,
-    /// `empty` (no result) or an error text.
+    /// `empty` (no result); else `error`, a template (`$status`, `$query`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub result: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -176,8 +222,8 @@ impl Format {
 }
 
 /// From a decoded body to entities: the records (`items`), which to keep (`filter`), which
-/// come first (`first`), how many (`take`), and each entity's fields (a field may read
-/// another as `@name`).
+/// come first (`first`), how many (`take`), each entity's fields (a field may read another
+/// as `@name`), and which entities to keep (`where`, over the entity).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Response {
     #[serde(default, skip_serializing_if = "Format::is_json")]
@@ -191,4 +237,6 @@ pub struct Response {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub take: bool,
     pub fields: IndexMap<String, Expr>,
+    #[serde(default, rename = "where", skip_serializing_if = "Option::is_none")]
+    pub keep: Option<Expr>,
 }
