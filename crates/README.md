@@ -31,6 +31,7 @@ repository.
 | `share/blackboard/policy.yaml`, `projections.yaml`, `projections.rhai` | The Blackboard's policy (who may do what on which namespace) and its projections, declared as data and scripted in Rhai. |
 | `share/llm/backends/<name>.yaml`, `share/llm/retry.yaml` | The LLM backends as data (endpoint, auth header and the NAME of the key's environment variable, request template, response paths, error rules, models and prices) and the retry policies. |
 | `share/agents/traits.yaml`, `coordination.yaml`, `agents.yaml`, `chat.yaml` | The trait catalogue, the coordination engine's vocabulary, agent templates composed of traits, and the chat's channels and prompts. |
+| `share/prompts/categories.yaml` | The prompt categories `sig prompts` describes. |
 | `share/dev/federation.yaml` | The SIG Dev Federation as data: file families and how each is read, secret names, providers (detect, probe, resolve), integrations, tenants, capability dependencies. |
 | `share/dev/environment.yaml` | The SIG repository's development environment as data (variables, URL schemes, commands, files, directories), judged by `sig dev doctor --env`. |
 | `$SIG_HOME` (default `~/.local/share/sig`) | Private: `config.yaml`, `templates/`, `ledger/` (a git repository with a Majordomus layer, one task per run), `evidence/<run>.jsonl`, `notes/`, `blackboard/<board>.wal.jsonl` (the Blackboard's WAL; optional private `policy.yaml`, `projections.yaml`), `llm/breakers.json` (the circuit breakers), optional `llm/config.yaml` and `llm/backends/*.yaml` (overrides). |
@@ -317,6 +318,17 @@ direnv) when the request is sent, and appears in no output, file, evidence or lo
 exits 10 with the error classified as the chat endpoint classified it (`unavailable` and
 `timeout` fall back, `quota_exceeded` and `invalid_request` do not). `SIG_LLM_REPLAY` answers
 from recorded replies; `crates/sig-cli/tests/llm.rs` runs the binary on it.
+
+## Prompts (`sig prompts`)
+
+The versioned prompts under `prompts/<category>/` (EEx templates and Markdown prompts), with
+their metadata from front matter or `@key value` lines; the categories are named in
+`share/prompts/categories.yaml`.
+
+```sh
+sig prompts list [<category>] [--search TEXT] [--tags a,b] [--format json|table|yaml] [--verbose] [--dir DIR]
+sig prompts show <category>/<name> [--dir DIR]
+```
 
 ## Setup
 

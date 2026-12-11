@@ -1,0 +1,9 @@
+# The prompt categories `sig prompts list` names (from Mix.Tasks.Prompts.List): a directory
+# under prompts/ is a category; one named here carries its description.
+schema: sig.prompts.categories/v1
+categories:
+  development: Feature development, bug fixing, refactoring workflows
+  architecture: ADR creation, system design, integration patterns
+  agents: Agent-specific roles and capabilities
+  quality: Code review, security analysis, testing strategies
+  cognitive: Cognitive architecture specific prompts

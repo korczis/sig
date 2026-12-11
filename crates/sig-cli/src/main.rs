@@ -23,6 +23,7 @@
 //!                                   the static JSON API with OpenAPI 3.1 (see `api/mod.rs`)
 //! sig llm <backends|complete|test|health|models|cost|benchmark|breakers|build|smoke>
 //!                                   LLM access, keys from the environment (see `llm.rs`)
+//! sig prompts <list|show>           the prompts under prompts/ (see `prompts.rs`)
 //! ```
 
 mod api;
@@ -35,6 +36,7 @@ mod llm;
 mod mcp;
 mod osint;
 mod port;
+mod prompts;
 mod run;
 mod site;
 
@@ -57,7 +59,8 @@ const USAGE: &str = "usage:
              stats|generate|validate>
   sig mcp [--as SUBJECT] [--board NAME]
   sig api build [--out DIR] [--base PATH] [--revision SHA] [--root DIR]
-  sig llm <backends|complete|test|health|models|cost|benchmark|breakers|build|smoke>";
+  sig llm <backends|complete|test|health|models|cost|benchmark|breakers|build|smoke>
+  sig prompts <list|show> [--dir DIR]";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -91,6 +94,11 @@ fn main() -> ExitCode {
         },
         Some("osint") => osint::main(&share(), &args[1..]),
         Some("llm") => match llm::main(&home, &share(), &args[1..]) {
+            Ok(None) => return ExitCode::SUCCESS,
+            Ok(Some(v)) => Ok(v),
+            Err(e) => Err(e),
+        },
+        Some("prompts") => match prompts::main(&share(), &args[1..]) {
             Ok(None) => return ExitCode::SUCCESS,
             Ok(Some(v)) => Ok(v),
             Err(e) => Err(e),
