@@ -18,7 +18,7 @@ use serde_json::Value;
 use std::collections::BTreeMap;
 use std::path::Path;
 
-const TEMPLATES: [(&str, &str); 8] = [
+const TEMPLATES: [(&str, &str); 10] = [
     ("layout", include_str!("../templates/layout.html.jinja")),
     ("landing", include_str!("../templates/landing.html.jinja")),
     (
@@ -32,6 +32,11 @@ const TEMPLATES: [(&str, &str); 8] = [
     ("adr", include_str!("../templates/adr.html.jinja")),
     ("api", include_str!("../templates/api.html.jinja")),
     ("wasm", include_str!("../templates/wasm.html.jinja")),
+    ("port", include_str!("../templates/port.html.jinja")),
+    (
+        "blackboard",
+        include_str!("../templates/blackboard.html.jinja"),
+    ),
     (
         "not_found",
         include_str!("../templates/not_found.html.jinja"),
@@ -65,6 +70,8 @@ pub fn nav() -> Vec<Nav> {
         ("API", "api/", "api"),
         ("Docs", "docs/api/", "docs"),
         ("wasm demo", "wasm/", "wasm"),
+        ("Blackboard", "blackboard/", "blackboard"),
+        ("Port", "port/", "port"),
     ]
     .into_iter()
     .map(|(label, path, key)| Nav { label, path, key })
@@ -229,12 +236,14 @@ pub fn capabilities(ctx: &Ctx) -> Result<Vec<Jv>, String> {
         (
             "Blackboard",
             "M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z",
-            "The multi-agent backbone: envelopes on a bus, policies, a write-ahead log and \
-             pluggable storage (ETS live), with protocols for encoding, search and projection."
+            "The multi-agent backbone: envelopes on a bus, policies, a hash-chained \
+             write-ahead log with replay, and projections, ported to Rust (sig-blackboard) \
+             and live in your browser on the wasm32 core."
                 .to_string(),
             vec![
+                ("Try it in your browser", format!("{b}blackboard/")),
                 ("ADR-0010", adr("adr-0010")?),
-                ("Source", tree("lib/blackboard")),
+                ("Source", tree("crates/sig-blackboard")),
             ],
         ),
         (
@@ -369,6 +378,7 @@ fn adr_collections(ctx: &Ctx) -> Vec<Jv> {
 pub fn write_all(ctx: &Ctx, out: &Path) -> Result<Vec<String>, String> {
     let env = environment(ctx)?;
     let facts = jv(ctx.facts);
+    let blob = format!("{}/blob/{}", ctx.facts.repo_url, ctx.facts.revision);
     let common = context! {
         base => ctx.base.clone(),
         facts => facts,
@@ -376,13 +386,13 @@ pub fn write_all(ctx: &Ctx, out: &Path) -> Result<Vec<String>, String> {
         adrs => jv(ctx.adrs),
         wasm => jv(ctx.wasm),
         nav => jv(nav()),
+        port => jv(crate::port::view(ctx.ledger, &blob)),
     };
     let render = |name: &str, extra: Jv| -> Result<String, String> {
         env.get_template(name)
             .and_then(|t| t.render(context! { ..extra, ..common.clone() }))
             .map_err(|e| format!("template {name}: {e:#}"))
     };
-    let blob = format!("{}/blob/{}", ctx.facts.repo_url, ctx.facts.revision);
     let mut pages: Vec<(String, String, Option<&str>, String)> = vec![
         (
             "index.html".into(),
@@ -422,6 +432,18 @@ pub fn write_all(ctx: &Ctx, out: &Path) -> Result<Vec<String>, String> {
             "sig-core in your browser".into(),
             Some("wasm"),
             render("wasm", context! {})?,
+        ),
+        (
+            "blackboard/index.html".into(),
+            "Blackboard in your browser".into(),
+            Some("blackboard"),
+            render("blackboard", context! {})?,
+        ),
+        (
+            "port/index.html".into(),
+            "Port to Rust".into(),
+            Some("port"),
+            render("port", context! {})?,
         ),
         (
             "404.html".into(),

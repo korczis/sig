@@ -40,11 +40,19 @@ pub const REPO_URL: &str = env!("CARGO_PKG_REPOSITORY");
 
 /// Every derived fact, for the repository at `root`.
 pub fn derive(root: &Path) -> Result<Facts, String> {
+    derive_with(root, None)
+}
+
+/// [`derive`], naming `revision` (checked) instead of deriving it.
+pub fn derive_with(root: &Path, revision: Option<&str>) -> Result<Facts, String> {
     let providers = providers::catalogue(root)?;
     let openapi = openapi(root)?;
     let lib = root.join("lib");
     Ok(Facts {
-        revision: revision(root)?,
+        revision: match revision {
+            Some(sha) => check_revision(sha)?,
+            None => self::revision(root)?,
+        },
         repo_url: REPO_URL.into(),
         provider_counts: providers::counts(&providers),
         providers,

@@ -6,7 +6,8 @@
 //! ([`facts`]), the provider catalogue as a page and as `api/providers.json`, the OpenAPI
 //! document (`share/api/openapi.json`) with Swagger UI, the ADRs of both collections
 //! ([`adrs`]), the ExDoc output under `docs/api/`, an interactive demo of `sig_core.wasm`,
-//! `revision.txt` (the commit) and `.nojekyll`. Every internal link is checked against the
+//! the port ledger (`port/`, `api/port.json`), a live blackboard on the wasm core
+//! (`blackboard/`), `revision.txt` (the commit) and `.nojekyll`. Every internal link is checked against the
 //! output under the base path ([`link_check`]), the ExDoc pages included: a broken one fails
 //! the build.
 //!
@@ -16,9 +17,12 @@
 pub mod adrs;
 pub mod assets;
 pub mod facts;
+#[doc(hidden)]
+pub mod fixture;
 pub mod fsutil;
 pub mod link_check;
 pub mod pages;
+pub mod port;
 pub mod providers;
 
 use serde::Serialize;
@@ -37,6 +41,8 @@ pub struct Options {
     pub base: String,
     pub docs: PathBuf,
     pub ledger: Value,
+    /// The commit to name; `None` derives it (`GITHUB_SHA`, else `git rev-parse HEAD`).
+    pub revision: Option<String>,
 }
 
 impl Options {
@@ -49,6 +55,7 @@ impl Options {
             base: DEFAULT_BASE.into(),
             docs: root.join("priv/static/docs/api"),
             ledger,
+            revision: None,
         }
     }
 }
@@ -74,7 +81,7 @@ pub fn build(opts: &Options) -> Result<Summary, String> {
     }
     fsutil::mkdir(out)?;
 
-    let facts = facts::derive(&opts.root)?;
+    let facts = facts::derive_with(&opts.root, opts.revision.as_deref())?;
     let federation = assets::federation(&opts.root)?;
     assets::copy_docs(
         &opts.docs,

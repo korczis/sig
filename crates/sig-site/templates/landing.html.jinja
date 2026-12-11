@@ -32,6 +32,32 @@
   </div>
 </section>
 
+{% if port.present %}
+<section id="port-to-rust" class="border-b border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900" aria-labelledby="port-heading">
+  <div class="mx-auto max-w-screen-xl px-4 py-8 sm:py-16 lg:px-6">
+    <div class="mb-8 grid gap-8 lg:grid-cols-2">
+      <div>
+        <h2 id="port-heading" class="mb-4 text-4xl font-extrabold tracking-tight text-gray-900 dark:text-white">Port to Rust</h2>
+        <p class="mb-4 text-gray-600 sm:text-xl dark:text-gray-300">The Elixir application moves to Rust and wasm32 in five waves. <span class="font-semibold text-gray-900 dark:text-white"><span data-port-stat="done_percent">{{ port.totals.done_percent }}</span>%</span> of its <span data-port-stat="lines">{{ port.totals.lines }}</span> lines in <span data-port-stat="modules">{{ port.totals.modules }}</span> modules is done: <span data-port-stat="ported_percent">{{ port.totals.ported_percent }}</span>% ported, <span data-port-stat="dropped_percent">{{ port.totals.dropped_percent }}</span>% dropped with a reason. Counted from the code at build time, never typed.</p>
+        <div class="mb-6 flex h-4 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700" role="img" aria-label="{{ port.totals.ported_percent }}% ported, {{ port.totals.dropped_percent }}% dropped"><div class="h-4 bg-green-600 dark:bg-green-500" style="width: {{ port.totals.ported_percent }}%"></div><div class="h-4 bg-gray-500 dark:bg-gray-400" style="width: {{ port.totals.dropped_percent }}%"></div></div>
+        <div class="flex flex-col space-y-4 sm:flex-row sm:space-x-4 sm:space-y-0">
+          <a href="{{ u("port/") }}" class="inline-flex items-center justify-center rounded-lg bg-primary-700 px-5 py-3 text-center text-base font-medium text-white hover:bg-primary-800 focus:ring-4 focus:ring-primary-300 dark:bg-primary-600 dark:hover:bg-primary-700 dark:focus:ring-primary-800">Open the port ledger</a>
+          <a href="{{ adr("ai-0004") }}" class="inline-flex items-center justify-center rounded-lg border border-gray-300 px-5 py-3 text-center text-base font-medium text-gray-900 hover:bg-gray-100 focus:ring-4 focus:ring-gray-100 dark:border-gray-700 dark:text-white dark:hover:bg-gray-700 dark:focus:ring-gray-800">Why in waves (ADR 0004)</a>
+        </div>
+      </div>
+      <ol class="space-y-4" aria-label="Port waves">
+        {% for w in port.waves %}
+        <li>
+          <div class="mb-1 flex justify-between text-sm font-medium text-gray-900 dark:text-white"><a href="{{ u("port/") }}#wave={{ w.wave }}" class="hover:text-primary-700 hover:underline dark:hover:text-primary-300">Wave {{ w.wave }}: {{ w.title }}</a><span><span data-wave-done="{{ w.wave }}">{{ w.counts.done_percent }}</span>%</span></div>
+          <div class="flex h-2.5 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700" role="img" aria-label="Wave {{ w.wave }}: {{ w.counts.done_percent }}% done"><div class="h-2.5 bg-green-600 dark:bg-green-500" style="width: {{ w.counts.ported_percent }}%"></div><div class="h-2.5 bg-gray-500 dark:bg-gray-400" style="width: {{ w.counts.dropped_percent }}%"></div></div>
+        </li>
+        {% endfor %}
+      </ol>
+    </div>
+  </div>
+</section>
+
+{% endif %}
 <section class="bg-white dark:bg-gray-900">
   <div class="mx-auto max-w-screen-xl px-4 py-8 sm:py-16 lg:px-6">
     <div class="mb-8 max-w-screen-md lg:mb-16">
