@@ -30,7 +30,7 @@ repository.
 | `share/port/map.yaml` | The port of the Elixir application to Rust as rules (module globs to a crate, `sig` subcommand, Pages page or drop, with a wave and a reason); `sig port status` derives the ledger from it (`share/port/README.md`, ADR 0004). |
 | `share/blackboard/policy.yaml`, `projections.yaml`, `projections.rhai` | The Blackboard's policy (who may do what on which namespace) and its projections, declared as data and scripted in Rhai. |
 | `share/llm/backends/<name>.yaml`, `share/llm/retry.yaml` | The LLM backends as data (endpoint, auth header and the NAME of the key's environment variable, request template, response paths, error rules, models and prices) and the retry policies. |
-| `share/agents/traits.yaml`, `coordination.yaml`, `agents.yaml`, `chat.yaml` | The trait catalogue, the coordination engine's vocabulary, agent templates composed of traits, and the chat's channels and prompts. |
+| `share/agents/traits.yaml`, `coordination.yaml`, `agents.yaml`, `chat.yaml`, `prompt_library.yaml`, `society.yaml` | The trait catalogue, the coordination engine's vocabulary, agent templates composed of traits, the chat's channels and prompts, the agent prompt library, and agent societies. |
 | `share/prompts/categories.yaml` | The prompt categories `sig prompts` describes. |
 | `share/dev/federation.yaml` | The SIG Dev Federation as data: file families and how each is read, secret names, providers (detect, probe, resolve), integrations, tenants, capability dependencies. |
 | `share/dev/environment.yaml` | The SIG repository's development environment as data (variables, URL schemes, commands, files, directories), judged by `sig dev doctor --env`. |
@@ -332,8 +332,22 @@ sig agents coordinate '<task-json>' [--strategy hierarchical|specialist|consensu
                    [--max-agents N]      # a task naming "agents" is assigned exactly those
 sig agents status <coordination>         # its tasks and the status they give it
 sig agents claim|complete|fail <task-id> --as <agent> [--result JSON] [--reason TEXT]
+sig agents society create <query> [--type osint_investigation|threat_analysis|compliance_monitoring]
+                   [--priority P] [--provider ID]...
+sig agents society investigate <society> [--plan JSON] [--max N]   # searches its providers
+sig agents society say <society> <message> [--channel PURPOSE]... [--type T] [--priority P]
+sig agents society record <channel> <sender> <content> [--reply-to MSG]
+sig agents society search <query> [--society ID]... [--source irc_messages|osint_data]...
+sig agents society history|restore <society> | memory <agent> <json>
+sig agents osint agent <role> | investigate <spec-json> | status <investigation>
+sig agents osint search <query> --agent ID... [--provider ID]...
 # common: --board NAME (default `default`)
 ```
+
+A society (its agents, channels, investigations, messages and board posts) and the OSINT
+agents are Blackboard documents in the WAL; an investigation searches through the ported
+OSINT coordinator (`sig osint`), and a society's conversation is searched by meaning in
+memory.
 
 An agent acts on the board as `agent:<id>`, so the Blackboard policy decides what it may
 write; only a task's assigned agent moves it, and a pipeline's next stage waits for the

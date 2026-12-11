@@ -164,3 +164,47 @@ fn refusals_exit_ten_and_bad_input_exits_two() {
     assert_eq!(ok(&h, &["traits", "--category", "social"])["count"], 22);
     assert!(ok(&h, &["templates"])["templates"]["analyst"].is_object());
 }
+
+#[test]
+fn a_society_runs_on_the_wal_through_the_binary() {
+    let tmp = tempfile::tempdir().unwrap();
+    let h = tmp.path().join("home");
+    // bisnode is a stub: the coordinator asks it without the network
+    let s = ok(
+        &h,
+        &[
+            "society",
+            "create",
+            "Acme",
+            "--type",
+            "threat_analysis",
+            "--provider",
+            "bisnode",
+        ],
+    );
+    let id = s["society_id"].as_str().unwrap().to_string();
+    let r = ok(&h, &["society", "investigate", &id]);
+    assert_eq!(r["intelligence_summary"]["results_found"], 0);
+    assert_eq!(r["intelligence_summary"]["search_error"], Value::Null);
+    let restored = ok(&h, &["society", "restore", &id]);
+    assert_eq!(restored["name"], "Threat Analysis Society");
+    let (code, v, _) = sig(&h, &["society", "say", "nope", "x"]);
+    assert_eq!((code, v["outcome"].as_str()), (10, Some("failed")));
+    let a = ok(&h, &["osint", "agent", "intelligence_gatherer"]);
+    let aid = a["agent_id"].as_str().unwrap();
+    let found = ok(
+        &h,
+        &[
+            "osint",
+            "search",
+            "Acme",
+            "--agent",
+            aid,
+            "--provider",
+            "bisnode",
+        ],
+    );
+    assert_eq!(found["agent_results"][0]["role"], "intelligence_gatherer");
+    let wal = std::fs::read_to_string(h.join("blackboard/default.wal.jsonl")).unwrap();
+    assert!(wal.contains("irc_message:") && wal.contains("osint_agent:"));
+}

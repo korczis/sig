@@ -24,7 +24,7 @@
 //! sig llm <backends|complete|test|health|models|cost|benchmark|breakers|build|smoke>
 //!                                   LLM access, keys from the environment (see `llm.rs`)
 //! sig prompts <list|show>           the prompts under prompts/ (see `prompts.rs`)
-//! sig agents <traits|templates|register|list|coordinate|status|claim|complete|fail>
+//! sig agents <traits|templates|register|list|coordinate|status|claim|complete|fail|society|osint>
 //!                                   agents and their coordinations on the Blackboard (`agents.rs`)
 //! ```
 
@@ -42,6 +42,7 @@ mod port;
 mod prompts;
 mod run;
 mod site;
+mod society;
 
 use serde_json::{json, Value};
 use std::path::Path;
@@ -64,7 +65,7 @@ const USAGE: &str = "usage:
   sig api build [--out DIR] [--base PATH] [--revision SHA] [--root DIR]
   sig llm <backends|complete|test|health|models|cost|benchmark|breakers|build|smoke>
   sig prompts <list|show> [--dir DIR]
-  sig agents <traits|templates|register|list|coordinate|status|claim|complete|fail>";
+  sig agents <traits|templates|register|list|coordinate|status|claim|complete|fail|society|osint>";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();

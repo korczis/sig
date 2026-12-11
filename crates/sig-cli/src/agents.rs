@@ -10,6 +10,7 @@
 //! sig agents coordinate <task-json|-> [--strategy S] [--max-agents N]
 //! sig agents status <coordination>          its tasks and the status they give it
 //! sig agents claim|complete|fail <task-id> --as <agent> [--result JSON] [--reason TEXT]
+//! sig agents society|osint ...              agent societies and OSINT agents (`society.rs`)
 //! common: --board NAME (default `default`)
 //! ```
 //!
@@ -26,7 +27,7 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 const USAGE: &str =
-    "usage: sig agents <traits|templates|register|list|coordinate|status|claim|complete|fail> \
+    "usage: sig agents <traits|templates|register|list|coordinate|status|claim|complete|fail|society|osint> \
 (see crates/sig-cli/src/agents.rs)";
 
 #[derive(Default)]
@@ -134,6 +135,10 @@ fn json_arg(arg: Option<&String>, what: &str) -> Result<Value, String> {
 }
 
 pub fn main(home: &Path, share: &Path, args: &[String]) -> Result<Value, String> {
+    if let Some(kind @ ("society" | "osint")) = args.first().map(String::as_str) {
+        let search = crate::society::osint_search(share);
+        return crate::society::main(home, share, kind, &args[1..], &search);
+    }
     let a = parse(args)?;
     let cmd = a.positional.first().map(String::as_str).ok_or(USAGE)?;
     let board = a.board.clone().unwrap_or_else(|| "default".into());

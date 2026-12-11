@@ -265,7 +265,8 @@ areas:
     reason: >-
       Agents composed from traits (ADR-0003, ADR-0023) and investigation societies over the
       blackboard (ADR-0055) are the product's behaviour; they move to Rust with Rhai for the
-      scripted parts, persisting to files instead of Postgres.
+      scripted parts, persisting on the Blackboard WAL instead of Postgres (SIG keeps no
+      database); the pgvector conversation search is cosine similarity in memory.
 
   - id: prompts
     title: Prompt listing (`mix prompts.list`)
