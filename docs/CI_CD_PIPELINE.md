@@ -57,6 +57,7 @@ version of its own, and each job checks the toolchain it got.
 | `rust` | toolchain from `.tool-versions`; `cargo fmt --all -- --check`; `cargo clippy --workspace --all-targets --locked -- -D warnings`; `cargo test --workspace --locked` (the end-to-end tests in `crates/sig-cli/tests/e2e.rs` skip without `majordomus` and an AlgoGlyph install, with the reason printed) |
 | `wasm` | node from `.node-version`; the `wasm32-unknown-unknown` target; `./scripts/wasm.sh` (builds `sig-core` as a wasm32 module and proves it in Node) |
 | `assets` | node from `.node-version` and the Yarn of `assets/package.json`'s `packageManager`; `yarn install --frozen-lockfile`; `MIX_ENV=prod`: `mix deps.get --only prod`, `mix compile --warnings-as-errors --force`, `mix assets.setup`, `mix assets.deploy` (as the Dockerfiles build the assets) |
+| `privacy` | full clone (`fetch-depth: 0`); gitleaks at the version and SHA-256 pinned in the job; `gitleaks git --redact --exit-code 1 --config .gitleaks.toml --log-opts=--all .`: no secret in any commit of the history. `.gitleaks.toml` extends the default rules with an allowlist that names fake placeholders by exact file and exact value (rule `project.no-private-data-public`) |
 
 `mix precommit` runs the staged-file subset of these gates before a commit; it does not run the
 tests, so run `mix test` yourself.

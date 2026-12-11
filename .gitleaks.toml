@@ -1,0 +1,54 @@
+# gitleaks configuration: the default rules, and an allowlist of the placeholders the
+# repository carries on purpose. CI's `privacy` job (.github/workflows/ci.yml) scans the whole
+# git history with it; rule project.no-private-data-public says why.
+#
+# Each entry names exact files AND the exact placeholder value (condition AND), so a real
+# secret in the same file, or the same placeholder anywhere else, is still found. Add an entry
+# only for a value that is fake by construction, never to silence a finding that was real:
+# a real one is revoked at its issuer and removed from the history.
+#
+# Run locally: gitleaks git --redact --log-opts=--all .
+
+title = "sig"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "The fake OpenAI key the LLM tests configure; the provider is a Req.Test stub"
+condition = "AND"
+regexTarget = "secret"
+regexes = ['''^sk-test-0123456789abcdefghij$''']
+paths = [
+  '''^test/mix/tasks/llm_tasks_test\.exs$''',
+  '''^test/sig/llm/backend_test\.exs$''',
+  '''^test/sig/llm/client_integration_test\.exs$''',
+  '''^test/sig/llm/impl/openai_backend_edge_cases_test\.exs$''',
+  '''^test/sig/llm/impl/openai_error_handling_test\.exs$''',
+  '''^test/sig/llm/stress_test\.exs$''',
+  '''^test/sig_web/live/llm_management_live_test\.exs$''',
+]
+
+[[allowlists]]
+description = "GitLab token placeholders in the environment templates and their guide"
+condition = "AND"
+regexTarget = "secret"
+regexes = ['''^glpat-your_[a-z_]+$''']
+paths = ['''^\.envrc\.example$''', '''^ENVIRONMENT_SETUP\.md$''']
+
+[[allowlists]]
+description = "Phoenix's development and test secret_key_base; production reads SECRET_KEY_BASE"
+condition = "AND"
+regexTarget = "secret"
+regexes = [
+  '''^DPsHjcCIGVk\+dFy/6FvFg3v/pvaO77EXT1wt4KtAhDHoiewARGFjm4CZR7J/DAQE$''',
+  '''^Z2E6Co5FfoiZ0pw4NbhPv02lItGaTSfja/xDQiE93JpaUPXp77HiCpzQhTxqysDD$''',
+]
+paths = ['''^config/dev\.exs$''', '''^config/test\.exs$''']
+
+[[allowlists]]
+description = "The bearer token placeholder of a documentation prompt's curl example"
+condition = "AND"
+regexTarget = "secret"
+regexes = ['''^YOUR_ACCESS_TOKEN$''']
+paths = ['''^prompts/documentation/api_documentation\.md$''']

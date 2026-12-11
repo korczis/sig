@@ -285,7 +285,8 @@ site `mix site.build` writes after `mix docs`: the landing page with numbers der
 code, the provider catalogue, the ADRs, the ExDoc API reference, the OpenAPI document with
 Swagger UI and the `sig_core.wasm` demo. A push to `main` runs `pages.yml`: **ci → build →
 deploy → verify**. It calls the CI workflow (`.github/workflows/ci.yml`: every Mix gate and
-the Elixir suite, the Rust workspace, the wasm32 module, the production asset build), builds
+the Elixir suite, the Rust workspace, the wasm32 module, the production asset build, and a
+gitleaks scan of the whole history), builds
 the site, deploys it to GitHub Pages, and verifies the served site in a real browser
 (`verify.yml`). Each stage runs only when the one before it passed. `docs/CI_CD_PIPELINE.md`
 lists the jobs.
@@ -393,6 +394,8 @@ All contributions must pass:
 - ✅ **Credo**: `mix credo --strict --only=warning,error` with zero issues; `cargo clippy -D warnings`
 - ✅ **Documentation**: `mix docs.validate --strict`, `mix docs.sync --check`
 - ✅ **ADR Compliance**: `mix adr.validate --strict`
+- ✅ **Privacy**: gitleaks over the whole git history finds no secret (`.gitleaks.toml` allows
+  only fake placeholders, by exact file and value); run `gitleaks git --redact --log-opts=--all .`
 
 The CI workflow (`.github/workflows/ci.yml`) runs every one of them on each pull request.
 

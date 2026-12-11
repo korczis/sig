@@ -73,6 +73,10 @@ This document implements and enforces the following ADRs:
 
 **Deployment Pipeline** (AUTOMATED):
 
+- **MANDATORY**: No secret, token, credential or private value in any commit: the public history
+  cannot be taken back. The `privacy` job of `.github/workflows/ci.yml` runs gitleaks over the full
+  history with `.gitleaks.toml` (an allowlist of fake placeholders, by exact file and value); run
+  `gitleaks git --redact --log-opts=--all .` before a push (rule `project.no-private-data-public`)
 - **MANDATORY**: Only `main` deploys, to GitHub Pages (`https://korczis.github.io/sig/`), through `pages.yml` behind `ci.yml`; the Phoenix app has no host while Fly.io is dormant
 - **MANDATORY**: Deployment MUST pass comprehensive test suite (unit, integration, smoke, performance)
 - **MANDATORY**: Post-deployment smoke tests MUST verify production functionality

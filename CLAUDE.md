@@ -114,7 +114,10 @@ and called by `pages.yml`): job `elixir` runs every Mix gate listed above plus
 the suite (`mix coveralls.cobertura --warnings-as-errors`, Cobertura report kept as the
 `coverage` artifact) against a Postgres 18 service; `rust` runs cargo fmt, clippy
 `-D warnings` and tests; `wasm` runs `scripts/wasm.sh`; `assets` builds the production assets
-(`MIX_ENV=prod`). Toolchains come only from `.tool-versions` and `.node-version`
+(`MIX_ENV=prod`); `privacy` runs gitleaks (pinned version and checksum) over the full git
+history with `.gitleaks.toml`, whose allowlist names only fake placeholders by exact file and
+value (rule `project.no-private-data-public`: no secret in any commit of the public history;
+run `gitleaks git --redact --log-opts=--all .` before a push). Toolchains come only from `.tool-versions` and `.node-version`
 (`mix node.validate` refuses a workflow that sets its own node). Deploy is GitHub Pages from
 `main` (`pages.yml`, behind `ci.yml`); no workflow deploys to Fly.io. `docs/CI_CD_PIPELINE.md`
 has the details and the GitLab gates that were dropped.
