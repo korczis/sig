@@ -300,6 +300,7 @@ The Elixir LLM client and its backends, ported into `crates/sig-llm`. A backend 
 file, not code: a new OpenAI-compatible provider is a file under `share/llm/backends/` (or
 `$SIG_HOME/llm/backends/`), with no Rust change.
 
+```sh
 sig llm backends                         # the backends, and whether each one's key is set
 sig llm complete [--backend B] [--model M] [--max-tokens N] [--system S] <prompt|->
                  [--retry POLICY|--no-retry] [--log] [--text]
@@ -309,6 +310,7 @@ sig llm benchmark [-n N]                 # latency percentiles, throughput, erro
 sig llm breakers [--reset NAME]          # the persisted circuit breakers
 sig llm build <model> [--dry-run]        # ollama create from models/<model>/Modelfile
 sig llm smoke <model>|--all [--quick]    # smoke prompts against local models
+```
 
 The default backend is `test`, answered in-core with no network. Anthropic's default model is
 `claude-opus-5-5` (with `claude-sonnet-5-5` and `claude-haiku-5-5` priced), sent with
