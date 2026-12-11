@@ -1,6 +1,8 @@
 //! The stored document (`Blackboard.Types.document`) and the in-core filters
 //! (`Blackboard.Types.filter`), as `Blackboard.Core.Ets` normalises and
 //! `Blackboard.Storage.Ets` matches them.
+//!
+//! port: Blackboard.Types
 
 use crate::{project, Error};
 use serde::{Deserialize, Serialize};

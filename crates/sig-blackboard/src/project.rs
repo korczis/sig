@@ -9,6 +9,9 @@
 //!   [`Projection`], a projection declared as data (filters and field paths), the form the
 //!   repository's `share/blackboard/projections.yaml` uses.
 //! * `Identifiable`: [`ids`], the hierarchical, slug and surrogate id forms.
+//!
+//! port: Blackboard.Encodable, Blackboard.Searchable
+//! port: Blackboard.Projectable, Blackboard.Identifiable
 
 use crate::doc::{Doc, Filter};
 use crate::{sha256_hex, Error};

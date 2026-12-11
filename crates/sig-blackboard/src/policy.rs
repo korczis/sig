@@ -7,6 +7,8 @@
 //!
 //! A board without a policy is open, as the application's `policy: nil` is. Match results are
 //! shaped, never broadened: a subject sees only the documents it may `get`.
+//!
+//! port: Blackboard.Policy
 
 use crate::{glob, Code, Error};
 use serde::{Deserialize, Serialize};

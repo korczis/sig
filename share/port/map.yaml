@@ -72,6 +72,53 @@ waves:
       endpoint, router, Ecto repo, telemetry, plugs) is deleted together with lib/ and mix.exs.
 
 areas:
+  # --- Modules under the wave-1 namespaces that their porters judged one by one: each moves
+  #     to the wave that owns it, or is dropped for the reason given. They come before the
+  #     wave-1 areas, which take the rest of each namespace.
+  - id: blackboard-api
+    title: The Blackboard's HTTP and SSE service layer (ApiService and its contract)
+    modules: [Blackboard.ApiService, Blackboard.Api.Behaviour]
+    target: { kind: cli, command: sig mcp }
+    wave: 3
+    reason: >-
+      Request validation, emit/query/subscribe/health/statistics and list shapes for the
+      BlackboardController and its SSE stream: the write and stream surface, which becomes
+      tools of `sig mcp` with the controller (area api-live). The operations themselves are
+      sig-blackboard's (`bb.*`), already ported.
+
+  - id: blackboard-contracts
+    title: Blackboard contracts that no module implements (Behaviour, Schema, Sink, Renderable)
+    modules: [Blackboard.Behaviour, Blackboard.Schema, Blackboard.Sink, Blackboard.Renderable]
+    target: { kind: drop }
+    wave: 1
+    reason: >-
+      Callbacks or a protocol with no implementation and no caller: nothing declares
+      `@behaviour Blackboard.Behaviour`, `Blackboard.Schema` or `Blackboard.Sink`, and no type
+      implements `Blackboard.Renderable`, so they define no behaviour to port. The contract
+      that does run, `Blackboard.Api` (implemented by Core.Ets), is ported; the shapes a sink
+      would apply are sig-blackboard's projections (`to_meili`, `to_kuzu`), and the
+      /blackboard page (wave 3) renders documents.
+
+  - id: blackboard-telemetry
+    title: Blackboard telemetry events (`Blackboard.Telemetry`)
+    modules: [Blackboard.Telemetry]
+    target: { kind: drop }
+    wave: 1
+    reason: >-
+      `:telemetry` events for the TelemetryUI dashboard of a running BEAM node (dropped with
+      the node dashboards). The Rust board is pure and returns what it did: `sig bb stats`,
+      the hash-chained WAL (`sig bb tail`, `verify`) and the run's evidence record it.
+
+  - id: blackboard-wip
+    title: The owner's unfinished EnhancedServer
+    modules: [Blackboard.EnhancedServer]
+    target: { kind: drop }
+    wave: 1
+    reason: >-
+      Unfinished work in progress by the owner, reached from no root; it is not ported. The
+      Elixir file stays as it is until the owner decides; the supervised board it sketches
+      is sig-blackboard's Board over a replayed WAL.
+
   # --- Wave 1: being ported now; their dead modules stay here for the porters to judge
   #     (the ledger lists them as `unreachable`).
   - id: osint

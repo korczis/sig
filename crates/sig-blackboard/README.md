@@ -72,8 +72,24 @@ here), ETS table types, telemetry events, keyword-list versus map options
 (`test/blackboard_opts_fix_test.exs` tests only that conversion), adapter modules passed as
 values (`init/1` with a missing adapter cannot be written in Rust), sinks (no sink exists),
 `hot_swap` (BEAM code loading), and timing SLOs. `test/blackboard/compliance_test.exs` is
-commented out in the Elixir tree. `Blackboard.EnhancedServer` is unfinished work in progress
-and is not ported.
+commented out in the Elixir tree.
+
+## Port ledger
+
+Every module of the ported Elixir area carries a port marker (`//! port: <module>`) in the
+file that replaces it, so `sig port status` reports the `blackboard` area ported:
+`Blackboard.Envelope` (`envelope`), `Types` (`doc`), `Storage` and `Storage.Ets` (`store`),
+`Sig.Blackboard` (`log`), `Wal` and `Wal.Memory` (`wal`), `Bus` (`bus`), `Policy`
+(`policy`), the protocols `Encodable`, `Searchable`, `Projectable` and `Identifiable`
+(`project`), `Core`, `Core.Ets`, the `Api` contract and `Server` (`board`), and the
+`Blackboard` facade (`facade`).
+
+The rest of the namespace is judged in `share/port/map.yaml`, each with its reason:
+`ApiService` and `Api.Behaviour` (the HTTP/SSE service layer) move to wave 3 with the
+controller, as tools of `sig mcp`; `Behaviour`, `Schema`, `Sink` and `Renderable` are
+dropped as contracts nothing implements; `Telemetry` is dropped with the BEAM node's
+dashboards; `EnhancedServer`, the owner's unfinished work in progress, is dropped from the
+port and its Elixir file left alone.
 
 Where the port differs on purpose: a refused document never reaches the WAL (the Elixir core
 appended before storage refused it); `get` authorises against the found document rather

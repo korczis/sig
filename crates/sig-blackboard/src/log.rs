@@ -9,6 +9,8 @@
 //!
 //! Keyed values are one topic per key in the [`KEYED_NS`] namespace: the latest message is the
 //! value, a `null` tombstone deletes it.
+//!
+//! port: Sig.Blackboard
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;

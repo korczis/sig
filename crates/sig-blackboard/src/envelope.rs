@@ -1,5 +1,7 @@
 //! `Blackboard.Envelope`: the wrapper every message carries (ADR-0010). Times are Unix
 //! milliseconds supplied by the caller; `ttl` is in seconds from `created_at`.
+//!
+//! port: Blackboard.Envelope
 
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};

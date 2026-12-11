@@ -5,6 +5,8 @@
 //!
 //! The store is a derived view: [`crate::Board`] writes the WAL first and rebuilds the store
 //! from it on replay.
+//!
+//! port: Blackboard.Storage, Blackboard.Storage.Ets
 
 use crate::doc::{Doc, Filter};
 use crate::wal::Op;

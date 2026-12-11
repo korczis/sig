@@ -1,6 +1,11 @@
 //! The multi-agent helpers of the `Blackboard` facade module: messages, tasks agents claim,
 //! agent status. Each is a [`Board`] write with the document shape the facade built. The
-//! acting subject (for the policy) is the actor, `system` by default.
+//! acting subject (for the policy) is the actor, `system` by default. The facade's other
+//! functions are [`Board`]'s own (`get_message` is `get`, `find_messages` is `find`,
+//! `subscribe`, `stats`), and `write`/`read`/`delete` are [`crate::log`]'s keyed values.
+//! `hot_swap` and its helpers load BEAM code at run time; a Rust binary has nothing to swap.
+//!
+//! port: Blackboard
 
 use crate::board::{Board, Written};
 use crate::doc::Filter;

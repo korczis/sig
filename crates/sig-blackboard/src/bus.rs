@@ -6,6 +6,8 @@
 //! order, into an inbox the subscriber drains; an inbox keeps the newest [`INBOX_CAP`]
 //! events and counts what it dropped. The topic of a board is its id, as the application's
 //! PubSub adapter derived it (`topic_for: fn scope -> scope end`).
+//!
+//! port: Blackboard.Bus
 
 use crate::doc::Doc;
 use crate::glob;

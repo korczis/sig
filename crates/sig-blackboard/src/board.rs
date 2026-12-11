@@ -5,6 +5,8 @@
 //!
 //! The clock is the caller's: every call takes `now` (Unix ms) or reuses the last one, and
 //! the board never moves its clock backwards, so `updated_at` orders the updates it makes.
+//!
+//! port: Blackboard.Core, Blackboard.Core.Ets, Blackboard.Api, Blackboard.Server
 
 use crate::bus::{Bus, Event, Scope};
 use crate::doc::{Doc, Filter};

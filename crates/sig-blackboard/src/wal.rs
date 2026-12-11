@@ -6,6 +6,8 @@
 //!
 //! The serialised form is JSON Lines, one canonical record per line: the host appends lines
 //! to a file, the browser keeps them in memory, both replay the same way.
+//!
+//! port: Blackboard.Wal, Blackboard.Wal.Memory
 
 use crate::doc::Doc;
 use crate::project::canonical;
