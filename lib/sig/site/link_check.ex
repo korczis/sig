@@ -5,7 +5,8 @@ defmodule Sig.Site.LinkCheck do
   fragment must name an element of the page it points to.
 
   A root-relative link must start with the base and name a file below it; a relative link
-  must not climb above the site root. A directory link resolves to its `index.html`. A
+  must not climb above the site root. A directory link resolves to its `index.html`. A path
+  must spell each file's name in its exact case, as GitHub Pages serves it. A
   fragment (`page.html#section`, or `#section` on the same page) must equal the `id` (or the
   `name` of an `<a>`) of an element of the target HTML page; `#` and `#top` mean the top of
   the page, and a fragment holding `=` is page state a script reads (`providers/#status=live`),
@@ -28,9 +29,18 @@ defmodule Sig.Site.LinkCheck do
         {Path.relative_to(page, out), %{links: links(doc), ids: ids(doc)}}
       end)
 
+    # Every file by its exact name: a lookup on a case-insensitive file system (the macOS
+    # default) would accept `Foo.html` for `foo.html`, which GitHub Pages serves as a 404
+    files =
+      out
+      |> Path.join("**")
+      |> Path.wildcard(match_dot: true)
+      |> Enum.filter(&File.regular?/1)
+      |> MapSet.new(&Path.relative_to(&1, out))
+
     for {rel, %{links: links}} <- Enum.sort(pages),
         link <- links,
-        not resolves?(link, rel, out, base, pages) do
+        not resolves?(link, rel, files, base, pages) do
       %{page: rel, link: link}
     end
   end
@@ -57,8 +67,8 @@ defmodule Sig.Site.LinkCheck do
     MapSet.new(ids ++ names)
   end
 
-  # `page` is the linking page relative to `out`; `pages` maps every HTML page to its ids
-  defp resolves?(link, page, out, base, pages) do
+  # `page` is the linking page relative to the site root, `files` holds every file; `pages` maps every HTML page to its ids
+  defp resolves?(link, page, files, base, pages) do
     {path, fragment} = split(link)
 
     cond do
@@ -74,14 +84,14 @@ defmodule Sig.Site.LinkCheck do
       String.starts_with?(path, "/") ->
         String.starts_with?(path, base) and
           target_ok?(
-            out,
+            files,
             path |> String.replace_prefix(base, "") |> Path.split(),
             fragment,
             pages
           )
 
       true ->
-        target_ok?(out, Path.split(Path.dirname(page)) ++ Path.split(path), fragment, pages)
+        target_ok?(files, Path.split(Path.dirname(page)) ++ Path.split(path), fragment, pages)
     end
   end
 
@@ -101,21 +111,21 @@ defmodule Sig.Site.LinkCheck do
   end
 
   # the segments of a path below the site root; a `..` above the root resolves to nothing
-  defp target_ok?(out, segments, fragment, pages) do
+  defp target_ok?(files, segments, fragment, pages) do
     with {:ok, parts} <- normalize(segments, []),
-         {:ok, rel} <- file(out, parts) do
+         {:ok, rel} <- file(files, parts) do
       fragment_ok?(rel, fragment, pages)
     else
       _ -> false
     end
   end
 
-  defp file(out, parts) do
+  defp file(files, parts) do
     index = Path.join(parts ++ ["index.html"])
 
     cond do
-      parts != [] and File.regular?(Path.join([out | parts])) -> {:ok, Path.join(parts)}
-      File.regular?(Path.join(out, index)) -> {:ok, index}
+      parts != [] and MapSet.member?(files, Path.join(parts)) -> {:ok, Path.join(parts)}
+      MapSet.member?(files, index) -> {:ok, index}
       true -> :missing
     end
   end

@@ -282,7 +282,8 @@ defmodule Sig.SiteTest do
       <a href="../x.css">above the root</a> <img src="nope.png"> <a href="a/../x.css">ok</a>
       <h1 id="here">h</h1> <a href="#here">ok</a> <a href="#">ok</a> <a href="#gone">gone</a>
       <a href="a/index.html#old">ok</a> <a href="/b/a/#f">ok</a> <a href="a/#nope">no id</a>
-      <a href="x.css#any">not HTML</a> <a href="a/#status=live">page state</a> <a href="http://localhost:4000%22">unparseable</a>
+      <a href="x.css#any">not HTML</a> <a href="a/#status=live">page state</a>
+      <a href="X.css">wrong case</a> <a href="A/">wrong case</a> <a href="/b/a/INDEX.html">case</a> <a href="http://localhost:4000%22">unparseable</a>
       """)
 
       %{out: out}
@@ -295,7 +296,10 @@ defmodule Sig.SiteTest do
                "#gone",
                "../x.css",
                "/a/",
+               "/b/a/INDEX.html",
                "/b/missing.html",
+               "A/",
+               "X.css",
                "a/#nope",
                "http://localhost:4000%22",
                "nope.png"

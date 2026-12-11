@@ -105,6 +105,31 @@ defmodule Mix.Tasks.DocsValidateTest do
            ]
   end
 
+  # macOS file systems ignore case by default, git and Linux (CI, GitHub Pages) do not
+  test "refuses a link whose case differs from the file or directory it names", %{root: root} do
+    write(root, [
+      {"README.md",
+       "[a](docs/IDEA-0012-x.md) [b](Docs/idea-0012-x.md) [ok](docs/idea-0012-x.md)\n"},
+      {"docs/idea-0012-x.md", "[up](../readme.md) [dir](../DOCS/) [root](../)\n"}
+    ])
+
+    git(root, ["init", "-q"])
+
+    assert_raise Mix.Error,
+                 "docs.validate: 2 files, 6 relative links: 4 broken, 0 into git-ignored paths",
+                 fn -> File.cd!(root, fn -> Validate.run([]) end) end
+
+    broken = "(no such file or directory in the repository)"
+
+    assert output() == [
+             "  README.md:1: broken link Docs/idea-0012-x.md #{broken}",
+             "  README.md:1: broken link docs/IDEA-0012-x.md #{broken}",
+             "  docs/idea-0012-x.md:1: broken link ../DOCS/ #{broken}",
+             "  docs/idea-0012-x.md:1: broken link ../readme.md #{broken}",
+             "2 files, 6 relative links: 4 broken, 0 into git-ignored paths"
+           ]
+  end
+
   test "warns on a link into a git-ignored path, and fails on it with --strict", %{root: root} do
     write(root, [
       {".gitignore", "build/\n"},

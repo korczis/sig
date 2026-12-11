@@ -4,7 +4,9 @@ defmodule Mix.Tasks.Docs.Validate do
 
   A relative link is a Markdown link (`[text](target)`, an image, or a reference definition
   `[id]: target`) whose target has no URL scheme and does not start with `#`. Its target,
-  without `#fragment` or `?query`, must name a file or directory inside the repository:
+  without `#fragment` or `?query`, must name a file or directory inside the repository, every
+  segment in exactly the case of the entry it names (a case-insensitive file system, the macOS
+  default, would otherwise accept a link that every Linux checkout breaks), and is read
   relative to the linking file, or to the repository root when it starts with `/`. Links in
   fenced code blocks and in inline code are examples, not links, and are skipped.
 
@@ -187,7 +189,7 @@ defmodule Mix.Tasks.Docs.Validate do
         {file, line, target, resolve(file, target, root)}
       end)
       |> Enum.split_with(fn {_file, _line, _target, path} ->
-        path == :outside or not File.exists?(Path.join(root, path))
+        path == :outside or not exists_exactly?(root, path)
       end)
 
     ignored = ignored_paths(existing |> Enum.map(&elem(&1, 3)) |> Enum.uniq(), root)
@@ -199,6 +201,26 @@ defmodule Mix.Tasks.Docs.Validate do
         end
 
     Enum.sort_by(issues, &{&1.file, &1.line, &1.target})
+  end
+
+  # Each segment must be an entry of its directory under exactly that name. `File.exists?`
+  # follows the file system, and the case-insensitive one macOS uses by default found
+  # `IDEA-0012-x.md` where git and every Linux checkout (CI, GitHub Pages) hold `idea-0012-x.md`
+  defp exists_exactly?(_root, "."), do: true
+
+  defp exists_exactly?(root, path) do
+    path
+    |> Path.split()
+    |> Enum.reduce_while(root, fn segment, dir ->
+      case File.ls(dir) do
+        {:ok, names} ->
+          if segment in names, do: {:cont, Path.join(dir, segment)}, else: {:halt, nil}
+
+        {:error, _} ->
+          {:halt, nil}
+      end
+    end)
+    |> is_binary()
   end
 
   defp issue(kind, {file, line, target, _path}),
