@@ -14,7 +14,8 @@ test('the quality page shows the numbers of api/quality.json', async ({ page }) 
   await expect(page.locator(QUALITY.exunit)).toHaveText(String(data.tests.exunit));
   await expect(page.locator(QUALITY.rust)).toHaveText(String(data.tests.rust));
   await expect(page.locator(QUALITY.tests)).toHaveCount(data.tests.places.length);
-  await expect(page.locator(QUALITY.done)).toHaveText(String(data.port.done_percent));
+  // the page prints one decimal (100.0); the JSON number is the same value
+  expect(Number(await page.locator(QUALITY.done).textContent())).toBe(data.port.done_percent);
   if (data.coverage === null) {
     await expect(page.locator(QUALITY.noReport)).toBeVisible();
   } else {
