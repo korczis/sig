@@ -18,7 +18,13 @@
 //! may leave the machine [`crate::llm::guard`] judges it, and nothing is posted when it
 //! refuses.
 //!
+//! The controller's OpenApiSpex schemas are the tools' own: `ChatRequest` is
+//! `chat_message`'s input schema, `ChatResponse` its output schema, `ChatErrorResponse` and
+//! `FallbackResponse` the body of its refusal (`error` and `fallback`).
+//!
 //! port: SigWeb.ChatController
+//! port: SigWeb.Schemas.Chat, SigWeb.Schemas.Chat.ChatRequest, SigWeb.Schemas.Chat.ChatResponse
+//! port: SigWeb.Schemas.Chat.ChatErrorResponse, SigWeb.Schemas.Chat.FallbackResponse
 
 use super::tools::{object, shape, Refusal, Tool};
 use super::Ctx;
