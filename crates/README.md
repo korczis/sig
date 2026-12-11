@@ -244,4 +244,6 @@ CI (`.github/workflows/ci.yml`) runs the same on a hosted GitHub runner, with th
 `.tool-versions` pins (`rust 1.90.0`): job `rust` runs `cargo fmt --all -- --check`,
 `cargo clippy --workspace --all-targets --locked -- -D warnings` and
 `cargo test --workspace --locked` (the runner has neither `majordomus` nor AlgoGlyph, so those
-tests skip), and job `wasm` runs `scripts/wasm.sh` under the node `.node-version` pins.
+tests skip), then the wave-4 ports `sig docs check --strict` and `sig port status --check`
+(the `mix docs.validate` and `mix docs.sync` steps of job `elixir` stay until Elixir retires);
+job `wasm` runs `scripts/wasm.sh` under the node `.node-version` pins.
