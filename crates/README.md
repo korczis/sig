@@ -230,11 +230,15 @@ Or in a project's `.mcp.json`:
 
 | Tool | Input (required in bold) | Answer |
 | --- | --- | --- |
-| `osint_providers` | `live`, `country`, `feature` | `{count, providers}`: summaries, env variable names only |
+| `osint_providers` | `live`, `country`, `feature`, `region`, `category` | `{count, providers}`: summaries, env variable names only |
 | `osint_normalize` | **`query`** | the query's class (`ico` with the check digit judged, `dic`, `name`, ...) |
-| `osint_search` | **`query`**, `providers`, `max`, `timeout_ms`, `strategy` | the merged search: `results`, `metadata`, per-provider `providers` |
+| `osint_search` | **`query`**, `providers`, `max`, `timeout_ms`, `strategy` (all, any, primary_first, prioritized), `type`, `dedup` | the coordinated search: `results`, `metadata`, per-provider `providers` |
 | `osint_entity` | **`id`**, **`provider`**, `max` | one entity; `not_found` is a refusal |
 | `osint_relationships`, `osint_documents` | **`id`**, **`provider`**, `max` | `{provider, id, count, relationships \| documents}` |
+| `osint_report` | **`input`** (a query or `{ico, name, ...}`), `mode` (quick, investigate), `relationships`, `financial`, `documents`, `max`, `timeout_ms` | the unified intelligence report |
+| `osint_health` | `providers` | `{summary, providers}`: stubs at once, live providers by a probe |
+| `osint_stats` | none | the registry's statistics, no request |
+| `osint_validate` | `provider`, `strict` | the provider contract report, `outcome` completed or failed |
 | `bb_put` | **`doc`** (needs `value`), `board` | `{doc, wal_seq}`: the stored document (port of `POST /api/blackboard/emit`) |
 | `bb_get` | **`id`**, `board` | `{doc}`; `not_found` is a refusal |
 | `bb_list` | `ns`, `topic`, `kind`, `filters`, `since`, `limit` (max 500), `board` | `{items, pagination}` (port of `messages` and `entries`; poll from `next_seq` instead of the SSE `subscribe`) |
@@ -254,7 +258,8 @@ JSON as text) conforming to its output schema, redacted as `sig dev` redacts; a 
 result with `isError: true` and `{"error": ...}`. Resources: `sig://osint/providers`,
 `sig://port/ledger`. `crates/sig-cli/tests/mcp.rs` drives the binary over stdio: the
 handshake, every tool's happy and error path, malformed JSON-RPC, batches and resources; the
-OSINT tools ask a recorded ARES on loopback (`SIG_SHARE` pointing at a copy of its provider
+OSINT tools go through `sig osint`'s host (the coordinator, retries, rate limit and cache) and
+in the tests ask a recorded ARES on loopback (`SIG_SHARE` pointing at a copy of its provider
 file), never the network.
 
 ## Static JSON API (`sig api`)

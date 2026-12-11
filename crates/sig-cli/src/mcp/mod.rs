@@ -23,6 +23,7 @@
 //!
 //! port: SigWeb.BlackboardController, SigWeb.SSE
 
+pub mod osint;
 pub mod schema;
 pub mod tools;
 

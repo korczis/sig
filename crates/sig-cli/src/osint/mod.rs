@@ -241,12 +241,7 @@ pub fn main_with(
             let ctx = make(&reg);
             let mut out = report(&ctx, &reg, &input, &o)?;
             if quick {
-                let entities: Vec<Value> = out["entities"]
-                    .as_array()
-                    .map(|e| e.iter().take(10).cloned().collect())
-                    .unwrap_or_default();
-                out = json!({"query": out["query"], "count": entities.len(),
-                             "entities": entities});
+                out = quick_view(out);
             }
             events(&ctx, args, &mut out);
             Ok(out)
@@ -286,7 +281,17 @@ pub fn main_with(
     }
 }
 
-fn reason(o: Outcome) -> String {
+/// `quick_search/2`'s answer: the query and its first ten entities.
+pub fn quick_view(out: Value) -> Value {
+    let entities: Vec<Value> = out["entities"]
+        .as_array()
+        .map(|e| e.iter().take(10).cloned().collect())
+        .unwrap_or_default();
+    json!({"query": out["query"], "count": entities.len(), "entities": entities})
+}
+
+/// An operation's failure as the message a caller sees.
+pub fn reason(o: Outcome) -> String {
     match o {
         Outcome::Error(e) | Outcome::Crashed(e) => e,
         Outcome::Ok(n) => format!("{n} results"),

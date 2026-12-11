@@ -105,6 +105,10 @@ fn initialize_negotiates_and_lists_the_tools_with_schemas() {
         "osint_entity",
         "osint_relationships",
         "osint_documents",
+        "osint_report",
+        "osint_health",
+        "osint_stats",
+        "osint_validate",
         "bb_put",
         "bb_get",
         "bb_list",
@@ -693,4 +697,93 @@ fn answers_are_redacted_as_sig_dev_redacts() {
     assert!(!out[0].to_string().contains(&token));
     let verify = ok(&out[1]);
     assert_eq!(verify["wal"], "~/blackboard/default.wal.jsonl", "{verify}");
+}
+
+#[test]
+fn osint_report_health_stats_and_validate() {
+    let h = home();
+    let share = share_with_ares(h.path(), &recorded_ares());
+    let lines: Vec<String> = [
+        call(1, "osint_report", json!({"input": "Škoda Auto"})),
+        call(
+            2,
+            "osint_report",
+            json!({"input": {"name": "Škoda Auto"}, "mode": "quick"}),
+        ),
+        call(
+            3,
+            "osint_report",
+            json!({"input": "Škoda Auto", "relationships": true,
+                                       "financial": true, "documents": true, "max": 5,
+                                       "timeout_ms": 10000}),
+        ),
+        call(4, "osint_report", json!({"input": 5})),
+        call(5, "osint_health", json!({"providers": ["ares"]})),
+        call(6, "osint_health", json!({"providers": ["nope"]})),
+        call(7, "osint_stats", json!({})),
+        call(
+            8,
+            "osint_validate",
+            json!({"provider": "ares", "strict": true}),
+        ),
+        call(9, "osint_validate", json!({"provider": "nope"})),
+        call(
+            10,
+            "osint_search",
+            json!({"query": "00177041", "strategy": "primary_first",
+                                        "type": "entity", "dedup": false}),
+        ),
+        call(
+            11,
+            "osint_providers",
+            json!({"region": "Central Europe",
+                                           "category": "business_registry"}),
+        ),
+        call(12, "osint_report", json!({"input": {}})),
+        call(13, "osint_report", json!({"input": "00177041"})),
+    ]
+    .iter()
+    .map(Value::to_string)
+    .collect();
+    let out = session_with(h.path(), &[("SIG_SHARE", &share)], &[], &lines);
+    let report = ok(&out[0]);
+    assert!(report.to_string().contains("00177041"), "{report}");
+    assert!(
+        report["entities"].as_array().is_some_and(|e| !e.is_empty()),
+        "{report}"
+    );
+    let quick = ok(&out[1]);
+    assert_eq!(
+        quick["count"].as_u64().unwrap() as usize,
+        quick["entities"].as_array().unwrap().len()
+    );
+    assert!(quick.get("metadata").is_none(), "{quick}");
+    // an IČO asks the Czech-region providers only: none in this share
+    let deep = ok(&out[2]);
+    assert!(!deep["entities"].as_array().unwrap().is_empty(), "{deep}");
+    let by_ico = ok(&out[12]);
+    assert_eq!(by_ico["query"]["type"], "ico");
+    assert_eq!(by_ico["metadata"]["providers_queried"], 0);
+    assert_eq!(out[3]["error"]["code"], -32602);
+    let health = ok(&out[4]);
+    assert!(
+        health["providers"]["ares"]["status"].is_string(),
+        "{health}"
+    );
+    assert!(health["summary"].is_object());
+    assert!(refused(&out[5])["error"].as_str().unwrap().contains("nope"));
+    assert!(ok(&out[6]).is_object());
+    let valid = ok(&out[7]);
+    assert_eq!(valid["outcome"], "completed", "{valid}");
+    assert_eq!(valid["providers"], 1);
+    assert!(refused(&out[8])["error"].is_string());
+    let search = ok(&out[9]);
+    assert_eq!(search["results"][0]["ico"], "00177041", "{search}");
+    let providers = ok(&out[10]);
+    assert!(providers["providers"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|p| p["id"] == "ares"));
+    assert!(refused(&out[11])["error"].is_string(), "{}", out[11]);
 }

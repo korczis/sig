@@ -72,13 +72,16 @@ pub const TOOLS: &[Tool] = &[
         title: "OSINT providers",
         description: "The OSINT provider catalogue (share/osint/providers): id, name, country, \
             region, category, features, live, the operations each defines and the environment \
-            variables it reads (names only). Filters: live, country (ISO code), feature.",
+            variables it reads (names only). Filters: live, country (ISO code), feature, region, \
+            category.",
         input: || {
             object(
                 json!({
                     "live": {"type": "boolean", "description": "Only live (true) or stub (false) providers."},
                     "country": {"type": "string", "minLength": 2, "description": "Country code, case-insensitive (CZ)."},
                     "feature": {"type": "string", "minLength": 1, "description": "A feature the provider declares (entity_search)."},
+                    "region": {"type": "string", "minLength": 1, "description": "A region (Central Europe)."},
+                    "category": {"type": "string", "minLength": 1, "description": "A category (business_registry)."},
                 }),
                 &[],
             )
@@ -118,8 +121,9 @@ pub const TOOLS: &[Tool] = &[
     Tool {
         name: "osint_search",
         title: "Search OSINT providers",
-        description: "Search public registries in parallel (sig osint search): every live \
-            provider, or the ones named (a stub answers only when named, with no results). \
+        description: "A coordinated search of public registries (sig osint search): every \
+            live provider, or the ones named (a stub answers only when named, with no results), \
+            in the strategy's phases, through retries, a rate limit and a cache. \
             Answers the merged, deduplicated results (each with __provider__), the metadata \
             (totals, successful and failed providers) and each provider's status, count and \
             error. Makes HTTP requests to the providers' public endpoints.",
@@ -131,7 +135,11 @@ pub const TOOLS: &[Tool] = &[
                                   "description": "Provider ids (default: every live provider)."},
                     "max": {"type": "integer", "minimum": 1, "maximum": 100, "description": "Results per provider."},
                     "timeout_ms": {"type": "integer", "minimum": 1, "maximum": 120000, "description": "Deadline of the whole search (default 30000)."},
-                    "strategy": {"type": "string", "enum": ["all", "any"], "description": "all waits for every provider; any stops at the first with results."},
+                    "strategy": {"type": "string", "enum": ["all", "any", "primary_first", "prioritized"],
+                                 "description": "all waits for every provider; any stops at the first with results; primary_first asks the primary providers first; prioritized goes by priority."},
+                    "type": {"type": "string", "enum": ["all", "entity", "document", "relationship"],
+                             "description": "The providers whose features fit (default all)."},
+                    "dedup": {"type": "boolean", "description": "Merge duplicates (default true)."},
                 }),
                 &["query"],
             )
@@ -168,6 +176,85 @@ pub const TOOLS: &[Tool] = &[
         provider (sig osint documents): {provider, id, count, documents}; a provider without \
         the operation answers none."
     ),
+    Tool {
+        name: "osint_report",
+        title: "OSINT intelligence report",
+        description: "The unified search's intelligence report (sig osint report): the input \
+            (an IČO, a name, or {ico, name, ...}) searched over the providers that fit it, the \
+            entities found with confidence, and on request their relationships, financial \
+            and document sections. mode quick answers the first ten entities; investigate \
+            includes every section.",
+        input: || {
+            object(
+                json!({
+                    "input": {"type": ["string", "object"], "description": "A query, or an object such as {\"ico\": \"00177041\"}."},
+                    "mode": {"type": "string", "enum": ["default", "quick", "investigate"]},
+                    "relationships": {"type": "boolean"},
+                    "financial": {"type": "boolean"},
+                    "documents": {"type": "boolean"},
+                    "max": {"type": "integer", "minimum": 1, "maximum": 1000},
+                    "timeout_ms": {"type": "integer", "minimum": 1, "maximum": 120000},
+                }),
+                &["input"],
+            )
+        },
+        output: || shape(json!({"query": {}}), &["query"]),
+        read_only: true,
+        destructive: false,
+        open_world: true,
+    },
+    Tool {
+        name: "osint_health",
+        title: "OSINT provider health",
+        description: "The health of the named providers, or of all (sig osint health): a stub \
+            at once, a live provider by a probe search within its timeout, all in parallel. \
+            Answers {summary, providers}.",
+        input: || {
+            object(
+                json!({"providers": {"type": "array", "minItems": 1,
+                                     "items": {"type": "string", "minLength": 1}}}),
+                &[],
+            )
+        },
+        output: || {
+            shape(
+                json!({"summary": {"type": "object"}, "providers": {"type": "object"}}),
+                &["summary", "providers"],
+            )
+        },
+        read_only: true,
+        destructive: false,
+        open_world: true,
+    },
+    Tool {
+        name: "osint_stats",
+        title: "OSINT registry statistics",
+        description: "The provider registry's statistics (sig osint stats): counts by \
+            country, region, category, feature and liveness. No request is made.",
+        input: || object(json!({}), &[]),
+        output: || shape(json!({}), &[]),
+        read_only: true,
+        destructive: false,
+        open_world: false,
+    },
+    Tool {
+        name: "osint_validate",
+        title: "Validate the OSINT providers",
+        description: "Every provider file against the provider contract (sig osint validate): \
+            errors, and with strict the warnings (a stale generated stub), outcome completed \
+            or failed. A failed report is an answer, not a refusal.",
+        input: || {
+            object(
+                json!({"provider": {"type": "string", "minLength": 1},
+                       "strict": {"type": "boolean"}}),
+                &[],
+            )
+        },
+        output: || shape(json!({"outcome": {"type": "string"}}), &["outcome"]),
+        read_only: true,
+        destructive: false,
+        open_world: false,
+    },
     Tool {
         name: "port_status",
         title: "Port ledger",
@@ -437,44 +524,7 @@ pub fn call(ctx: &Ctx, params: &Value) -> Result<Value, RpcError> {
 
 fn run(ctx: &Ctx, name: &str, a: &Value) -> Result<Value, Refusal> {
     match name {
-        "osint_providers" => {
-            let reg = crate::osint::load(&ctx.share.join("osint/providers"))?;
-            let mut req = json!({"op": "osint.providers",
-                "providers": reg.providers.values().collect::<Vec<_>>()});
-            for k in ["live", "country", "feature"] {
-                if !a[k].is_null() {
-                    req[k] = a[k].clone();
-                }
-            }
-            Ok(sig_osint::eval(&req)?)
-        }
-        "osint_normalize" => Ok(json!(sig_osint::query::normalize(
-            a["query"].as_str().unwrap_or_default()
-        ))),
-        "osint_search" => {
-            let mut args = vec!["search".to_string(), str(a, "query")];
-            for p in a["providers"].as_array().into_iter().flatten() {
-                args.extend(["--provider".into(), p.as_str().unwrap_or_default().into()]);
-            }
-            for (k, flag) in [("max", "--max"), ("timeout_ms", "--timeout")] {
-                if let Some(n) = a[k].as_u64() {
-                    args.extend([flag.to_string(), n.to_string()]);
-                }
-            }
-            if let Some(s) = a["strategy"].as_str() {
-                args.extend(["--strategy".into(), s.into()]);
-            }
-            Ok(crate::osint::main(&ctx.share, &args)?)
-        }
-        "osint_entity" | "osint_relationships" | "osint_documents" => {
-            let op = name.trim_start_matches("osint_");
-            let mut args = vec![op.to_string(), str(a, "id"), "--provider".into()];
-            args.push(str(a, "provider"));
-            if let Some(n) = a["max"].as_u64() {
-                args.extend(["--max".into(), n.to_string()]);
-            }
-            Ok(crate::osint::main(&ctx.share, &args)?)
-        }
+        n if n.starts_with("osint_") => super::osint::run(ctx, n, a),
         "port_status" => port_status(ctx, a),
         "bb_put" | "bb_get" | "bb_list" | "bb_search" | "bb_verify" | "bb_stats" => {
             bb(ctx, name, a)
