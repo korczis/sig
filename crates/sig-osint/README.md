@@ -1,7 +1,8 @@
 # sig-osint
 
-SIG's OSINT core: providers as data, query normalisation, request plans, response parsing and
-result merging. No I/O; it builds natively and for `wasm32-unknown-unknown`, where `sig-core`'s
+SIG's OSINT core: providers as data, query normalisation, request plans, response parsing,
+search strategies and merging, the unified report, the registry's health and statistics, and
+the state machines of retries, rate limits and the response cache. No I/O; it builds natively and for `wasm32-unknown-unknown`, where `sig-core`'s
 `eval` reaches it as the `osint.*` operations.
 
 ## The pieces
@@ -13,7 +14,29 @@ result merging. No I/O; it builds natively and for `wasm32-unknown-unknown`, whe
 | `search` | `plan(provider, operation, query, options)` gives the request to make (or an answer that needs none); `parse(provider, operation, query, options, status, body)` gives the normalised entities; `single` takes an `entity` operation's first entity or `not_found`. |
 | `expr` | The mapping language a response is read with (paths, templates, literals, operations). |
 | `markup` | A lenient HTML/XML reader into a JSON tree, and a CSS selector subset over it. |
-| `merge` | What the Elixir `Coordinator` did with the answers: cap, tag with `__provider__`, deduplicate by `id`, else `ico`, else the whole result, count. |
+| `merge` | The answers of a plain fan-out merged by `coordinator::assemble`. |
+| `coordinator` | `Sig.OSINT.Coordinator`: provider selection by search type, the strategies `all`, `any`, `primary_first` and `prioritized` as phases the host runs, per-provider and global timeouts, crash and timeout results, and the assembly (cap, tag with `__provider__`, deduplicate by `id`, else `ico`, else the whole tagged result, basic or full metadata). |
+| `registry` | `Sig.OSINT.ProviderRegistry` and `ProviderAdapter`: provider info, region and category lookups, search and lookup statistics, health from a probe search (stubs report `stub` without one), registry statistics, and the activities the application broadcast on PubSub (drained by the host's `--events`). |
+| `unified` | `Sig.OSINT.UnifiedSearch` beyond input detection: provider choice by query type and region, entity extraction and deduplication, relationship enrichment, the intelligence report (summary, key findings, visualization graph). |
+| `http` | `Sig.OSINT.HTTPClient`'s decisions: the retry policy (3 retries, 1 s linear backoff on transport failures, 408, 429 and 5xx), URL building, body decoding. A provider operation opts in with `retries:`. |
+| `rate` | `HTTPClient.RateLimiter`: a per-domain token bucket with a daily count, slowed down for `retry_after` when a server answers 429. |
+| `cache` | `HTTPClient.Cache`: GET responses keyed by method, URL and hashes of body and headers, with TTLs, LRU eviction and statistics. |
+| `stub` | `ProviderGenerator`: a new stub provider from its info (required fields, `live: false`). |
+| `validate` | The provider contract `sig osint validate` checks (ids, required keys, the definition, live providers with a search, stub shape, duplicate ids). |
+
+The clock is the caller's (`now` in milliseconds), so every state machine runs the same in
+wasm32 and in tests. `sig osint` (in `sig-cli`) owns the threads, the sockets and the sleeps.
+
+### Judged, not ported
+
+`share/port/map.yaml` records why the rest of `lib/sig/osint/` has no Rust counterpart:
+`Sig.OSINT.Storage`, `Storage.Postgres`, `Storage.Schema.*` and `Event.*` were an
+Ecto/Postgres system of record with PubSub sync (SIG keeps no OSINT database);
+`Storage.KuzuDB` was a mock; `Storage.MeiliSearch` indexed private results into a hosted
+server with fake embeddings; `HelperServicesRegistry` named modules that never existed.
+`AgentIntegration` moves with the agents (`sig-agents`). The `Coordinator`'s
+`enhanced_search` (semantic and hybrid search over that index) and its `:telemetry` events
+went with them.
 
 `build.rs` embeds every provider file as one JSON registry (`Registry::embedded()`), so the
 wasm32 module lists providers without reading a file. The host (`sig osint`) reads the same

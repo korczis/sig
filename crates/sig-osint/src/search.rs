@@ -35,6 +35,9 @@ pub struct HttpRequest {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub body: Option<String>,
     pub timeout_ms: u64,
+    /// The operation's retry policy, when it retries at all.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub retry: Option<crate::http::RetryPolicy>,
 }
 
 /// The caller's options: `max_results` (the provider's default when absent) and the values
@@ -240,6 +243,10 @@ pub fn plan(provider: &Provider, op: &str, query: &str, opts: &Options) -> Plan 
             headers,
             body,
             timeout_ms: search.timeout_ms,
+            retry: (search.retries > 0).then_some(crate::http::RetryPolicy {
+                retries: search.retries,
+                delay_ms: search.retry_delay_ms,
+            }),
         })
     };
     match build() {

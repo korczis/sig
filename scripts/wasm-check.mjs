@@ -53,6 +53,12 @@ const cases = [
     (r) => r.ok && r.results.length === 1 && r.results[0].id === "wms_layer_KN"],
   [{ op: "osint.merge", answers: [{ provider: "b", status: "ok", results: [{ id: "1" }] }, { provider: "a", status: "ok", results: [{ id: "1" }] }] },
     (r) => r.results.length === 1 && r.results[0].__provider__ === "a"],
+  [{ op: "osint.plan", provider: "cuzk", query: "kn" }, (r) => r.step === "request" && r.retry.retries === 3],
+  [{ op: "osint.select", search_type: "relationship" }, (r) => r.providers.length > 0 && !r.providers.includes("dph")],
+  [{ op: "osint.input", input: { color: "blue" } }, (r) => !r.ok && /search field/.test(r.error)],
+  [{ op: "osint.input", input: "someone@example.com" }, (r) => r.ok && r.query.type === "email" && r.search === "someone@example.com"],
+  [{ op: "osint.validate", files: [{ stem: "x", value: { id: "x", name: "X", country: "CZ", primary: false, priority: 5, reliability: 0.5, features: [], live: true }, generated: false }] },
+    (r) => !r.ok && r.report.errors.some(([, p]) => p === "live_without_search")],
 ];
 
 // The Blackboard (bb.*): a live board in the module, the same answers as the native tests.

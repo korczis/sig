@@ -5,13 +5,26 @@
 //! entities ([`search::parse`]), in the mapping language of [`expr`]. The host makes the
 //! HTTP exchange between the two and merges the providers' answers with [`merge::merge`].
 //! [`query::normalize`] classifies a query (IČO with its check digit, DIČ, name, ...).
+//!
+//! Around a search: [`coordinator`] (which providers, in which phases, one result),
+//! [`registry`] (entries, health, statistics, activities), [`unified`] (the intelligence
+//! report), [`http`], [`cache`] and [`rate`] (retries, response cache, per-domain token
+//! bucket, all with the caller's clock), [`stub`] and [`validate`] (the provider contract).
 
+pub mod cache;
+pub mod coordinator;
 pub mod expr;
+pub mod http;
 pub mod markup;
 pub mod merge;
 pub mod model;
 pub mod query;
+pub mod rate;
+pub mod registry;
 pub mod search;
+pub mod stub;
+pub mod unified;
+pub mod validate;
 
 pub use model::Provider;
 
@@ -118,13 +131,18 @@ fn str_field<'a>(req: &'a Value, k: &str) -> Result<&'a str, String> {
 /// The `osint.*` operations of `sig-core`'s `eval`. A request may carry its own
 /// `providers` (a list of definitions) instead of the embedded registry.
 ///
-/// * `osint.providers` (`live`, `country`, `feature`: filters) -> `{count, providers}`
+/// * `osint.providers` (`live`, `country`, `feature`, `region`, `category`: filters) ->
+///   `{count, providers}`
 /// * `osint.normalize` (`query`) -> the classification
 /// * `osint.plan` (`provider`, `operation`, `query`, `max_results`, `env`) -> the request
 /// * `osint.parse` (`provider`, `operation`, `query`, `status`, `body`, ...) ->
 ///   `{ok, results | error}`; `operation` is `search` (default), `entity`, `relationships`
 ///   or `documents`
 /// * `osint.merge` (`answers`, `max_per_provider`, `strategy`) -> the merged search
+/// * `osint.select` (`named`, `search_type`) -> the providers a coordinated search asks
+/// * `osint.input` (`input`: a string or a map) -> the unified search's query, its search
+///   text and providers, or `{ok: false, error}`
+/// * `osint.validate` (`files`: `[{stem, value, generated}]`, `only`) -> the contract report
 pub fn eval(req: &Value) -> Result<Value, String> {
     let op = str_field(req, "op")?;
     let registry = || match req.get("providers") {
@@ -137,12 +155,16 @@ pub fn eval(req: &Value) -> Result<Value, String> {
             let live = req.get("live").and_then(Value::as_bool);
             let country = req.get("country").and_then(Value::as_str);
             let feature = req.get("feature").and_then(Value::as_str);
+            let region = req.get("region").and_then(Value::as_str);
+            let category = req.get("category").and_then(Value::as_str);
             let list: Vec<Value> = reg
                 .providers
                 .values()
                 .filter(|p| live.is_none_or(|l| p.live == l))
                 .filter(|p| country.is_none_or(|c| p.country.eq_ignore_ascii_case(c)))
                 .filter(|p| feature.is_none_or(|f| p.features.iter().any(|x| x == f)))
+                .filter(|p| region.is_none_or(|r| p.region.as_deref() == Some(r)))
+                .filter(|p| category.is_none_or(|c| p.category.as_deref() == Some(c)))
                 .map(summary)
                 .collect();
             json!({"count": list.len(), "providers": list})
@@ -188,6 +210,52 @@ pub fn eval(req: &Value) -> Result<Value, String> {
                 .and_then(Value::as_u64)
                 .unwrap_or(0);
             merge::merge(answers, max, strategy, elapsed)
+        }
+        "osint.select" => {
+            let reg = registry()?;
+            let named: Option<Vec<String>> = req.get("named").and_then(Value::as_array).map(|l| {
+                l.iter()
+                    .filter_map(|v| v.as_str().map(String::from))
+                    .collect()
+            });
+            let st = req
+                .get("search_type")
+                .and_then(Value::as_str)
+                .unwrap_or("all");
+            let ids: Vec<String> = coordinator::select(&reg, named.as_deref(), st)
+                .into_iter()
+                .map(|p| p.id)
+                .collect();
+            json!({"providers": ids})
+        }
+        "osint.input" => {
+            let reg = registry()?;
+            match unified::input(req.get("input").unwrap_or(&Value::Null)) {
+                Ok(q) => {
+                    let ids: Vec<String> = unified::select(&reg, &q)
+                        .into_iter()
+                        .map(|p| p.id)
+                        .collect();
+                    json!({"ok": true, "query": q, "search": unified::search_value(&q),
+                           "providers": ids})
+                }
+                Err(error) => json!({"ok": false, "error": error}),
+            }
+        }
+        "osint.validate" => {
+            let files: Vec<validate::File> = req
+                .get("files")
+                .and_then(Value::as_array)
+                .ok_or("bad_request: files is required")?
+                .iter()
+                .map(|f| validate::File {
+                    stem: f["stem"].as_str().unwrap_or("").to_string(),
+                    value: f["value"].clone(),
+                    generated: f["generated"].as_bool().unwrap_or(false),
+                })
+                .collect();
+            let r = validate::validate(&files, req.get("only").and_then(Value::as_str));
+            json!({"ok": r.errors.is_empty(), "report": r})
         }
         other => return Err(format!("bad_request: unknown op {other}")),
     })

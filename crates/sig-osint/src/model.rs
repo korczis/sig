@@ -82,6 +82,25 @@ impl Provider {
         })
     }
 
+    /// The data types the provider serves (`entity`, `document`, `relationship`): its
+    /// `data_types`, all three when it declares none (`Sig.OSINT.Providers`' default).
+    pub fn data_types(&self) -> Vec<String> {
+        match self.extra.get("data_types").and_then(Value::as_array) {
+            Some(list) => list
+                .iter()
+                .filter_map(|v| v.as_str().map(str::to_string))
+                .collect(),
+            None => ["entity", "document", "relationship"]
+                .map(String::from)
+                .to_vec(),
+        }
+    }
+
+    /// Whether a search of `search_type` (`all` or a data type) asks this provider.
+    pub fn supports(&self, search_type: &str) -> bool {
+        search_type == "all" || self.data_types().iter().any(|t| t == search_type)
+    }
+
     /// The environment variables any operation reads (secrets are read by the host).
     pub fn env_names(&self) -> Vec<String> {
         let mut names: Vec<String> = OPERATIONS
@@ -103,6 +122,14 @@ fn default_timeout() -> u64 {
     15_000
 }
 
+fn default_retry_delay() -> u64 {
+    1_000
+}
+
+fn is_zero(n: &u32) -> bool {
+    *n == 0
+}
+
 /// How a live provider searches.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Search {
@@ -117,6 +144,13 @@ pub struct Search {
     pub max_results_cap: Option<u64>,
     #[serde(default = "default_timeout")]
     pub timeout_ms: u64,
+    /// How many times the host retries a transient failure (status 0, 408, 429, 5xx); 0, one
+    /// attempt, unless the provider says otherwise (see [`crate::http`]).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub retries: u32,
+    /// The delay between those attempts.
+    #[serde(default = "default_retry_delay")]
+    pub retry_delay_ms: u64,
     /// Headers of every request; values are templates (`{env.NAME}`).
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
     pub headers: IndexMap<String, String>,

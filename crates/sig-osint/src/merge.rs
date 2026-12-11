@@ -1,10 +1,8 @@
-//! What `Sig.OSINT.Coordinator` does with the providers' answers: cap each provider's
-//! results, tag every result with its provider, deduplicate by `id`, else `ico`, else the
-//! whole result (the first one wins), and count successes and failures.
+//! A provider's answer as the host observed it, and the merge of several answers (the
+//! `osint.merge` operation): [`crate::coordinator::assemble`] with the default options.
 
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
-use std::collections::HashSet;
+use serde_json::Value;
 
 /// One provider's answer, as the host observed it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -20,69 +18,27 @@ pub struct ProviderResult {
     pub execution_time_ms: u64,
 }
 
-/// The merged search: results across providers and the metadata of the run.
+/// The merged search: results across providers and the metadata of the run, as
+/// [`crate::coordinator::assemble`] builds it with `strategy` and the per-provider cap (no cap
+/// when `None`) and the other options at their defaults.
 pub fn merge(
-    mut answers: Vec<ProviderResult>,
+    answers: Vec<ProviderResult>,
     max_per_provider: Option<usize>,
     strategy: &str,
     execution_time_ms: u64,
 ) -> Value {
-    // The coordinator's provider map iterates in key order.
-    answers.sort_by(|a, b| a.provider.cmp(&b.provider));
-    for a in &mut answers {
-        if let Some(max) = max_per_provider {
-            a.results.truncate(max);
-        }
-    }
-    let mut seen = HashSet::new();
-    let mut results = vec![];
-    for a in &answers {
-        for r in &a.results {
-            let key = r
-                .get("id")
-                .filter(|v| !v.is_null())
-                .or_else(|| r.get("ico").filter(|v| !v.is_null()))
-                .unwrap_or(r)
-                .to_string();
-            if seen.insert(key) {
-                let mut tagged = r.clone();
-                if let Value::Object(m) = &mut tagged {
-                    m.insert("__provider__".into(), json!(a.provider));
-                }
-                results.push(tagged);
-            }
-        }
-    }
-    let total: usize = answers.iter().map(|a| a.results.len()).sum();
-    let ok = answers.iter().filter(|a| a.status == "ok").count();
-    let providers: serde_json::Map<String, Value> = answers
-        .iter()
-        .map(|a| {
-            (
-                a.provider.clone(),
-                json!({"status": a.status, "count": a.results.len(), "error": a.error,
-                       "execution_time_ms": a.execution_time_ms, "results": a.results}),
-            )
-        })
-        .collect();
-    json!({
-        "results": results,
-        "metadata": {
-            "execution_time_ms": execution_time_ms,
-            "total_results": total,
-            "provider_count": answers.len(),
-            "providers_successful": ok,
-            "providers_failed": answers.len() - ok,
-            "strategy": strategy,
-            "deduplicated": true,
-        },
-        "providers": providers,
-    })
+    let opts = crate::coordinator::Options {
+        strategy: strategy.into(),
+        max_results_per_provider: max_per_provider,
+        ..Default::default()
+    };
+    crate::coordinator::assemble(answers, &opts, execution_time_ms)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
 
     fn answer(p: &str, status: &str, results: Vec<Value>) -> ProviderResult {
         ProviderResult {

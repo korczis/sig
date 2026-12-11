@@ -15,6 +15,8 @@ authentication: none
 live: true
 search:
   timeout_ms: 15000
+  # Sig.OSINT.HTTPClient's default retries: a transient failure is tried 3 more times
+  retries: 3
   headers: &headers
     User-Agent: Sig-OSINT-Client/1.0.0
     Accept: text/xml,application/xml
@@ -37,6 +39,7 @@ search:
           source_url: =https://services.cuzk.cz/wms/wms.asp
 entity:
   timeout_ms: 15000
+  retries: 3
   headers: *headers
   errors: *errors
   routes:
