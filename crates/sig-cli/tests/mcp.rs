@@ -673,3 +673,24 @@ fn a_tampered_wal_is_reported_and_refuses_writes() {
     assert_eq!(verify["integrity"]["ok"], false);
     assert_eq!(refused(&out[1])["error"], "wal_corrupt");
 }
+
+#[test]
+fn answers_are_redacted_as_sig_dev_redacts() {
+    let h = home();
+    // built at run time, so the source holds no token-shaped literal
+    let token = format!("gh{}_{}", "p", "A1b2C3d4".repeat(4));
+    let doc = json!({"id": "leak", "value": {"note": format!("token {token} here")}});
+    let lines: Vec<String> = [
+        call(1, "bb_put", json!({"doc": doc})),
+        call(2, "bb_verify", json!({})),
+    ]
+    .iter()
+    .map(Value::to_string)
+    .collect();
+    let out = session_with(h.path(), &[("HOME", h.path())], &[], &lines);
+    let put = ok(&out[0]);
+    assert_eq!(put["doc"]["value"]["note"], "token [REDACTED] here");
+    assert!(!out[0].to_string().contains(&token));
+    let verify = ok(&out[1]);
+    assert_eq!(verify["wal"], "~/blackboard/default.wal.jsonl", "{verify}");
+}
