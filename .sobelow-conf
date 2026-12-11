@@ -1,0 +1,46 @@
+# Sobelow Security Scanner Configuration
+# https://github.com/nccgroup/sobelow
+
+# Exit with non-zero status on findings
+exit: true
+
+# Output format (json, txt, compact, flycheck)
+format: txt
+
+# Verbosity level (silent, quiet, normal, verbose)
+verbose: normal
+
+# Skip certain checks (comma-separated)
+# Available checks: https://github.com/nccgroup/sobelow#checks
+skip:
+  # Skip checks that are not applicable or too noisy
+  # - Config.HTTPS  # Uncomment if HTTPS not required in dev
+  # - Config.CSP   # Uncomment if CSP not implemented yet
+
+# Only run specific checks (comma-separated)
+# only: 
+
+# Ignore files/directories
+ignore:
+  - test/
+  - priv/repo/migrations/
+  - deps/
+  - _build/
+
+# Mark findings as private (don't include in public reports)
+private: false
+
+# Set confidence threshold (low, medium, high)
+confidence: medium
+
+# Additional router configuration
+router: lib/sig_web/router.ex
+
+# Additional controller paths
+controllers: lib/sig_web/controllers/
+
+# Additional view paths  
+views: lib/sig_web/
+
+# Additional template paths
+templates: lib/sig_web/

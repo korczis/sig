@@ -1,0 +1,199 @@
+#!/usr/bin/env bash
+# .envrc.example - Environment configuration template for Sig project
+#
+# This file serves as a template for new developers to set up their environment
+# Copy this file to .envrc.local and fill in your personal values
+#
+# Commands:
+#   cp .envrc.example .envrc.local
+#   # Edit .envrc.local with your values
+#   direnv allow
+#
+# Security: .envrc.local is gitignored and should contain your secrets
+
+# =============================================================================
+# PERSONAL DEVELOPMENT CONFIGURATION
+# =============================================================================
+
+# Override default environment if needed
+# export MIX_ENV="dev"
+
+# Override Phoenix server configuration if needed
+# export PHX_HOST="localhost"
+# export PHX_PORT="4000"
+
+# =============================================================================
+# DATABASE CONFIGURATION
+# =============================================================================
+
+# PostgreSQL connection (adjust for your local setup)
+# export DATABASE_URL="postgres://username:password@localhost:5432/sig_dev"
+# export DATABASE_HOST="localhost"
+# export DATABASE_PORT="5432"
+# export DATABASE_NAME="sig_dev"
+# export DATABASE_USER="your_pg_username"
+# export DATABASE_PASSWORD="your_pg_password"
+
+# Test database
+# export TEST_DATABASE_URL="postgres://username:password@localhost:5432/sig_test"
+
+# =============================================================================
+# SECURITY SECRETS (REQUIRED FOR DEVELOPMENT)
+# =============================================================================
+
+# Generate a new secret key base with: mix phx.gen.secret
+# export SECRET_KEY_BASE="your_secret_key_base_here_64_chars_minimum_generate_with_mix_phx_gen_secret"
+
+# Guardian JWT secret (if using authentication)
+# export GUARDIAN_SECRET_KEY="your_guardian_secret_here"
+
+# =============================================================================
+# GITLAB INTEGRATION
+# =============================================================================
+
+# GitLab Personal Access Token for API access
+# Create at: https://gitlab.com/-/profile/personal_access_tokens
+# Required scopes: api, read_repository, write_repository
+# export GITLAB_TOKEN="glpat-your_gitlab_token_here"
+
+# GitLab webhook secret (if setting up webhooks)
+# export GITLAB_WEBHOOK_SECRET="your_webhook_secret_here"
+
+# Override GitLab project ID if working on a fork
+# export GITLAB_PROJECT_ID="73713761"
+
+# Override GitLab base URL if using GitLab self-hosted
+# export GITLAB_BASE_URL="https://your-gitlab-instance.com"
+
+# =============================================================================
+# EMAIL CONFIGURATION
+# =============================================================================
+
+# SMTP configuration for email sending
+# Development default uses mailcatcher (gem install mailcatcher)
+# export SMTP_HOST="smtp.gmail.com"
+# export SMTP_PORT="587"
+# export SMTP_USER="your-email@gmail.com"
+# export SMTP_PASSWORD="your-app-password"
+# export SMTP_SSL="true"
+# export FROM_EMAIL="noreply@yourproject.com"
+
+# =============================================================================
+# EXTERNAL SERVICES
+# =============================================================================
+
+# File storage configuration
+# export STORAGE_BACKEND="s3"  # or "local"
+# export AWS_ACCESS_KEY_ID="your_aws_key"
+# export AWS_SECRET_ACCESS_KEY="your_aws_secret"
+# export AWS_BUCKET="your-bucket-name"
+# export AWS_REGION="us-east-1"
+
+# =============================================================================
+# DEVELOPMENT PREFERENCES
+# =============================================================================
+
+# Code quality tool preferences
+# export CREDO_STRICT="false"  # Set to false for more lenient checking during development
+
+# Logging preferences
+# export LOG_LEVEL="debug"  # debug, info, warn, error
+
+# Asset compilation preferences
+# export ASSETS_WATCH="false"  # Set to false if you don't want auto-recompilation
+
+# =============================================================================
+# PERSONAL TOOLS & ALIASES
+# =============================================================================
+
+# Add your personal development tools to PATH
+# PATH_add "$HOME/.local/bin"
+# PATH_add "$HOME/go/bin"
+
+# Personal aliases (examples)
+# alias ll='ls -la'
+# alias gs='git status'
+# alias gd='git diff'
+# alias mps='mix phx.server'
+# alias mt='mix test'
+# alias mc='mix compile'
+
+# =============================================================================
+# NOTES FOR COMMON SETUPS
+# =============================================================================
+
+# Docker PostgreSQL:
+# If you're using Docker for PostgreSQL, you might want:
+# export DATABASE_HOST="localhost"
+# export DATABASE_PORT="5432"
+# export DATABASE_USER="postgres"
+# export DATABASE_PASSWORD="postgres"
+
+# Docker Compose:
+# If using docker-compose.yml for services:
+# export DATABASE_HOST="localhost"  # or "postgres" if running app in Docker
+
+# GitHub Codespaces:
+# export PHX_HOST="0.0.0.0"  # Allow external connections
+
+# WSL2 (Windows Subsystem for Linux):
+# export PHX_HOST="0.0.0.0"  # Allow connections from Windows
+# You might need to configure PostgreSQL to accept connections from WSL
+
+# macOS with Homebrew PostgreSQL:
+# export DATABASE_USER="$(whoami)"  # Uses your macOS username
+# export DATABASE_PASSWORD=""       # No password typically needed
+
+# =============================================================================
+# QUICK SETUP COMMANDS
+# =============================================================================
+
+# After copying this file to .envrc.local, you might want to run:
+#
+# 1. Generate secret key base:
+#    SECRET_KEY_BASE=$(mix phx.gen.secret)
+#    echo "export SECRET_KEY_BASE=\"$SECRET_KEY_BASE\"" >> .envrc.local
+#
+# 2. Create databases:
+#    mix ecto.create
+#    MIX_ENV=test mix ecto.create
+#
+# 3. Run migrations:
+#    mix ecto.migrate
+#    MIX_ENV=test mix ecto.migrate
+#
+# 4. Install dependencies:
+#    mix deps.get
+#    mix assets.setup
+#
+# 5. Start the server:
+#    mix phx.server
+
+# =============================================================================
+# TROUBLESHOOTING TIPS
+# =============================================================================
+
+# Common issues and solutions:
+
+# Issue: "direnv: error .envrc is blocked"
+# Solution: Run `direnv allow` in the project directory
+
+# Issue: Database connection refused
+# Solution: Check PostgreSQL is running and connection settings are correct
+
+# Issue: Secret key base is missing
+# Solution: Generate with `mix phx.gen.secret` and add to .envrc.local
+
+# Issue: Assets not compiling
+# Solution: Run `mix assets.setup` and ensure Node.js is installed
+
+# Issue: GitLab API errors
+# Solution: Check GITLAB_TOKEN has correct permissions and is not expired
+
+# Issue: Mix tasks not found
+# Solution: Run `mix deps.get` and `mix compile`
+
+# For more help, see:
+# - Project README.md
+# - lib/mix/TOOLING.md
+# - Run `mix help` for available tasks

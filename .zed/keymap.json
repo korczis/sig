@@ -1,0 +1,26 @@
+[
+  {
+    "context": "Editor",
+    "bindings": {
+      "ctrl-shift-f": ["task::Spawn", { "task_name": "📝 Format Code" }],
+      "ctrl-shift-l": ["task::Spawn", { "task_name": "🔥 Credo Strict" }],
+      "ctrl-shift-t": ["task::Spawn", { "task_name": "🧪 Run All Tests" }],
+      "ctrl-shift-r": ["task::Spawn", { "task_name": "📁 Test Current File" }],
+      "ctrl-shift-e": ["task::Spawn", { "task_name": "🔄 Run Failed Tests" }],
+      "ctrl-shift-q": ["task::Spawn", { "task_name": "⚡ Quick Test (Stop on First Failure)" }],
+      "ctrl-shift-p": ["task::Spawn", { "task_name": "🚀 Precommit Pipeline" }],
+      "ctrl-shift-u": ["task::Spawn", { "task_name": "⚡ Quick Quality Check" }],
+      "ctrl-shift-c": ["task::Spawn", { "task_name": "🔧 Compile (Warnings as Errors)" }],
+      "ctrl-shift-s": ["task::Spawn", { "task_name": "🌐 Start Phoenix Server" }],
+      "ctrl-p": "file_finder::Toggle",
+      "ctrl-shift-o": "outline::Toggle",
+      "ctrl-`": "terminal_panel::ToggleFocus"
+    }
+  },
+  {
+    "context": "ProjectPanel",
+    "bindings": {
+      "ctrl-shift-r": ["task::Spawn", { "task_name": "📁 Test Current File" }]
+    }
+  }
+]

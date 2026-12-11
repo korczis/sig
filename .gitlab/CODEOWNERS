@@ -1,0 +1,207 @@
+# ─────────────────────────────────────────────────────────────
+# GitLab Code Owners Configuration
+# Defines automatic reviewer assignment based on file patterns
+# ─────────────────────────────────────────────────────────────
+
+# Global ownership - all files require review from team leads
+* @team-leads @senior-developers
+
+# ═════════════════════════════════════════════════════════════
+# Critical Infrastructure Files
+# ═════════════════════════════════════════════════════════════
+
+# Build and dependency management
+mix.exs @team-leads @devops-team
+mix.lock @team-leads @devops-team
+.tool-versions @devops-team
+
+# CI/CD and deployment
+.gitlab-ci.yml @devops-team @team-leads
+Dockerfile* @devops-team
+docker-compose*.yml @devops-team
+.dockerignore @devops-team
+
+# Git configuration
+.gitignore @team-leads
+.githooks/ @devops-team @team-leads
+
+# ═════════════════════════════════════════════════════════════
+# Configuration and Environment
+# ═════════════════════════════════════════════════════════════
+
+# Application configuration
+config/ @team-leads @devops-team
+.credo.exs @team-leads
+.formatter.exs @team-leads
+.sobelow-conf @security-team @team-leads
+
+# Environment-specific configs
+config/environments.exs @devops-team @team-leads
+config/runtime.exs @devops-team @team-leads
+config/prod.exs @devops-team @team-leads
+
+# ═════════════════════════════════════════════════════════════
+# Security-Sensitive Areas
+# ═════════════════════════════════════════════════════════════
+
+# Authentication and authorization
+lib/*/auth/ @security-team @team-leads
+lib/*/accounts/ @security-team @team-leads
+lib/*/sessions/ @security-team @team-leads
+
+# Security configurations
+lib/*/security/ @security-team @team-leads
+lib/*/plugs/auth* @security-team @team-leads
+
+# ═════════════════════════════════════════════════════════════
+# Database and Data Layer
+# ═════════════════════════════════════════════════════════════
+
+# Database migrations
+priv/repo/migrations/ @database-team @team-leads
+priv/repo/seeds.exs @database-team @backend-team
+
+# Database schemas and contexts
+lib/*/schemas/ @database-team @backend-team
+lib/*/contexts/ @database-team @backend-team
+lib/*/repo.ex @database-team @team-leads
+
+# ═════════════════════════════════════════════════════════════
+# Backend Application Logic
+# ═════════════════════════════════════════════════════════════
+
+# Core business logic
+lib/sig/ @backend-team @team-leads
+
+# Phoenix controllers
+lib/*_web/controllers/ @backend-team @frontend-team
+lib/*_web/plugs/ @backend-team @team-leads
+
+# API endpoints
+lib/*_web/api/ @backend-team @api-team
+
+# ═════════════════════════════════════════════════════════════
+# Frontend and User Interface
+# ═════════════════════════════════════════════════════════════
+
+# LiveView components
+lib/*_web/live/ @frontend-team @backend-team
+lib/*_web/components/ @frontend-team
+
+# Templates and layouts
+lib/*_web/components/layouts/ @frontend-team @ux-team
+lib/*_web/controllers/*_html/ @frontend-team
+
+# Static assets
+assets/ @frontend-team
+priv/static/ @frontend-team @devops-team
+
+# Styling and design
+assets/css/ @frontend-team @ux-team
+assets/js/ @frontend-team
+
+# ═════════════════════════════════════════════════════════════
+# Testing and Quality Assurance
+# ═════════════════════════════════════════════════════════════
+
+# Test files
+test/ @qa-team @backend-team @frontend-team
+test/support/ @qa-team @team-leads
+
+# Test configuration
+test/test_helper.exs @qa-team @team-leads
+
+# Performance and load tests
+test/performance/ @qa-team @devops-team
+test/load/ @qa-team @devops-team
+
+# ═════════════════════════════════════════════════════════════
+# Documentation and Architecture
+# ═════════════════════════════════════════════════════════════
+
+# Architecture Decision Records
+docs/adrs/ @architecture-team @team-leads
+
+# General documentation
+docs/ @documentation-team @team-leads
+*.md @documentation-team
+
+# API documentation
+docs/api/ @api-team @documentation-team
+
+# Deployment documentation
+docs/deployment/ @devops-team @documentation-team
+
+# ═════════════════════════════════════════════════════════════
+# Development Tools and Automation
+# ═════════════════════════════════════════════════════════════
+
+# Mix tasks
+lib/mix/tasks/ @devops-team @team-leads
+
+# Scripts and automation
+scripts/ @devops-team
+.gitlab/ @devops-team @team-leads
+
+# Development tools
+.elixir-tools/ @team-leads
+.vscode/ @team-leads
+
+# ═════════════════════════════════════════════════════════════
+# External Dependencies and Native Code
+# ═════════════════════════════════════════════════════════════
+
+# Native dependencies
+native/ @systems-team @devops-team
+external/ @systems-team @team-leads
+
+# Package management
+assets/package*.json @frontend-team @devops-team
+
+# ═════════════════════════════════════════════════════════════
+# Monitoring and Observability
+# ═════════════════════════════════════════════════════════════
+
+# Telemetry and monitoring
+lib/*/telemetry/ @devops-team @backend-team
+lib/*/monitoring/ @devops-team @backend-team
+
+# Health checks
+lib/*/health/ @devops-team @backend-team
+
+# ═════════════════════════════════════════════════════════════
+# Special Files Requiring Extra Scrutiny
+# ═════════════════════════════════════════════════════════════
+
+# Root configuration files
+/.* @team-leads @devops-team
+
+# License and legal
+LICENSE* @legal-team @team-leads
+NOTICE* @legal-team @team-leads
+
+# Project management
+PLAN.md @project-managers @team-leads
+PROJECT_INSTRUCTIONS.md @team-leads
+SYSTEM_INSTRUCTIONS.md @team-leads
+AGENTS.md @team-leads
+
+# ═════════════════════════════════════════════════════════════
+# Team Definitions (for reference)
+# ═════════════════════════════════════════════════════════════
+
+# @team-leads - Project technical leads
+# @senior-developers - Senior development team members
+# @backend-team - Backend/API developers
+# @frontend-team - Frontend/UI developers
+# @devops-team - DevOps and infrastructure engineers
+# @security-team - Security specialists
+# @database-team - Database administrators and specialists
+# @qa-team - Quality assurance engineers
+# @api-team - API design and integration specialists
+# @ux-team - User experience designers
+# @documentation-team - Technical writers
+# @architecture-team - Software architects
+# @systems-team - Systems programming specialists
+# @legal-team - Legal and compliance team
+# @project-managers - Project management team

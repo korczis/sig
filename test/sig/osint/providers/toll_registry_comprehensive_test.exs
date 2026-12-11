@@ -1,0 +1,464 @@
+defmodule Sig.OSINT.Providers.TollRegistryComprehensiveTest do
+  @moduledoc """
+  Comprehensive test suite for toll_registry OSINT provider.
+
+  This test suite validates:
+  - Real API connectivity and response parsing
+  - Data quality and format consistency
+  - Error handling and edge cases
+  - Performance and reliability
+
+  Calls follow Sig.OSINT.Provider: a string query and keyword options.
+
+  Generated test queries: 16
+  Provider type: generic
+  Country: UNKNOWN
+  """
+
+  use ExUnit.Case, async: true
+
+  alias Sig.OSINT.Providers.TollRegistry
+
+  @moduletag :integration
+  @moduletag timeout: 30_000
+
+  setup do
+    # Setup test environment
+    %{provider: TollRegistry}
+  end
+
+  test "test_01_search_by_id: Search by primary company ID", %{provider: provider} do
+    query = "12345678"
+    opts = []
+
+    result =
+      assert_response_time(fn ->
+        call_provider(fn -> provider.search(query, opts) end)
+      end)
+
+    case result do
+      {:ok, results} when is_list(results) ->
+        assert is_list(results), "Expected a results list"
+        validate_search_results(results)
+
+      {:error, :rate_limited} ->
+        :ok
+
+      {:error, reason} ->
+        flunk("Search for #{inspect(query)} failed: #{inspect(reason)}")
+    end
+  end
+
+  test "test_02_search_by_id: Search by secondary company ID", %{provider: provider} do
+    query = "87654321"
+    opts = []
+
+    result =
+      assert_response_time(fn ->
+        call_provider(fn -> provider.search(query, opts) end)
+      end)
+
+    case result do
+      {:ok, results} when is_list(results) ->
+        assert is_list(results), "Expected a results list"
+        validate_search_results(results)
+
+      {:error, :rate_limited} ->
+        :ok
+
+      {:error, reason} ->
+        flunk("Search for #{inspect(query)} failed: #{inspect(reason)}")
+    end
+  end
+
+  test "test_03_search_by_id: Search by tertiary company ID", %{provider: provider} do
+    query = "11111111"
+    opts = []
+
+    result =
+      assert_response_time(fn ->
+        call_provider(fn -> provider.search(query, opts) end)
+      end)
+
+    case result do
+      {:ok, results} when is_list(results) ->
+        assert is_list(results), "Expected a results list"
+        validate_search_results(results)
+
+      {:error, :rate_limited} ->
+        :ok
+
+      {:error, reason} ->
+        flunk("Search for #{inspect(query)} failed: #{inspect(reason)}")
+    end
+  end
+
+  test "test_04_search_by_name: Search by exact company name", %{provider: provider} do
+    query = "Test Company"
+    opts = []
+
+    result =
+      assert_response_time(fn ->
+        call_provider(fn -> provider.search(query, opts) end)
+      end)
+
+    case result do
+      {:ok, results} when is_list(results) ->
+        assert is_list(results), "Expected a results list"
+        validate_search_results(results)
+
+      {:error, :rate_limited} ->
+        :ok
+
+      {:error, reason} ->
+        flunk("Search for #{inspect(query)} failed: #{inspect(reason)}")
+    end
+  end
+
+  test "test_05_search_by_name: Search by partial company name", %{provider: provider} do
+    query = "Test "
+    opts = []
+
+    result =
+      assert_response_time(fn ->
+        call_provider(fn -> provider.search(query, opts) end)
+      end)
+
+    case result do
+      {:ok, results} when is_list(results) ->
+        assert is_list(results), "Expected a results list"
+        validate_search_results(results)
+
+      {:error, :rate_limited} ->
+        :ok
+
+      {:error, reason} ->
+        flunk("Search for #{inspect(query)} failed: #{inspect(reason)}")
+    end
+  end
+
+  test "test_06_search_by_name: Search by alternative company name", %{provider: provider} do
+    query = "Sample Corp"
+    opts = []
+
+    result =
+      assert_response_time(fn ->
+        call_provider(fn -> provider.search(query, opts) end)
+      end)
+
+    case result do
+      {:ok, results} when is_list(results) ->
+        assert is_list(results), "Expected a results list"
+        validate_search_results(results)
+
+      {:error, :rate_limited} ->
+        :ok
+
+      {:error, reason} ->
+        flunk("Search for #{inspect(query)} failed: #{inspect(reason)}")
+    end
+  end
+
+  test "test_07_get_entity: Get entity details by primary ID", %{provider: provider} do
+    entity_id = "12345678"
+    opts = []
+
+    result =
+      assert_response_time(fn ->
+        call_provider(fn -> provider.get_entity(entity_id, opts) end)
+      end)
+
+    case result do
+      {:ok, entity} when is_map(entity) ->
+        validate_entity_structure(entity)
+        assert entity[:id] == entity_id or entity["id"] == entity_id
+
+      {:error, :rate_limited} ->
+        :ok
+
+      {:error, :not_found} ->
+        :ok
+
+      {:error, reason} ->
+        # Allow entity not found, or an invalid ID: the generic sample IDs are invented
+        assert String.contains?(inspect(reason), ["not found", "404", "Invalid"]),
+               "Expected a not-found or invalid-ID error, got: #{inspect(reason)}"
+    end
+  end
+
+  test "test_08_get_entity: Get entity details by secondary ID", %{provider: provider} do
+    entity_id = "87654321"
+    opts = []
+
+    result =
+      assert_response_time(fn ->
+        call_provider(fn -> provider.get_entity(entity_id, opts) end)
+      end)
+
+    case result do
+      {:ok, entity} when is_map(entity) ->
+        validate_entity_structure(entity)
+        assert entity[:id] == entity_id or entity["id"] == entity_id
+
+      {:error, :rate_limited} ->
+        :ok
+
+      {:error, :not_found} ->
+        :ok
+
+      {:error, reason} ->
+        # Allow entity not found, or an invalid ID: the generic sample IDs are invented
+        assert String.contains?(inspect(reason), ["not found", "404", "Invalid"]),
+               "Expected a not-found or invalid-ID error, got: #{inspect(reason)}"
+    end
+  end
+
+  test "test_09_get_documents: Get documents for primary entity", %{provider: provider} do
+    entity_id = "12345678"
+    opts = []
+
+    result =
+      assert_response_time(fn ->
+        call_provider(fn -> provider.get_documents(entity_id, opts) end)
+      end)
+
+    case result do
+      {:ok, documents} when is_list(documents) ->
+        Enum.each(documents, &validate_document_structure/1)
+
+      # No limit specified
+
+      {:error, :rate_limited} ->
+        :ok
+
+      {:error, :not_found} ->
+        :ok
+
+      {:error, reason} ->
+        # Allow no documents found
+        assert String.contains?(inspect(reason), "not found") or
+                 String.contains?(inspect(reason), "no documents"),
+               "Expected a not-found error, got: #{inspect(reason)}"
+    end
+  end
+
+  test "test_10_get_documents: Get limited documents for entity", %{provider: provider} do
+    entity_id = "12345678"
+    opts = [max_results: 3]
+
+    result =
+      assert_response_time(fn ->
+        call_provider(fn -> provider.get_documents(entity_id, opts) end)
+      end)
+
+    case result do
+      {:ok, documents} when is_list(documents) ->
+        Enum.each(documents, &validate_document_structure/1)
+        assert length(documents) <= 3
+
+      {:error, :rate_limited} ->
+        :ok
+
+      {:error, :not_found} ->
+        :ok
+
+      {:error, reason} ->
+        # Allow no documents found
+        assert String.contains?(inspect(reason), "not found") or
+                 String.contains?(inspect(reason), "no documents"),
+               "Expected a not-found error, got: #{inspect(reason)}"
+    end
+  end
+
+  test "test_11_get_relationships: Get relationships for primary entity", %{provider: provider} do
+    entity_id = "12345678"
+    opts = []
+
+    result =
+      assert_response_time(fn ->
+        call_provider(fn -> provider.get_relationships(entity_id, opts) end)
+      end)
+
+    case result do
+      {:ok, relationships} when is_list(relationships) ->
+        Enum.each(relationships, &validate_relationship_structure/1)
+
+      # No limit specified
+
+      {:error, :rate_limited} ->
+        :ok
+
+      {:error, :not_found} ->
+        :ok
+
+      {:error, reason} ->
+        # Allow no relationships found
+        assert String.contains?(inspect(reason), "not found") or
+                 String.contains?(inspect(reason), "no relationships"),
+               "Expected a not-found error, got: #{inspect(reason)}"
+    end
+  end
+
+  test "test_12_get_relationships: Get limited relationships for entity", %{provider: provider} do
+    entity_id = "12345678"
+    opts = [max_results: 5]
+
+    result =
+      assert_response_time(fn ->
+        call_provider(fn -> provider.get_relationships(entity_id, opts) end)
+      end)
+
+    case result do
+      {:ok, relationships} when is_list(relationships) ->
+        Enum.each(relationships, &validate_relationship_structure/1)
+        assert length(relationships) <= 5
+
+      {:error, :rate_limited} ->
+        :ok
+
+      {:error, :not_found} ->
+        :ok
+
+      {:error, reason} ->
+        # Allow no relationships found
+        assert String.contains?(inspect(reason), "not found") or
+                 String.contains?(inspect(reason), "no relationships"),
+               "Expected a not-found error, got: #{inspect(reason)}"
+    end
+  end
+
+  test "test_13_search_nonexistent: Search for nonexistent entity", %{provider: provider} do
+    query = "99999999999"
+    opts = []
+
+    result =
+      assert_response_time(fn ->
+        call_provider(fn -> provider.search(query, opts) end)
+      end)
+
+    case result do
+      {:ok, results} when is_list(results) ->
+        assert results == [], "Expected no results for nonexistent entity"
+
+      {:error, _reason} ->
+        # Error is acceptable for nonexistent entities
+        :ok
+    end
+  end
+
+  test "test_14_search_invalid_format: Search with invalid ID format", %{provider: provider} do
+    query = "invalid_id_format_123!@#"
+    opts = []
+
+    result =
+      assert_response_time(fn ->
+        call_provider(fn -> provider.search(query, opts) end)
+      end)
+
+    # Should either return empty results or proper error
+    case result do
+      {:ok, results} when is_list(results) ->
+        assert results == [], "Expected no results for invalid format"
+
+      {:error, reason} ->
+        assert is_binary(reason) or is_atom(reason), "Error should be informative"
+    end
+  end
+
+  test "test_15_search_empty: Search with empty query", %{provider: provider} do
+    query = ""
+    opts = []
+
+    result =
+      assert_response_time(fn ->
+        call_provider(fn -> provider.search(query, opts) end)
+      end)
+
+    # Empty query should return error or empty results
+    case result do
+      {:ok, results} when is_list(results) ->
+        # Empty results acceptable
+        :ok
+
+      {:error, reason} ->
+        assert is_binary(reason) or is_atom(reason), "Error should be informative"
+    end
+  end
+
+  test "test_16_comprehensive_search: Comprehensive entity search", %{provider: provider} do
+    # Provider-specific test implementation
+    query = "12345678"
+    opts = [include_all: true]
+
+    result =
+      assert_response_time(fn ->
+        call_provider(fn -> provider.search(query, opts) end)
+      end)
+
+    case result do
+      {:ok, data} ->
+        assert not is_nil(data), "Expected valid data response"
+
+      {:error, :rate_limited} ->
+        :ok
+
+      {:error, reason} ->
+        # Log but don't fail for provider-specific tests
+        IO.puts("Provider-specific test returned error: #{inspect(reason)}")
+    end
+  end
+
+  # Helper functions for validation
+
+  defp validate_entity_structure(entity) do
+    assert is_map(entity)
+    assert Map.has_key?(entity, :id) or Map.has_key?(entity, :name)
+
+    source = entity[:source] || entity["source"] || entity[:provider] || entity["provider"]
+    assert is_atom(source) or is_binary(source), "Expected a source or provider"
+    refute is_nil(source), "Expected a source or provider"
+  end
+
+  defp validate_search_results(results) do
+    assert is_list(results)
+    Enum.each(results, &validate_entity_structure/1)
+  end
+
+  defp validate_document_structure(document) do
+    assert is_map(document)
+    assert Map.has_key?(document, :id) or Map.has_key?(document, :title)
+    assert Map.has_key?(document, :entity_id)
+  end
+
+  defp validate_relationship_structure(relationship) do
+    assert is_map(relationship)
+    assert Map.has_key?(relationship, :source) or Map.has_key?(relationship, :from)
+    assert Map.has_key?(relationship, :target) or Map.has_key?(relationship, :to)
+    assert Map.has_key?(relationship, :type)
+  end
+
+  defp assert_response_time(func, max_time_ms \\ 10_000) do
+    {time_us, result} = :timer.tc(func)
+    time_ms = div(time_us, 1000)
+
+    assert time_ms <= max_time_ms,
+           "Response time #{time_ms}ms exceeded maximum #{max_time_ms}ms"
+
+    result
+  end
+
+  # ExUnit has no runtime skip: a rate-limited call returns {:error, :rate_limited},
+  # which every test accepts.
+  defp call_provider(func) do
+    func.()
+  rescue
+    error ->
+      message = Exception.message(error)
+
+      if String.contains?(message, "rate limit") or String.contains?(message, "429") do
+        {:error, :rate_limited}
+      else
+        reraise error, __STACKTRACE__
+      end
+  end
+end

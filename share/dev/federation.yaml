@@ -1,0 +1,227 @@
+# SIG Dev Federation: what `sig dev` looks for, how it reads it, and how it judges it.
+# Everything the scanner knows is in this file; the private overlay
+# `$SIG_HOME/dev/federation.yaml` (never in a repository) adds tenants, grants and
+# integrations whose names must stay private. Lists are merged; scalars are overridden.
+version: 1
+
+walk:
+  # Directory depth below a repository root; deeper trees are counted as truncated, never
+  # walked. A repository found anywhere restarts the count, so nesting costs nothing.
+  max_depth: 8
+  # A linked worktree mirrors its primary checkout: its configuration is near the top.
+  worktree_depth: 3
+  # Outside any repository (archives, backups, groups of repositories): how deep to look
+  # for the next repository.
+  search_depth: 4
+  # Hard stop on directory entries visited in one scan (a runaway tree is reported, not walked).
+  max_entries: 12000000
+  # Directories never entered: build output, dependency caches, tool state. `.git` is never
+  # walked; what matters in it is asked of git.
+  skip_dirs: [.git, target, node_modules, deps, _build, dist, build, .venv, venv, __pycache__,
+    .next, .nuxt, .cache, .gradle, Pods, .terraform, .mypy_cache, .pytest_cache, .ruff_cache,
+    .tox, .elixir_ls, .lexical, .direnv, coverage, .turbo, .svelte-kit, .parcel-cache,
+    .angular, .expo, .yarn, bower_components, .stack-work, .cargo, .rustup, zig-cache,
+    .zig-cache, .idea, .vscode-test, .pnpm-store, .bundle, .local]
+
+# Files by name (anywhere outside skipped directories) or by repository-relative path.
+# read: how the file is read. `presence` = existence only, the file is never opened.
+#       `envrc`, `tool_versions`, `version`, `mise`, `env_template`, `justfile`, `makefile`,
+#       `package_json`, `mcp_json`, `text` = parsed as data (never executed), values dropped.
+# build: the build system the file declares.
+# fuzzy: its reader (uv, pyenv, nvm, mise) takes `3.12` as the newest installed 3.12.x;
+#        asdf's .tool-versions names one exact install.
+files:
+  - {name: .envrc, family: environment, read: envrc}
+  - {name: .envrc.local, family: environment, read: presence, secret: true}
+  - {name: .tool-versions, family: environment, read: tool_versions}
+  - {name: .python-version, family: environment, read: version, tool: python, fuzzy: true}
+  - {name: .node-version, family: environment, read: version, tool: nodejs, fuzzy: true}
+  - {name: .nvmrc, family: environment, read: version, tool: nodejs, fuzzy: true}
+  - {name: .ruby-version, family: environment, read: version, tool: ruby}
+  - {name: .sdkmanrc, family: environment, read: presence}
+  - {name: mise.toml, family: environment, read: mise, fuzzy: true}
+  - {name: .mise.toml, family: environment, read: mise, fuzzy: true}
+  - {name: flake.nix, family: environment, read: presence}
+  - {name: shell.nix, family: environment, read: presence}
+  - {name: devbox.json, family: environment, read: presence}
+  - {name: .env.example, family: environment, read: env_template}
+  - {name: .env.template, family: environment, read: env_template}
+  - {name: .env.dist, family: environment, read: env_template}
+  - {name: .env.sample, family: environment, read: env_template}
+  - {name: .envrc.example, family: environment, read: envrc}
+  - {name: .gitignore, family: git, read: presence}
+  - {name: .gitattributes, family: git, read: presence}
+  - {name: .gitmodules, family: git, read: presence}
+  - {name: .editorconfig, family: git, read: presence}
+  - {name: .pre-commit-config.yaml, family: git, read: presence}
+  - {path: .github/workflows, family: git, read: presence}
+  - {name: .gitlab-ci.yml, family: git, read: text}
+  - {name: justfile, family: tooling, read: justfile, build: just}
+  - {name: Justfile, family: tooling, read: justfile, build: just}
+  - {name: .justfile, family: tooling, read: justfile, build: just}
+  - {name: Makefile, family: tooling, read: makefile, build: make}
+  - {name: Taskfile.yml, family: tooling, read: presence, build: task}
+  - {name: package.json, family: tooling, read: package_json, build: node}
+  - {name: Cargo.toml, family: tooling, read: presence, build: cargo}
+  - {name: mix.exs, family: tooling, read: presence, build: mix}
+  - {name: pyproject.toml, family: tooling, read: presence, build: python}
+  - {name: requirements.txt, family: tooling, read: presence, build: python}
+  - {name: Gemfile, family: tooling, read: presence, build: bundler}
+  - {name: go.mod, family: tooling, read: presence, build: go}
+  - {name: deno.json, family: tooling, read: presence, build: deno}
+  - {name: build.zig, family: tooling, read: presence, build: zig}
+  - {name: docker-compose.yml, family: tooling, read: presence, build: compose}
+  - {name: docker-compose.yaml, family: tooling, read: presence, build: compose}
+  - {name: compose.yml, family: tooling, read: presence, build: compose}
+  - {name: compose.yaml, family: tooling, read: presence, build: compose}
+  - {name: Dockerfile, family: tooling, read: presence, build: docker}
+  - {path: .devcontainer, family: tooling, read: presence}
+  - {path: .ai/manifest.yaml, family: agent, read: presence, marks: supervised}
+  - {name: CLAUDE.md, family: agent, read: text}
+  - {name: AGENTS.md, family: agent, read: text}
+  - {name: GEMINI.md, family: agent, read: presence}
+  - {path: .claude, family: agent, read: presence}
+  - {name: .mcp.json, family: agent, read: mcp_json}
+
+# Secret files: found by name, never opened. A repository's own `.ai/repo/scope.yaml`
+# (Majordomus) and else the installed Majordomus skeleton's `secret.names` are read first,
+# so the list is derived from Majordomus's; this one is the fallback and the floor.
+secret_names: [.env, .env.*, '*.pem', '*.key', '*.p12', '*.pfx', '*.jks', '*.keystore',
+  id_rsa, id_rsa.*, id_dsa, id_ecdsa, id_ed25519, id_ed25519.*, '*.kdbx', credentials,
+  credentials.*, secrets.*, '*.secret', '*.secrets', .netrc, .npmrc, .pypirc, .htpasswd,
+  '*.tfstate', '*.tfstate.*', service-account*.json, kubeconfig, '*.kubeconfig']
+# Templates are not secrets even when a secret pattern matches their name.
+secret_exempt: [.env.example, .env.template, .env.dist, .env.sample, '*.example', '*.sample',
+  '*.pub']
+# Hypothetical paths asked of `git check-ignore` in every repository: one that is not ignored
+# is a missing exclusion (the file does not have to exist).
+must_ignore: [.env, .env.local, .envrc.local, .netrc, .npmrc, credentials.json, id_rsa,
+  key.pem, terraform.tfstate]
+
+# Variable names that look like they hold a secret (an `export TOKEN=literal` is a finding).
+secret_vars: ['(?i)(TOKEN|SECRET|PASSW(OR)?D|PASSPHRASE|API_?KEY|PRIVATE_?KEY|CREDENTIAL|AUTH|COOKIE|SESSION_?KEY|DSN|DATABASE_URL|_URI$)']
+
+# Credential and environment providers. `detect` runs over the text of parsed files (a
+# capture group, when present, is a reference safe to show: a keychain service name, an
+# op:// vault/item). `probe` (is the provider reachable) and `probe_reference` (is each
+# referenced item present; never its value) run only under `sig dev verify`, their output
+# discarded: the exit status is the evidence, and `ok_exit` lists the statuses that pass. `resolve` runs only in `sig dev activate`, its output goes into the
+# authorised child process and nowhere else. No probe ever prints a credential.
+providers:
+  - id: keychain
+    class: credential
+    command: security
+    detect: 'security\s+find-(?:generic|internet)-password\b.*?-s\s+[''"]?([^''"\s)]+)'
+    probe: [security, default-keychain]
+    # without -w: the item's attributes, never its secret
+    probe_reference: [security, find-generic-password, -s, '{reference}']
+    resolve: [security, find-generic-password, -s, '{reference}', -w]
+  - id: 1password
+    class: credential
+    command: op
+    detect: '\bop\s+(?:read|run|inject|item\s+get)\b(?:[^\n]*?(op://[^/''"\s)]+/[^/''"\s)]+))?'
+    resolve: [op, read, '{reference}']
+  - id: bitwarden
+    class: credential
+    command: bw
+    detect: '\bbw\s+get\b'
+  - id: pass
+    class: credential
+    command: pass
+    detect: '\bpass\s+show\b'
+  - id: vault
+    class: credential
+    command: vault
+    detect: '\bvault\s+(?:kv\s+get|read)\b'
+  - id: sops
+    class: credential
+    command: sops
+    detect: '\bsops\s+(?:-d|--decrypt|exec-env)\b'
+  - id: github-cli
+    class: credential
+    command: gh
+    detect: '\bgh\s+auth\s+token\b|\bGH_TOKEN\b|\bGITHUB_TOKEN\b'
+    probe: [gh, auth, status]
+  - id: aws
+    class: credential
+    command: aws
+    detect: '\baws\s+(?:sso|sts|configure)\b|\bAWS_PROFILE\b'
+  - id: gcp
+    class: credential
+    command: gcloud
+    detect: '\bgcloud\s+auth\b|\bGOOGLE_APPLICATION_CREDENTIALS\b'
+  - id: azure
+    class: credential
+    command: az
+    detect: '\baz\s+(?:login|account)\b|\bAZURE_[A-Z_]*\b'
+  - id: ssh-agent
+    class: credential
+    command: ssh-add
+    detect: '\bSSH_AUTH_SOCK\b|\bssh-add\b'
+    probe: [ssh-add, -l]
+    # 1: an agent answered and holds no identity; 2: no agent at all
+    ok_exit: [0, 1]
+  - id: majordomus
+    class: environment
+    command: majordomus
+    detect: 'majordomus\s+env\s+(?:enter|export)'
+    probe: [majordomus, --version]
+  - id: asdf
+    class: environment
+    command: asdf
+    detect: '\buse\s+asdf\b|\basdf\s+exec\b'
+    probe: [asdf, --version]
+  - id: mise
+    class: environment
+    command: mise
+    detect: '\buse\s+mise\b|\bmise\s+(?:activate|exec|env)\b'
+  - id: nix
+    class: environment
+    command: nix
+    detect: '\buse\s+(?:nix|flake)\b'
+
+# Integrations named in parsed, non-secret files (task files, package.json, MCP manifests,
+# CI, agent docs). A reference is never proof that the integration works.
+integrations:
+  - {id: majordomus, pattern: '(?i)\bmajordomus\b'}
+  - {id: algoglyph, pattern: '(?i)\balgoglyph\b'}
+  - {id: claude-code, pattern: '(?i)\bclaude(\s+code|-code|\.ai/code)\b|\bCLAUDE\.md\b'}
+  - {id: codex, pattern: '(?i)\bcodex\b'}
+  - {id: mcp, pattern: '(?i)\bmcp\b|modelcontextprotocol'}
+  - {id: github-cli, pattern: '\bgh\s+(?:pr|api|run|release|auth)\b'}
+  - {id: slack, pattern: '(?i)\bslack\b'}
+  - {id: aws, pattern: '(?i)\baws\b'}
+  - {id: gcp, pattern: '(?i)\bgcloud\b|\bgcp\b'}
+  - {id: azure, pattern: '(?i)\bazure\b'}
+  - {id: docker, pattern: '(?i)\bdocker\b|\bpodman\b'}
+  - {id: tailscale, pattern: '(?i)\btailscale\b'}
+  - {id: fly, pattern: '(?i)\bflyctl\b|\bfly\.toml\b'}
+
+# Commands a federation may need; `sig dev doctor` reports each one's presence. Version
+# queries are the only thing ever run (`--version`), and only under `doctor`.
+commands: [git, direnv, asdf, mise, just, make, node, cargo, mix, python3, docker, gh,
+  majordomus, security, op, bw, aws, gcloud, az, ssh-add, tailscale]
+
+# Where version managers install `<tool>/<version>`: a pin is installed when its directory
+# exists under one of these. An entry naming an unset variable is skipped.
+toolchain_installs: ['$ASDF_DATA_DIR/installs', '~/.asdf/installs', '$MISE_DATA_DIR/installs',
+  '~/.local/share/mise/installs']
+# A `system` pin is present when this command (default: the tool's name) is on PATH.
+toolchain_commands: {nodejs: node, erlang: erl, golang: go, rust: rustc, python: python3}
+
+# Tenants by repository path glob, first match wins. The default is `personal`; client
+# tenants are declared only in the private overlay.
+tenants:
+  - {glob: '*', tenant: personal}
+
+# Capabilities and what they require, for the verification order (AlgoGlyph topological
+# sort). A capability not listed here requires nothing.
+requires:
+  integration:majordomus: [command:git]
+  integration:algoglyph: [command:node]
+  provider:keychain: [command:security]
+  provider:github-cli: [command:gh]
+  provider:majordomus: [command:majordomus, command:git]
+  repository:direnv: [command:direnv]
+  repository:toolchain: [provider:asdf]
+  provider:asdf: [command:asdf]

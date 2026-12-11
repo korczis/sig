@@ -1,0 +1,465 @@
+[
+  {
+    "label": "🧪 IEx (Interactive Elixir)",
+    "command": "iex",
+    "args": ["-S", "mix"],
+    "cwd": "${ZED_WORKTREE_ROOT}",
+    "env": {
+      "MIX_ENV": "dev"
+    },
+    "use_new_terminal": true,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "tags": ["elixir", "repl", "development"]
+  },
+  {
+    "label": "🌐 Phoenix Server",
+    "command": "mix",
+    "args": ["phx.server"],
+    "cwd": "${ZED_WORKTREE_ROOT}",
+    "env": {
+      "MIX_ENV": "dev"
+    },
+    "use_new_terminal": true,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "tags": ["phoenix", "server", "web"]
+  },
+  {
+    "label": "🌐 Phoenix IEx",
+    "command": "iex",
+    "args": ["-S", "mix", "phx.server"],
+    "cwd": "${ZED_WORKTREE_ROOT}",
+    "env": {
+      "MIX_ENV": "dev"
+    },
+    "use_new_terminal": true,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "tags": ["phoenix", "repl", "server"]
+  },
+  {
+    "label": "✅ Pre-commit Validation (MANDATORY)",
+    "command": "mix",
+    "args": ["precommit"],
+    "cwd": "${ZED_WORKTREE_ROOT}",
+    "env": {
+      "MIX_ENV": "dev"
+    },
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "tags": ["validation", "quality", "mandatory"]
+  },
+  {
+    "label": "🏗️ Strict Compilation (MANDATORY)",
+    "command": "mix",
+    "args": ["compile", "--strict", "--all", "--force", "--warnings-as-errors"],
+    "cwd": "${ZED_WORKTREE_ROOT}",
+    "env": {
+      "MIX_ENV": "dev"
+    },
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "tags": ["compilation", "strict", "quality"]
+  },
+  {
+    "label": "🧪 Run Tests",
+    "command": "mix",
+    "args": ["test"],
+    "cwd": "${ZED_WORKTREE_ROOT}",
+    "env": {
+      "MIX_ENV": "test"
+    },
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "tags": ["test", "quality"]
+  },
+  {
+    "label": "📊 Test Coverage",
+    "command": "mix",
+    "args": ["test", "--cover"],
+    "cwd": "${ZED_WORKTREE_ROOT}",
+    "env": {
+      "MIX_ENV": "test"
+    },
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "tags": ["test", "coverage", "quality"]
+  },
+  {
+    "label": "🔄 Run Failed Tests",
+    "command": "mix",
+    "args": ["test", "--failed"],
+    "tags": ["elixir", "test", "failed"],
+    "cwd": "${ZED_WORKTREE_ROOT}",
+    "env": {
+      "MIX_ENV": "test"
+    },
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always"
+  },
+  {
+    "label": "📁 Test Current File",
+    "command": "mix",
+    "args": ["test", "${ZED_FILE}"],
+    "tags": ["elixir", "test", "current"],
+    "cwd": "${ZED_WORKTREE_ROOT}",
+    "env": {
+      "MIX_ENV": "test"
+    },
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always"
+  },
+  {
+    "label": "⚡ Quick Test (Stop on First Failure)",
+    "command": "mix",
+    "args": ["test", "--max-failures=1"],
+    "tags": ["elixir", "test", "quick"],
+    "cwd": "${ZED_WORKTREE_ROOT}",
+    "env": {
+      "MIX_ENV": "test"
+    },
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always"
+  },
+  {
+    "label": "📚 Validate Documentation (MANDATORY)",
+    "command": "mix",
+    "args": ["docs.validate", "--strict"],
+    "cwd": "${ZED_WORKTREE_ROOT}",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "tags": ["documentation", "validation"]
+  },
+  {
+    "label": "🔄 Synchronize Documentation",
+    "command": "mix",
+    "args": ["docs.sync", "--check"],
+    "cwd": "${ZED_WORKTREE_ROOT}",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "tags": ["documentation", "synchronization"]
+  },
+  {
+    "label": "📋 Validate ADRs (MANDATORY)",
+    "command": "mix",
+    "args": ["adr.validate", "--strict"],
+    "cwd": "${ZED_WORKTREE_ROOT}",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "tags": ["adr", "validation", "architecture"]
+  },
+  {
+    "label": "📝 Create ADR",
+    "command": "mix",
+    "args": ["adr.create"],
+    "cwd": "${ZED_WORKTREE_ROOT}",
+    "use_new_terminal": true,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "tags": ["adr", "creation", "architecture"]
+  },
+  {
+    "label": "🤖 Build Model",
+    "command": "mix",
+    "args": ["models.build", "prismatic-sig"],
+    "cwd": "${ZED_WORKTREE_ROOT}",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "tags": ["models", "ai", "build"]
+  },
+  {
+    "label": "🧪 Model Smoke Tests",
+    "command": "mix",
+    "args": ["models.smoke", "prismatic-sig"],
+    "cwd": "${ZED_WORKTREE_ROOT}",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "tags": ["models", "test", "validation"]
+  },
+  {
+    "label": "🔬 Model Evaluation",
+    "command": "just",
+    "args": ["models-eval", "prismatic-sig"],
+    "cwd": "${ZED_WORKTREE_ROOT}",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "tags": ["models", "evaluation", "comprehensive"]
+  },
+  {
+    "label": "💡 Create Idea",
+    "command": "mix",
+    "args": ["ideas.create"],
+    "cwd": "${ZED_WORKTREE_ROOT}",
+    "use_new_terminal": true,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "tags": ["ideas", "innovation", "creation"]
+  },
+  {
+    "label": "🔍 Validate Ideas",
+    "command": "mix",
+    "args": ["ideas.validate"],
+    "cwd": "${ZED_WORKTREE_ROOT}",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "tags": ["ideas", "validation", "quality"]
+  },
+  {
+    "label": "📂 Validate Naming",
+    "command": "mix",
+    "args": ["naming.validate"],
+    "cwd": "${ZED_WORKTREE_ROOT}",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "tags": ["naming", "validation", "conventions"]
+  },
+  {
+    "label": "📝 Format Code",
+    "command": "mix",
+    "args": ["format"],
+    "tags": ["elixir", "format", "quick"],
+    "cwd": "${ZED_WORKTREE_ROOT}",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always"
+  },
+  {
+    "label": "🔍 Check Formatting",
+    "command": "mix",
+    "args": ["format", "--check-formatted"],
+    "tags": ["elixir", "format", "check"],
+    "cwd": "${ZED_WORKTREE_ROOT}",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always"
+  },
+  {
+    "label": "🔎 Credo Check",
+    "command": "mix",
+    "args": ["credo"],
+    "tags": ["elixir", "lint", "credo"],
+    "cwd": "${ZED_WORKTREE_ROOT}",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always"
+  },
+  {
+    "label": "🔥 Credo Strict",
+    "command": "mix",
+    "args": ["credo", "--strict"],
+    "tags": ["elixir", "lint", "credo", "strict"],
+    "cwd": "${ZED_WORKTREE_ROOT}",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always"
+  },
+  {
+    "label": "🔬 Dialyzer Analysis",
+    "command": "mix",
+    "args": ["dialyzer"],
+    "cwd": "${ZED_WORKTREE_ROOT}",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "tags": ["analysis", "types", "quality"]
+  },
+  {
+    "label": "⚡ Quick Quality Check",
+    "command": "mix",
+    "args": ["check.quick"],
+    "tags": ["elixir", "check", "quick"],
+    "cwd": "${ZED_WORKTREE_ROOT}",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always"
+  },
+  {
+    "label": "🔍 Complete Quality Check",
+    "command": "mix",
+    "args": ["check.all"],
+    "tags": ["elixir", "check", "all", "security"],
+    "cwd": "${ZED_WORKTREE_ROOT}",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always"
+  },
+  {
+    "label": "📦 Get Dependencies",
+    "command": "mix",
+    "args": ["deps.get"],
+    "tags": ["elixir", "deps"],
+    "cwd": "${ZED_WORKTREE_ROOT}",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always"
+  },
+  {
+    "label": "🧹 Clean Build",
+    "command": "mix",
+    "args": ["clean"],
+    "tags": ["elixir", "clean"],
+    "cwd": "${ZED_WORKTREE_ROOT}",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always"
+  },
+  {
+    "label": "🗄️ Setup Database",
+    "command": "mix",
+    "args": ["ecto.setup"],
+    "tags": ["elixir", "database", "setup"],
+    "cwd": "${ZED_WORKTREE_ROOT}",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always"
+  },
+  {
+    "label": "🔄 Reset Database",
+    "command": "mix",
+    "args": ["ecto.reset"],
+    "tags": ["elixir", "database", "reset"],
+    "cwd": "${ZED_WORKTREE_ROOT}",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always"
+  },
+  {
+    "label": "📈 Run Migrations",
+    "command": "mix",
+    "args": ["ecto.migrate"],
+    "tags": ["elixir", "database", "migrate"],
+    "cwd": "${ZED_WORKTREE_ROOT}",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always"
+  },
+  {
+    "label": "⏪ Rollback Migration",
+    "command": "mix",
+    "args": ["ecto.rollback"],
+    "cwd": "${ZED_WORKTREE_ROOT}",
+    "env": {
+      "MIX_ENV": "dev"
+    },
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "tags": ["database", "rollback"]
+  },
+  {
+    "label": "🎨 Build Assets",
+    "command": "mix",
+    "args": ["assets.build"],
+    "tags": ["elixir", "assets"],
+    "cwd": "${ZED_WORKTREE_ROOT}",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always"
+  },
+  {
+    "label": "🚀 Deploy Assets",
+    "command": "mix",
+    "args": ["assets.deploy"],
+    "tags": ["elixir", "assets", "deploy"],
+    "cwd": "${ZED_WORKTREE_ROOT}",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always"
+  },
+  {
+    "label": "📚 Generate Documentation",
+    "command": "mix",
+    "args": ["docs"],
+    "tags": ["elixir", "docs"],
+    "cwd": "${ZED_WORKTREE_ROOT}",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always"
+  },
+  {
+    "label": "📊 Show Version",
+    "command": "mix",
+    "args": ["version.current"],
+    "cwd": "${ZED_WORKTREE_ROOT}",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "tags": ["version", "info"]
+  },
+  {
+    "label": "🔐 Security Audit (Sobelow)",
+    "command": "mix",
+    "args": ["sobelow", "--config", ".sobelow-conf"],
+    "tags": ["elixir", "security", "audit"],
+    "cwd": "${ZED_WORKTREE_ROOT}",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always"
+  },
+  {
+    "label": "🔍 Dependency Audit",
+    "command": "mix",
+    "args": ["deps.audit"],
+    "tags": ["elixir", "security", "deps"],
+    "cwd": "${ZED_WORKTREE_ROOT}",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always"
+  },
+  {
+    "label": "❓ Justfile Help",
+    "command": "just",
+    "args": ["--list"],
+    "cwd": "${ZED_WORKTREE_ROOT}",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "tags": ["justfile", "help", "commands"]
+  },
+  {
+    "label": "✅ Justfile Pre-commit",
+    "command": "just",
+    "args": ["precommit"],
+    "cwd": "${ZED_WORKTREE_ROOT}",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "tags": ["justfile", "validation", "quality"]
+  },
+  {
+    "label": "🧪 Justfile Test Suite",
+    "command": "just",
+    "args": ["test", "--coverage"],
+    "cwd": "${ZED_WORKTREE_ROOT}",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "tags": ["justfile", "test", "coverage"]
+  },
+  {
+    "label": "📚 Justfile Documentation",
+    "command": "just",
+    "args": ["docs", "--strict"],
+    "cwd": "${ZED_WORKTREE_ROOT}",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "tags": ["justfile", "docs", "validation"]
+  }
+]

@@ -1,0 +1,14 @@
+{
+  "name": "sig-assets",
+  "version": "2.0.0",
+  "description": "Front-end packages for the Sig Phoenix app; `mix assets.build` bundles them",
+  "private": true,
+  "license": "UNLICENSED",
+  "packageManager": "yarn@1.22.22",
+  "engines": {
+    "node": "26.15.0"
+  },
+  "dependencies": {
+    "flowbite": "^4.0.2"
+  }
+}

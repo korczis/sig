@@ -1,0 +1,17 @@
+# Intent: draft a Slack message proposing a small SIG experiment. Data only: the steps and
+# their dependencies; AlgoGlyph orders them (algoglyph_topological-sort), SIG verifies the
+# order, then runs each step as the Rhai function of the same name in slack.proposal.rhai.
+kind: slack.proposal
+summary: Draft a professional initial Slack message proposing a small SIG experiment
+read: [public, client]
+output: slack
+task: "SIG slack.proposal {run}: draft only, nothing sent"
+scope: ["outbox/{run}"]
+script: slack.proposal.rhai
+steps:
+  - { id: majordomus.start }
+  - { id: sources.read,      requires: [majordomus.start] }
+  - { id: draft.compose,     requires: [sources.read] }
+  - { id: draft.write,       requires: [draft.compose, majordomus.start] }
+  - { id: majordomus.finish, requires: [draft.write] }
+  - { id: ledger.commit,     requires: [majordomus.finish] }

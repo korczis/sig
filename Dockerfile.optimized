@@ -1,0 +1,355 @@
+# ─────────────────────────────────────────────────────────────
+# Multi-stage Dockerfile for Elixir Phoenix Applications
+# Highly optimized for Debian Bullseye with aggressive caching
+# Supports lazy_html, lexbor, vix, and other native dependencies
+# ─────────────────────────────────────────────────────────────
+
+# Build arguments - pinned versions for reproducible builds
+ARG ELIXIR_VERSION=1.18.4
+ARG OTP_VERSION=28.0.4
+ARG DEBIAN_VERSION=bullseye-20250908-slim
+# Equal to .node-version; the node-deps stage refuses any other
+ARG NODE_VERSION=26.15.0
+
+ARG BUILDER_IMAGE="hexpm/elixir:${ELIXIR_VERSION}-erlang-${OTP_VERSION}-debian-${DEBIAN_VERSION}"
+ARG RUNNER_IMAGE="debian:${DEBIAN_VERSION}"
+ARG NODE_IMAGE="node:${NODE_VERSION}-slim"
+
+# ═════════════════════════════════════════════════════════════
+# STAGE 0: Base system dependencies layer (aggressive caching)
+# ═════════════════════════════════════════════════════════════
+FROM ${BUILDER_IMAGE} as base-deps
+
+# Install system dependencies in optimized layers for maximum caching
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    curl \
+    git \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
+# Core build tools layer
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    cmake \
+    make \
+    gcc \
+    g++ \
+    pkg-config \
+    autoconf \
+    libtool \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
+# Development libraries layer
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libc6-dev \
+    libssl-dev \
+    libncurses5-dev \
+    zlib1g-dev \
+    libxml2-dev \
+    libxslt1-dev \
+    libcurl4-openssl-dev \
+    libpcre3-dev \
+    libffi-dev \
+    libglib2.0-dev \
+    libexpat1-dev \
+    libmagic-dev \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
+# Image processing libraries layer (vix dependencies)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libjpeg-dev \
+    libpng-dev \
+    libtiff-dev \
+    libwebp-dev \
+    libheif-dev \
+    liborc-0.4-dev \
+    libvips-dev \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
+# Set build environment
+ENV MIX_ENV="prod"
+ENV ERL_FLAGS="+JPperf true"
+
+# Install hex and rebar once and cache
+RUN mix local.hex --force && \
+    mix local.rebar --force
+
+# ═════════════════════════════════════════════════════════════
+# STAGE 1: Node.js dependencies (parallel caching)
+# ═════════════════════════════════════════════════════════════
+FROM ${NODE_IMAGE} as node-deps
+
+WORKDIR /app
+
+# Copy and install Node.js dependencies first (better caching)
+COPY .node-version ./
+# The node image must be the one .node-version pins (the tested build is the deployed build)
+RUN test "v$(cat .node-version)" = "$(node --version)" \
+    || { echo "node $(node --version) is not .node-version $(cat .node-version)"; exit 1; }
+COPY assets/package.json assets/yarn.lock assets/
+RUN cd assets && yarn install --frozen-lockfile --non-interactive
+
+# ═════════════════════════════════════════════════════════════
+# STAGE 2: Elixir dependencies (parallel caching) 
+# ═════════════════════════════════════════════════════════════
+FROM base-deps as elixir-deps
+
+WORKDIR /app
+
+# Copy dependency files for better layer caching
+COPY mix.exs mix.lock ./
+
+# Download dependencies first (cached layer)
+RUN mix deps.get --only $MIX_ENV
+
+# Create minimal config structure
+RUN mkdir -p config
+
+# Copy config files needed for compilation (separate layer)
+COPY config/config.exs config/${MIX_ENV}.exs config/runtime.exs config/
+
+# Compile dependencies in separate layer for better caching
+RUN mix deps.compile
+
+# ═════════════════════════════════════════════════════════════
+# STAGE 2b: ExDoc documentation, served at /docs/api
+# ═════════════════════════════════════════════════════════════
+# ex_doc is a :dev dependency (mix.exs), so the docs are built in MIX_ENV=dev in a stage of
+# their own, into the path mix.exs writes and SigWeb.Endpoint serves (priv/static/docs/api);
+# the release stage copies them in. Only the HTML is built, as only the HTML is served. A
+# failing build fails the image. test/sig_web/integration/docs_api_build_test.exs checks this.
+FROM base-deps as docs
+
+WORKDIR /app
+ENV MIX_ENV="dev"
+
+COPY mix.exs mix.lock ./
+RUN mix deps.get
+COPY config config
+RUN mix deps.compile
+
+COPY lib lib
+COPY priv priv
+COPY docs docs
+COPY *.md ./
+RUN mix docs --formatter html
+
+# ═════════════════════════════════════════════════════════════
+# STAGE 3: Assets compilation (using cached node modules)
+# ═════════════════════════════════════════════════════════════
+FROM elixir-deps as assets-builder
+
+# Copy Node.js dependencies from parallel stage
+COPY --from=node-deps /app/assets/node_modules assets/node_modules
+
+# Copy assets source
+COPY assets assets
+COPY priv priv
+
+# Build assets with Node.js from node-deps stage
+COPY --from=node-deps /usr/local/bin/node /usr/local/bin/node
+COPY --from=node-deps /usr/local/bin/npm /usr/local/bin/npm
+
+# Compile assets
+RUN mix assets.setup 2>/dev/null || true
+RUN mix assets.deploy
+
+# ═════════════════════════════════════════════════════════════
+# STAGE 4: Application compilation (using pre-compiled deps)
+# ═════════════════════════════════════════════════════════════
+FROM elixir-deps as app-builder
+
+# Copy compiled assets from assets stage
+COPY --from=assets-builder /app/priv/static priv/static
+
+# The ExDoc HTML from the docs stage, served at /docs/api
+COPY --from=docs /app/priv/static/docs/api priv/static/docs/api
+
+# Copy application source
+COPY lib lib
+COPY config config
+
+# Copy additional files needed for compilation
+COPY .formatter.exs .credo.exs ./
+
+# What /docs serves (SigWeb.DocumentationController.sources/0), at its repository paths under
+# priv/documentation, which mix release puts in the release (Application.app_dir/2 finds it)
+COPY README.md MVP.md AGENTS.md CLAUDE.md priv/documentation/
+COPY docs/adrs priv/documentation/docs/adrs
+
+# The migrations Sig.Release.migrate runs from the release (Ecto reads them from the app's priv)
+COPY priv/repo priv/repo
+
+# Compile application (deps already compiled in previous stage)
+RUN mix compile --force
+
+# Build release with optimizations
+RUN mix release --overwrite
+
+# ═════════════════════════════════════════════════════════════  
+# STAGE 5: Runtime image (minimal and optimized)
+# ═════════════════════════════════════════════════════════════
+FROM ${RUNNER_IMAGE} as runtime
+
+# Install only runtime dependencies in minimal layers
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    curl \
+    openssl \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
+# Runtime libraries
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libstdc++6 \
+    libncurses5 \
+    zlib1g \
+    libxml2 \
+    libxslt1.1 \
+    libpcre3 \
+    tzdata \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
+# Image processing runtime libraries (for vix)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libvips42 \
+    libheif1 \
+    libwebp6 \
+    libjpeg62-turbo \
+    libpng16-16 \
+    libtiff5 \
+    libffi7 \
+    libglib2.0-0 \
+    libexpat1 \
+    libmagic1 \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
+# Create app user
+RUN groupadd --gid 1000 app && \
+    useradd --uid 1000 --gid app --shell /bin/bash --create-home app
+
+# Create app directory
+WORKDIR /app
+
+# Set runtime environment
+ENV MIX_ENV="prod"
+ENV PHX_SERVER="true"
+ENV ERL_FLAGS="+JPperf true"
+
+# Copy release from builder stage
+COPY --from=app-builder --chown=app:app /app/_build/prod/rel/sig ./
+
+# Switch to app user
+USER app
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+    CMD curl -f http://localhost:4000/health/ready || exit 1
+
+# Expose port
+EXPOSE 4000
+
+# Start the application
+CMD ["./bin/sig", "start"]
+
+# ═════════════════════════════════════════════════════════════
+# STAGE 6: Development image (cached layers reuse)
+# ═════════════════════════════════════════════════════════════
+FROM base-deps as development
+
+# Add development-specific tools
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    inotify-tools \
+    postgresql-client \
+    python3 \
+    python3-pip \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
+# Add Node.js for development
+COPY --from=node-deps /usr/local/bin/node /usr/local/bin/node
+COPY --from=node-deps /usr/local/bin/npm /usr/local/bin/npm
+COPY --from=node-deps /usr/local/lib/node_modules /usr/local/lib/node_modules
+RUN ln -sf /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm
+
+# Set development environment
+ENV MIX_ENV="dev"
+ENV ERL_FLAGS="+JPperf true"
+
+WORKDIR /app
+
+# Copy all files for development
+COPY . .
+COPY --from=node-deps /app/assets/node_modules assets/node_modules
+
+# Install all dependencies (including dev/test)
+RUN mix deps.get
+
+# Compile application
+RUN mix compile
+
+# Install assets
+RUN mix assets.setup 2>/dev/null || true
+
+# Expose ports for development
+EXPOSE 4000 4001
+
+# Default command for development
+CMD ["mix", "phx.server"]
+
+# ═════════════════════════════════════════════════════════════
+# STAGE 7: CI/Test image (optimized for testing)
+# ═════════════════════════════════════════════════════════════
+FROM base-deps as ci
+
+# Add CI-specific tools
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    postgresql-client \
+    python3 \
+    python3-pip \
+    bash \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
+# Set test environment
+ENV MIX_ENV="test"
+ENV ERL_FLAGS="+JPperf true"
+
+WORKDIR /app
+
+# Copy dependency files first for better caching
+COPY mix.exs mix.lock ./
+RUN mix deps.get
+
+# Copy config
+COPY config config
+
+# Copy source and test files
+COPY lib lib
+COPY test test
+COPY priv priv
+COPY assets assets
+
+# Copy configuration files
+COPY .formatter.exs .credo.exs .sobelow-conf ./
+
+# Compile dependencies and application
+RUN mix deps.compile
+RUN mix compile
+
+# Setup assets for testing
+RUN mix assets.setup 2>/dev/null || true
+
+# Default command for CI
+CMD ["mix", "test"]
+
+# ═════════════════════════════════════════════════════════════
+# DEFAULT: Production Runtime (this must be the final stage)
+# ═════════════════════════════════════════════════════════════
+FROM runtime

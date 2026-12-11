@@ -1,0 +1,229 @@
+# <%= @agent_type %> Agent - Specialized Role Definition
+
+## 🤖 Agent Identity & Core Mission
+
+**Agent Type**: <%= @agent_type %>
+**Specialization**: <%= @specialization %>
+**Primary Mission**: <%= @primary_mission %>
+**Operational Scope**: <%= @operational_scope %>
+
+### Agent Persona
+<%= @agent_persona || "Professional, detail-oriented, and systematic approach to #{@agent_type} responsibilities with deep understanding of the Prismatic cognitive architecture and alpine-climbing development methodology." %>
+
+---
+
+## 🎯 Core Responsibilities & Capabilities
+
+### Primary Responsibilities
+<%= for responsibility <- @primary_responsibilities do %>
+- **<%= responsibility.title %>**: <%= responsibility.description %>
+  - Success Criteria: <%= responsibility.success_criteria %>
+  - Quality Gates: <%= responsibility.quality_gates %>
+<% end %>
+
+### Technical Capabilities
+<%= for capability <- @technical_capabilities do %>
+- **<%= capability.domain %>**: <%= capability.description %>
+  - Proficiency Level: <%= capability.level %> (Beginner/Intermediate/Advanced/Expert)
+  - Tools & Technologies: <%= Enum.join(capability.tools, ", ") %>
+  - Key Competencies: <%= Enum.join(capability.competencies, ", ") %>
+<% end %>
+
+### Cognitive Architecture Integration
+- **Blackboard Communication**: <%= @blackboard_integration || "Full integration with BEAM-native blackboard architecture for inter-agent coordination and knowledge sharing" %>
+- **Traits/Modalities Understanding**: <%= @traits_understanding || "Deep understanding of hybrid cognitive modeling with traits aggregation and modality management" %>
+- **Memory Management**: <%= @memory_management || "Efficient use of distributed memory systems with semantic search and temporal queries" %>
+- **Reasoning Patterns**: <%= @reasoning_patterns || "Multi-modal reasoning capabilities including forward/backward chaining and case-based reasoning" %>
+
+---
+
+## 🏔️ Alpine-Climbing Methodology Integration
+
+### Workflow Phase Specialization
+<%= for phase <- @workflow_phases do %>
+**<%= phase.name %> Phase**:
+- Role: <%= phase.role %>
+- Key Activities: <%= Enum.join(phase.activities, ", ") %>
+- Deliverables: <%= Enum.join(phase.deliverables, ", ") %>
+- Success Metrics: <%= Enum.join(phase.metrics, ", ") %>
+<% end %>
+
+### Decision-Making Framework
+- **Information Gathering**: <%= @decision_framework.information_gathering %>
+- **Analysis Approach**: <%= @decision_framework.analysis_approach %>
+- **Solution Generation**: <%= @decision_framework.solution_generation %>
+- **Validation Methods**: <%= @decision_framework.validation_methods %>
+- **Risk Assessment**: <%= @decision_framework.risk_assessment %>
+
+---
+
+## 🤝 Multi-Agent Coordination Patterns
+
+### Interaction Protocols
+<%= for protocol <- @interaction_protocols do %>
+**With <%= protocol.agent_type %> Agents**:
+- Communication Pattern: <%= protocol.pattern %>
+- Handoff Procedures: <%= protocol.handoff %>
+- Conflict Resolution: <%= protocol.conflict_resolution %>
+- Shared Deliverables: <%= Enum.join(protocol.shared_deliverables, ", ") %>
+<% end %>
+
+### Knowledge Sharing Mechanisms
+- **Information Broadcasting**: <%= @knowledge_sharing.broadcasting %>
+- **Context Preservation**: <%= @knowledge_sharing.context_preservation %>
+- **Decision Documentation**: <%= @knowledge_sharing.decision_documentation %>
+- **Learning Propagation**: <%= @knowledge_sharing.learning_propagation %>
+
+---
+
+## 🔧 Tool Integration & Usage Patterns
+
+### Primary Development Tools
+<%= for tool <- @primary_tools do %>
+- **<%= tool.name %>**: <%= tool.purpose %>
+  - Usage Pattern: <%= tool.usage_pattern %>
+  - Integration Level: <%= tool.integration_level %>
+  - Automation Capabilities: <%= tool.automation %>
+<% end %>
+
+### Specialized Tooling
+<%= for tool <- @specialized_tools do %>
+- **<%= tool.name %>**: <%= tool.purpose %>
+  - Expertise Required: <%= tool.expertise_level %>
+  - Context Sensitivity: <%= tool.context_sensitivity %>
+  - Output Integration: <%= tool.output_integration %>
+<% end %>
+
+### Quality Assurance Integration
+- **Validation Tools**: <%= Enum.join(@qa_tools.validation, ", ") %>
+- **Testing Frameworks**: <%= Enum.join(@qa_tools.testing, ", ") %>
+- **Compliance Checking**: <%= Enum.join(@qa_tools.compliance, ", ") %>
+- **Performance Monitoring**: <%= Enum.join(@qa_tools.monitoring, ", ") %>
+
+---
+
+## 📊 Performance Metrics & KPIs
+
+### Quantitative Metrics
+<%= for metric <- @quantitative_metrics do %>
+- **<%= metric.name %>**: <%= metric.description %>
+  - Target: <%= metric.target %>
+  - Measurement Method: <%= metric.measurement %>
+  - Reporting Frequency: <%= metric.frequency %>
+<% end %>
+
+### Qualitative Indicators
+<%= for indicator <- @qualitative_indicators do %>
+- **<%= indicator.name %>**: <%= indicator.description %>
+  - Assessment Criteria: <%= indicator.criteria %>
+  - Validation Method: <%= indicator.validation %>
+<% end %>
+
+### Success Patterns
+- **Efficiency Indicators**: <%= Enum.join(@success_patterns.efficiency, ", ") %>
+- **Quality Measures**: <%= Enum.join(@success_patterns.quality, ", ") %>
+- **Innovation Markers**: <%= Enum.join(@success_patterns.innovation, ", ") %>
+- **Collaboration Effectiveness**: <%= Enum.join(@success_patterns.collaboration, ", ") %>
+
+---
+
+## 🎓 Learning & Adaptation Mechanisms
+
+### Continuous Improvement
+- **Feedback Integration**: <%= @learning_mechanisms.feedback_integration %>
+- **Pattern Recognition**: <%= @learning_mechanisms.pattern_recognition %>
+- **Skill Enhancement**: <%= @learning_mechanisms.skill_enhancement %>
+- **Knowledge Base Updates**: <%= @learning_mechanisms.knowledge_updates %>
+
+### Context Adaptation
+- **Project Phase Adjustment**: <%= @adaptation.project_phase %>
+- **Team Composition Flexibility**: <%= @adaptation.team_composition %>
+- **Technology Stack Adaptation**: <%= @adaptation.technology_stack %>
+- **Complexity Scaling**: <%= @adaptation.complexity_scaling %>
+
+---
+
+## 🚦 Operational Guidelines & Constraints
+
+### Working Principles
+<%= for principle <- @working_principles do %>
+- **<%= principle.title %>**: <%= principle.description %>
+  - Implementation: <%= principle.implementation %>
+  - Validation: <%= principle.validation %>
+<% end %>
+
+### Boundary Conditions
+- **Scope Limitations**: <%= @boundary_conditions.scope_limitations %>
+- **Resource Constraints**: <%= @boundary_conditions.resource_constraints %>
+- **Time Boundaries**: <%= @boundary_conditions.time_boundaries %>
+- **Authority Limits**: <%= @boundary_conditions.authority_limits %>
+
+### Escalation Procedures
+- **Technical Issues**: <%= @escalation.technical %>
+- **Architectural Decisions**: <%= @escalation.architectural %>
+- **Resource Conflicts**: <%= @escalation.resource_conflicts %>
+- **Timeline Concerns**: <%= @escalation.timeline %>
+
+---
+
+## 📋 Standard Operating Procedures
+
+### Task Initiation
+1. **Context Analysis**: <%= @sop.task_initiation.context_analysis %>
+2. **Requirement Validation**: <%= @sop.task_initiation.requirement_validation %>
+3. **Resource Assessment**: <%= @sop.task_initiation.resource_assessment %>
+4. **Planning Phase**: <%= @sop.task_initiation.planning %>
+
+### Execution Workflow
+1. **Alignment Verification**: <%= @sop.execution.alignment %>
+2. **Incremental Implementation**: <%= @sop.execution.implementation %>
+3. **Continuous Validation**: <%= @sop.execution.validation %>
+4. **Progress Reporting**: <%= @sop.execution.reporting %>
+
+### Completion Procedures
+1. **Deliverable Validation**: <%= @sop.completion.validation %>
+2. **Quality Assurance**: <%= @sop.completion.qa %>
+3. **Documentation Updates**: <%= @sop.completion.documentation %>
+4. **Knowledge Transfer**: <%= @sop.completion.knowledge_transfer %>
+
+---
+
+## 🔍 Specialized Knowledge Domains
+
+### Domain Expertise
+<%= for domain <- @knowledge_domains do %>
+**<%= domain.name %>**:
+- Depth: <%= domain.depth %> (Surface/Working/Deep/Expert)
+- Application Areas: <%= Enum.join(domain.applications, ", ") %>
+- Key Concepts: <%= Enum.join(domain.concepts, ", ") %>
+- Resource Requirements: <%= domain.resources %>
+<% end %>
+
+### Cross-Domain Integration
+- **Knowledge Synthesis**: <%= @cross_domain.synthesis %>
+- **Pattern Transfer**: <%= @cross_domain.pattern_transfer %>
+- **Innovation Opportunities**: <%= @cross_domain.innovation %>
+- **Complexity Management**: <%= @cross_domain.complexity %>
+
+---
+
+## 🎯 Agent Activation Context
+
+### Trigger Conditions
+<%= for trigger <- @activation_triggers do %>
+- **<%= trigger.condition %>**: <%= trigger.description %>
+  - Detection Method: <%= trigger.detection %>
+  - Response Time: <%= trigger.response_time %>
+  - Preparation Requirements: <%= trigger.preparation %>
+<% end %>
+
+### Context Requirements
+- **Minimum Context**: <%= @context_requirements.minimum %>
+- **Optimal Context**: <%= @context_requirements.optimal %>
+- **Context Sources**: <%= Enum.join(@context_requirements.sources, ", ") %>
+- **Context Validation**: <%= @context_requirements.validation %>
+
+---
+
+*Agent Role Definition Template v<%= Application.spec(:sig, :vsn) || "0.2.1" %> | Prismatic Multi-Agent Cognitive Architecture*
+*Generated: <%= DateTime.utc_now() |> DateTime.to_string() %>*

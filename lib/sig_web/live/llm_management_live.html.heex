@@ -1,0 +1,486 @@
+<div class="min-h-screen bg-gray-50 dark:bg-gray-900">
+  <!-- Header -->
+  <div class="bg-white dark:bg-gray-800 shadow-sm border-b border-gray-200 dark:border-gray-700">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex justify-between items-center py-6">
+        <div>
+          <h1 class="text-3xl font-bold text-gray-900 dark:text-white">LLM Management</h1>
+          <p class="text-sm text-gray-600 dark:text-gray-400 mt-1">
+            Monitor and manage all LLM backends in real-time
+          </p>
+        </div>
+        <div class="flex items-center space-x-4">
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300">
+            <span class="w-2 h-2 bg-green-400 rounded-full mr-1.5 animate-pulse"></span>
+            Live Monitoring
+          </span>
+          <button
+            phx-click="refresh_status"
+            class="inline-flex items-center px-3 py-2 border border-gray-300 dark:border-gray-600 shadow-sm text-sm leading-4 font-medium rounded-md text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+          >
+            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+              >
+              </path>
+            </svg>
+            Refresh All
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+<!-- Navigation Tabs -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="border-b border-gray-200 dark:border-gray-700">
+      <nav class="-mb-px flex space-x-8">
+        <button
+          phx-click="switch_tab"
+          phx-value-tab="overview"
+          class={[
+            "py-4 px-1 border-b-2 font-medium text-sm whitespace-nowrap",
+            if(@selected_tab == "overview",
+              do: "border-blue-500 text-blue-600 dark:text-blue-400",
+              else:
+                "border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 hover:border-gray-300"
+            )
+          ]}
+        >
+          📊 Overview
+        </button>
+        <button
+          phx-click="switch_tab"
+          phx-value-tab="backends"
+          class={[
+            "py-4 px-1 border-b-2 font-medium text-sm whitespace-nowrap",
+            if(@selected_tab == "backends",
+              do: "border-blue-500 text-blue-600 dark:text-blue-400",
+              else:
+                "border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 hover:border-gray-300"
+            )
+          ]}
+        >
+          🔧 Backends
+        </button>
+        <button
+          phx-click="switch_tab"
+          phx-value-tab="testing"
+          class={[
+            "py-4 px-1 border-b-2 font-medium text-sm whitespace-nowrap",
+            if(@selected_tab == "testing",
+              do: "border-blue-500 text-blue-600 dark:text-blue-400",
+              else:
+                "border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 hover:border-gray-300"
+            )
+          ]}
+        >
+          🧪 Testing
+        </button>
+        <button
+          phx-click="switch_tab"
+          phx-value-tab="monitoring"
+          class={[
+            "py-4 px-1 border-b-2 font-medium text-sm whitespace-nowrap",
+            if(@selected_tab == "monitoring",
+              do: "border-blue-500 text-blue-600 dark:text-blue-400",
+              else:
+                "border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 hover:border-gray-300"
+            )
+          ]}
+        >
+          📈 Monitoring
+        </button>
+      </nav>
+    </div>
+  </div>
+  
+<!-- Content -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <%= if @selected_tab == "overview" do %>
+      <!-- Overview Tab -->
+      <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <%= for {backend, config} <- @backend_configs do %>
+          <% status =
+            Map.get(@backend_status, backend, %{
+              health: {:unknown, "Loading..."},
+              response_time_ms: 0,
+              circuit_breaker: :closed
+            }) %>
+          <% {health_icon, health_text, health_color} = format_health_status(status.health) %>
+          <% {cb_icon, cb_text, cb_color} = format_circuit_breaker_state(status.circuit_breaker) %>
+
+          <div class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm rounded-lg border border-gray-200 dark:border-gray-700">
+            <div class="p-6">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center">
+                  <span class="text-2xl mr-3">{config.icon}</span>
+                  <div>
+                    <h3 class="text-lg font-medium text-gray-900 dark:text-white">
+                      {config.name}
+                    </h3>
+                    <p class="text-sm text-gray-500 dark:text-gray-400">{config.description}</p>
+                  </div>
+                </div>
+                <button
+                  phx-click="refresh_backend"
+                  phx-value-backend={backend}
+                  class="p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                    >
+                    </path>
+                  </svg>
+                </button>
+              </div>
+
+              <div class="mt-4 space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-sm text-gray-500 dark:text-gray-400">Health</span>
+                  <span class={["text-sm font-medium", health_color]}>
+                    {health_icon} {health_text}
+                  </span>
+                </div>
+                <%= case status.health do %>
+                  <% {:unhealthy, reason} -> %>
+                    <p class="text-xs text-red-600 dark:text-red-400 break-words">
+                      {inspect(reason)}
+                    </p>
+                  <% _known -> %>
+                <% end %>
+
+                <div class="flex items-center justify-between">
+                  <span class="text-sm text-gray-500 dark:text-gray-400">Circuit Breaker</span>
+                  <span class={["text-sm font-medium", cb_color]}>
+                    {cb_icon} {cb_text}
+                  </span>
+                </div>
+
+                <div class="flex items-center justify-between">
+                  <span class="text-sm text-gray-500 dark:text-gray-400">Response Time</span>
+                  <span class="text-sm font-medium text-gray-900 dark:text-white">
+                    {format_duration(status.response_time_ms)}
+                  </span>
+                </div>
+
+                <%= if status.last_checked do %>
+                  <div class="flex items-center justify-between">
+                    <span class="text-sm text-gray-500 dark:text-gray-400">Last Checked</span>
+                    <span class="text-sm text-gray-900 dark:text-white">
+                      {Calendar.strftime(status.last_checked, "%H:%M:%S")}
+                    </span>
+                  </div>
+                <% end %>
+              </div>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+
+    <%= if @selected_tab == "backends" do %>
+      <!-- Backends Tab -->
+      <div class="space-y-6">
+        <%= for {backend, config} <- @backend_configs do %>
+          <% models = Map.get(@backend_models, backend, []) %>
+
+          <div class="bg-white dark:bg-gray-800 shadow-sm rounded-lg border border-gray-200 dark:border-gray-700">
+            <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center">
+                  <span class="text-2xl mr-3">{config.icon}</span>
+                  <div>
+                    <h3 class="text-lg font-medium text-gray-900 dark:text-white">
+                      {config.name}
+                    </h3>
+                    <p class="text-sm text-gray-500 dark:text-gray-400">{config.description}</p>
+                  </div>
+                </div>
+                <div class="flex space-x-2">
+                  <button
+                    phx-click="list_models"
+                    phx-value-backend={backend}
+                    class="inline-flex items-center px-3 py-1.5 border border-gray-300 dark:border-gray-600 text-xs font-medium rounded text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600"
+                  >
+                    📋 List Models
+                  </button>
+                  <button
+                    phx-click="refresh_backend"
+                    phx-value-backend={backend}
+                    class="inline-flex items-center px-3 py-1.5 border border-gray-300 dark:border-gray-600 text-xs font-medium rounded text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600"
+                  >
+                    🔄 Refresh
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="px-6 py-4">
+              <%= if length(models) > 0 do %>
+                <h4 class="text-sm font-medium text-gray-900 dark:text-white mb-3">
+                  Available Models ({length(models)})
+                </h4>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                  <%= for model <- Enum.take(models, 6) do %>
+                    <div class="bg-gray-50 dark:bg-gray-900 rounded-lg p-3 border border-gray-200 dark:border-gray-700">
+                      <div class="font-medium text-sm text-gray-900 dark:text-white">
+                        {model.name}
+                      </div>
+                      <%= if model.max_tokens do %>
+                        <div class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                          {format_number(model.max_tokens)} tokens
+                        </div>
+                      <% end %>
+                      <%= if model.capabilities && length(model.capabilities) > 0 do %>
+                        <div class="flex flex-wrap gap-1 mt-2">
+                          <%= for capability <- Enum.take(model.capabilities, 3) do %>
+                            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300">
+                              {capability}
+                            </span>
+                          <% end %>
+                        </div>
+                      <% end %>
+                    </div>
+                  <% end %>
+                </div>
+                <%= if length(models) > 6 do %>
+                  <p class="text-sm text-gray-500 dark:text-gray-400 mt-3">
+                    ... and {length(models) - 6} more models
+                  </p>
+                <% end %>
+              <% else %>
+                <%= if error = Map.get(@model_errors, backend) do %>
+                  <p class="text-sm text-red-600 dark:text-red-400">
+                    Could not list models: {inspect(error)}
+                  </p>
+                <% else %>
+                  <p class="text-sm text-gray-500 dark:text-gray-400">
+                    No models loaded. Click "List Models" to fetch available models.
+                  </p>
+                <% end %>
+              <% end %>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+
+    <%= if @selected_tab == "testing" do %>
+      <!-- Testing Tab -->
+      <div class="grid grid-cols-1 gap-6">
+        <div class="bg-white dark:bg-gray-800 shadow-sm rounded-lg border border-gray-200 dark:border-gray-700">
+          <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+            <h3 class="text-lg font-medium text-gray-900 dark:text-white">Backend Testing</h3>
+            <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
+              Test each backend with a simple prompt to verify functionality
+            </p>
+          </div>
+
+          <div class="p-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <%= for {backend, config} <- @backend_configs do %>
+                <% test_result = Map.get(@test_results, backend) %>
+                <% is_running = MapSet.member?(@test_running, backend) %>
+
+                <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                  <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center">
+                      <span class="text-xl mr-2">{config.icon}</span>
+                      <span class="font-medium text-gray-900 dark:text-white">{config.name}</span>
+                    </div>
+                    <button
+                      phx-click="test_backend"
+                      phx-value-backend={backend}
+                      disabled={is_running}
+                      class={[
+                        "inline-flex items-center px-3 py-1.5 border text-xs font-medium rounded",
+                        if(is_running,
+                          do:
+                            "border-gray-300 dark:border-gray-600 text-gray-400 dark:text-gray-500 bg-gray-100 dark:bg-gray-800 cursor-not-allowed",
+                          else:
+                            "border-blue-600 text-blue-600 bg-white dark:bg-gray-700 hover:bg-blue-50 dark:hover:bg-blue-900"
+                        )
+                      ]}
+                    >
+                      <%= if is_running do %>
+                        <div class="animate-spin rounded-full h-3 w-3 border border-current border-t-transparent mr-1">
+                        </div>
+                        Testing...
+                      <% else %>
+                        🧪 Test
+                      <% end %>
+                    </button>
+                  </div>
+
+                  <%= if test_result do %>
+                    <div class="space-y-2">
+                      <div class="flex items-center justify-between">
+                        <span class="text-xs text-gray-500 dark:text-gray-400">Status</span>
+                        <span class={[
+                          "text-xs font-medium",
+                          if(test_result.status == :success,
+                            do: "text-green-600 dark:text-green-400",
+                            else: "text-red-600 dark:text-red-400"
+                          )
+                        ]}>
+                          <%= if test_result.status == :success do %>
+                            ✅ Success
+                          <% else %>
+                            ❌ Failed
+                          <% end %>
+                        </span>
+                      </div>
+
+                      <div class="flex items-center justify-between">
+                        <span class="text-xs text-gray-500 dark:text-gray-400">Duration</span>
+                        <span class="text-xs text-gray-900 dark:text-white">
+                          {format_duration(test_result.duration_ms)}
+                        </span>
+                      </div>
+
+                      <%= if test_result.status == :success do %>
+                        <%= if test_result.tokens_used do %>
+                          <div class="flex items-center justify-between">
+                            <span class="text-xs text-gray-500 dark:text-gray-400">Tokens</span>
+                            <span class="text-xs text-gray-900 dark:text-white">
+                              {test_result.tokens_used}
+                            </span>
+                          </div>
+                        <% end %>
+
+                        <%= if test_result.model do %>
+                          <div class="flex items-center justify-between">
+                            <span class="text-xs text-gray-500 dark:text-gray-400">Model</span>
+                            <span class="text-xs text-gray-900 dark:text-white truncate ml-2">
+                              {test_result.model}
+                            </span>
+                          </div>
+                        <% end %>
+
+                        <div class="mt-2">
+                          <span class="text-xs text-gray-500 dark:text-gray-400">Response</span>
+                          <div class="mt-1 p-2 bg-gray-50 dark:bg-gray-900 rounded text-xs text-gray-700 dark:text-gray-300 max-h-20 overflow-y-auto">
+                            {String.slice(test_result.response, 0, 150)}{if String.length(
+                                                                              test_result.response
+                                                                            ) > 150,
+                                                                            do: "..."}
+                          </div>
+                        </div>
+                      <% else %>
+                        <div class="mt-2">
+                          <span class="text-xs text-gray-500 dark:text-gray-400">Error</span>
+                          <div class="mt-1 p-2 bg-red-50 dark:bg-red-900 rounded text-xs text-red-700 dark:text-red-300">
+                            {inspect(test_result.error)}
+                          </div>
+                        </div>
+                      <% end %>
+                    </div>
+                  <% else %>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">
+                      No test results yet. Click "Test" to run a test.
+                    </p>
+                  <% end %>
+                </div>
+              <% end %>
+            </div>
+          </div>
+        </div>
+      </div>
+    <% end %>
+
+    <%= if @selected_tab == "monitoring" do %>
+      <!-- Monitoring Tab -->
+      <div class="space-y-6">
+        <div class="bg-white dark:bg-gray-800 shadow-sm rounded-lg border border-gray-200 dark:border-gray-700">
+          <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+            <h3 class="text-lg font-medium text-gray-900 dark:text-white">
+              Real-time Monitoring
+            </h3>
+            <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
+              Live status and performance metrics for all LLM backends
+            </p>
+          </div>
+
+          <div class="p-6">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <!-- Status Overview -->
+              <div>
+                <h4 class="text-sm font-medium text-gray-900 dark:text-white mb-4">
+                  Backend Health Status
+                </h4>
+                <div class="space-y-3">
+                  <%= for {backend, config} <- @backend_configs do %>
+                    <% status =
+                      Map.get(@backend_status, backend, %{
+                        health: {:unknown, "Unknown"},
+                        response_time_ms: 0
+                      }) %>
+                    <% {health_icon, health_text, health_color} =
+                      format_health_status(Map.get(status, :health, {:unknown, "Unknown"})) %>
+
+                    <div class="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-900 rounded-lg">
+                      <div class="flex items-center">
+                        <span class="text-lg mr-3">{config.icon}</span>
+                        <span class="font-medium text-gray-900 dark:text-white">
+                          {config.name}
+                        </span>
+                      </div>
+                      <div class="flex items-center space-x-4">
+                        <span class={["text-sm font-medium", health_color]}>
+                          {health_icon} {health_text}
+                        </span>
+                        <%= if status[:response_time_ms] do %>
+                          <span class="text-sm text-gray-500 dark:text-gray-400">
+                            {format_duration(status.response_time_ms)}
+                          </span>
+                        <% end %>
+                      </div>
+                    </div>
+                  <% end %>
+                </div>
+              </div>
+              
+<!-- Circuit Breaker Status -->
+              <div>
+                <h4 class="text-sm font-medium text-gray-900 dark:text-white mb-4">
+                  Circuit Breaker Status
+                </h4>
+                <div class="space-y-3">
+                  <%= for {backend, config} <- @backend_configs do %>
+                    <% status =
+                      Map.get(@backend_status, backend, %{
+                        health: {:unknown, "Unknown"},
+                        response_time_ms: 0
+                      }) %>
+                    <% {cb_icon, cb_text, cb_color} =
+                      format_circuit_breaker_state(Map.get(status, :circuit_breaker, :closed)) %>
+
+                    <div class="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-900 rounded-lg">
+                      <div class="flex items-center">
+                        <span class="text-lg mr-3">{config.icon}</span>
+                        <span class="font-medium text-gray-900 dark:text-white">
+                          {config.name}
+                        </span>
+                      </div>
+                      <span class={["text-sm font-medium", cb_color]}>
+                        {cb_icon} {cb_text}
+                      </span>
+                    </div>
+                  <% end %>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+</div>

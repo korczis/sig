@@ -1,0 +1,39 @@
+# Ownership and review requirements for Prismatic repository
+
+# ADR Architecture Governance
+docs/adrs/ @architecture-team @frontend-leads
+*.md @architecture-team
+
+# Frontend Assets and TypeScript (ADR-0031)
+assets/ @frontend-leads @architecture-team
+assets/js/ @frontend-leads
+*.ts @frontend-leads
+*.tsx @frontend-leads
+
+# Critical Configuration
+mix.exs @architecture-team
+config/ @architecture-team
+.github/ @architecture-team
+justfile @architecture-team
+
+# Documentation Sync (ADR-0006, ADR-0029)  
+README.md @architecture-team
+PLAN.md @architecture-team
+docs/README.md @architecture-team
+
+# CI and Build Configuration (ADR-0007)
+.github/workflows/ @architecture-team @devops-team
+scripts/ @architecture-team @devops-team
+
+# Core System Components
+lib/sig/ @architecture-team @backend-leads
+lib/sig_web/ @architecture-team @frontend-leads
+
+# Database and Migrations  
+priv/repo/migrations/ @backend-leads @architecture-team
+
+# Test Framework and Quality
+test/ @backend-leads @architecture-team
+
+# Default fallback for unmatched files
+* @architecture-team

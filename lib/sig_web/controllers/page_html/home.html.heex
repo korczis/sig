@@ -1,0 +1,918 @@
+<!-- Hero Section -->
+<section class="relative min-h-screen bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-900 dark:from-gray-900 dark:via-indigo-900 dark:to-purple-900 overflow-hidden">
+  <!-- Animated Background Elements -->
+  <div class="absolute inset-0">
+    <div class="absolute top-20 left-20 w-72 h-72 bg-purple-300 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-blob">
+    </div>
+    <div class="absolute top-40 right-20 w-72 h-72 bg-yellow-300 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-blob animation-delay-2000">
+    </div>
+    <div class="absolute bottom-20 left-40 w-72 h-72 bg-pink-300 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-blob animation-delay-4000">
+    </div>
+  </div>
+  
+<!-- Dark Mode Toggle -->
+  <div class="absolute top-6 right-6 z-20">
+    <button
+      onclick="toggleDarkMode()"
+      class="p-3 text-white/80 rounded-xl hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-purple-300 backdrop-blur-md border border-white/10 transition-all duration-300 hover:scale-110"
+      aria-label="Toggle dark mode"
+    >
+      <svg
+        class="w-6 h-6 dark:hidden"
+        fill="currentColor"
+        viewBox="0 0 20 20"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"></path>
+      </svg>
+      <svg
+        class="hidden w-6 h-6 dark:block"
+        fill="currentColor"
+        viewBox="0 0 20 20"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <path
+          fill-rule="evenodd"
+          d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z"
+          clip-rule="evenodd"
+        >
+        </path>
+      </svg>
+    </button>
+  </div>
+  
+<!-- Main Content -->
+  <div class="relative z-10 flex items-center justify-center min-h-screen py-12 px-4">
+    <div class="max-w-7xl mx-auto text-center">
+      <!-- Animated Icon -->
+      <div class="mb-8 relative">
+        <div class="inline-block animate-pulse">
+          <div class="text-8xl md:text-9xl mb-6 relative">
+            <span class="bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 via-purple-400 to-pink-400">
+              🌌
+            </span>
+            <div class="absolute inset-0 bg-gradient-to-r from-cyan-400 via-purple-400 to-pink-400 blur-lg opacity-30 -z-10">
+            </div>
+          </div>
+        </div>
+      </div>
+      
+<!-- Main Title -->
+      <div class="mb-12">
+        <h1 class="mb-6 text-5xl md:text-7xl lg:text-8xl font-black tracking-tight leading-tight">
+          <span class="bg-clip-text text-transparent bg-gradient-to-r from-white via-purple-200 to-cyan-200 drop-shadow-2xl">
+            Prismatic Sig
+          </span>
+        </h1>
+        <div class="inline-block px-6 py-3 mb-6 text-xl md:text-2xl font-bold text-white bg-gradient-to-r from-purple-500/80 to-indigo-500/80 rounded-full backdrop-blur-md border border-white/20 shadow-2xl">
+          🧠 Multi-Agent Cognitive Architecture
+        </div>
+      </div>
+      
+<!-- Enhanced Description -->
+      <div class="mb-12 space-y-6">
+        <p class="text-xl md:text-2xl font-light text-white/90 max-w-5xl mx-auto leading-relaxed">
+          Both a
+          <span class="font-bold text-cyan-300 bg-cyan-500/20 px-2 py-1 rounded-lg">
+            working AI framework
+          </span>
+          and an <span class="font-bold text-purple-300 bg-purple-500/20 px-2 py-1 rounded-lg">ambitious vision of artificial cognition</span>.
+        </p>
+        <p class="text-lg md:text-xl text-white/80 max-w-4xl mx-auto">
+          An <span class="font-semibold text-indigo-300">Elixir/OTP-based system</span>
+          blending solid engineering foundations
+          with recursive introspection and multi-agent coordination.
+        </p>
+        <p class="text-base md:text-lg text-white/70 italic max-w-3xl mx-auto">
+          A bridge between practical Elixir systems and the philosophical dream of machine consciousness.
+        </p>
+      </div>
+      
+<!-- Enhanced Action Buttons -->
+      <div class="flex flex-col sm:flex-row gap-6 justify-center items-center mb-16">
+        <a
+          href="https://gitlab.com/korczis/sig"
+          class="group relative inline-flex items-center px-8 py-4 text-lg font-bold text-white bg-gradient-to-r from-purple-600 to-indigo-600 rounded-2xl shadow-2xl hover:shadow-purple-500/25 hover:shadow-2xl focus:ring-4 focus:ring-purple-300 transition-all duration-300 transform hover:scale-105 hover:-translate-y-1"
+        >
+          <span class="absolute inset-0 bg-gradient-to-r from-purple-400 to-indigo-400 rounded-2xl blur opacity-30 group-hover:opacity-50 transition-opacity">
+          </span>
+          <span class="relative flex items-center">
+            🚀 Explore Project
+            <svg
+              class="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M13 7l5 5m0 0l-5 5m5-5H6"
+              >
+              </path>
+            </svg>
+          </span>
+        </a>
+
+        <a
+          href="/blackboard"
+          class="group relative inline-flex items-center px-8 py-4 text-lg font-bold text-white bg-gradient-to-r from-emerald-600 to-teal-600 rounded-2xl shadow-2xl hover:shadow-emerald-500/25 hover:shadow-2xl focus:ring-4 focus:ring-emerald-300 transition-all duration-300 transform hover:scale-105 hover:-translate-y-1"
+        >
+          <span class="absolute inset-0 bg-gradient-to-r from-emerald-400 to-teal-400 rounded-2xl blur opacity-30 group-hover:opacity-50 transition-opacity">
+          </span>
+          <span class="relative flex items-center">
+            🗂️ Live Dashboard
+            <svg
+              class="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
+              >
+              </path>
+            </svg>
+          </span>
+        </a>
+
+        <a
+          href="/osint"
+          class="group relative inline-flex items-center px-8 py-4 text-lg font-bold text-white bg-gradient-to-r from-orange-600 to-red-600 rounded-2xl shadow-2xl hover:shadow-orange-500/25 hover:shadow-2xl focus:ring-4 focus:ring-orange-300 transition-all duration-300 transform hover:scale-105 hover:-translate-y-1"
+        >
+          <span class="absolute inset-0 bg-gradient-to-r from-orange-400 to-red-400 rounded-2xl blur opacity-30 group-hover:opacity-50 transition-opacity">
+          </span>
+          <span class="relative flex items-center">
+            🕵️ OSINT Platform
+            <svg
+              class="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+              >
+              </path>
+            </svg>
+          </span>
+        </a>
+      </div>
+      
+<!-- New Feature Highlights -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
+        <div class="p-6 bg-white/10 backdrop-blur-md rounded-2xl border border-white/20 hover:bg-white/15 transition-all duration-300">
+          <div class="text-4xl mb-3">🔥</div>
+          <h3 class="text-lg font-bold text-white mb-2">Hot Code Swaps</h3>
+          <p class="text-sm text-white/80">
+            Zero-downtime updates with intelligent module versioning
+          </p>
+        </div>
+        <div class="p-6 bg-white/10 backdrop-blur-md rounded-2xl border border-white/20 hover:bg-white/15 transition-all duration-300">
+          <div class="text-4xl mb-3">🕵️</div>
+          <h3 class="text-lg font-bold text-white mb-2">OSINT Engine</h3>
+          <p class="text-sm text-white/80">
+            Real-world intelligence gathering with 50+ providers
+          </p>
+        </div>
+        <div class="p-6 bg-white/10 backdrop-blur-md rounded-2xl border border-white/20 hover:bg-white/15 transition-all duration-300">
+          <div class="text-4xl mb-3">🤖</div>
+          <h3 class="text-lg font-bold text-white mb-2">Agent Societies</h3>
+          <p class="text-sm text-white/80">
+            Coordinated multi-agent systems with emergent behavior
+          </p>
+        </div>
+      </div>
+      
+<!-- Scroll Indicator -->
+      <div class="absolute bottom-8 left-1/2 transform -translate-x-1/2 animate-bounce">
+        <svg class="w-6 h-6 text-white/60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M19 14l-7 7m0 0l-7-7m7 7V3"
+          >
+          </path>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Features Section -->
+<section class="bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 dark:from-gray-900 dark:via-blue-900 dark:to-indigo-900">
+  <div class="py-8 px-4 mx-auto max-w-screen-xl sm:py-16 lg:px-6">
+    <!-- Enhanced Typography Header -->
+    <div class="mx-auto max-w-4xl text-center mb-16">
+      <h2 class="mb-6 text-5xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-800 dark:from-purple-400 dark:via-indigo-400 dark:to-blue-600">
+        🧩 Core Characteristics
+      </h2>
+      <p class="text-xl leading-relaxed text-gray-700 dark:text-gray-300 font-medium max-w-3xl mx-auto">
+        A <span class="font-bold text-gray-900 dark:text-white">hybrid of pragmatism + vision</span>, delivered in
+        <span class="font-bold text-purple-600 dark:text-purple-400">alpine-style phases</span>
+        from working implementations to visionary capabilities.
+      </p>
+      <p class="text-lg text-gray-600 dark:text-gray-400 mt-4 font-light italic">
+        Research-driven, grounded in philosophy of mind, cognitive science, and formal verification.
+      </p>
+      <div class="mt-8 flex justify-center">
+        <div class="w-24 h-1 bg-gradient-to-r from-purple-500 to-indigo-500 rounded-full"></div>
+      </div>
+    </div>
+
+    <div class="space-y-8 md:grid md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-4 md:gap-8 xl:gap-6 md:space-y-0">
+      <!-- Solid Engineering Foundations -->
+      <div class="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-gray-200/50 dark:border-gray-700/50 rounded-xl p-6 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
+        <div class="flex justify-center items-center mb-4 w-12 h-12 rounded-full bg-gradient-to-br from-blue-100 to-blue-200 dark:from-blue-900 dark:to-blue-800 mx-auto">
+          <span class="text-2xl">🏢</span>
+        </div>
+        <h3 class="mb-3 text-lg font-bold text-gray-900 dark:text-white text-center">
+          Solid Engineering
+        </h3>
+        <p class="text-gray-600 dark:text-gray-400 text-sm leading-relaxed mb-4 text-center">
+          <span class="font-semibold text-gray-800 dark:text-gray-200">Phoenix umbrella</span>
+          with LiveView, OTP supervision, distributed Mnesia/Nebulex memory, event bus, and telemetry.
+        </p>
+        <div class="flex flex-wrap gap-1 justify-center">
+          <span class="bg-blue-100 text-blue-800 text-xs font-medium px-2 py-1 rounded dark:bg-blue-900 dark:text-blue-300">
+            Phoenix
+          </span>
+          <span class="bg-green-100 text-green-800 text-xs font-medium px-2 py-1 rounded dark:bg-green-900 dark:text-green-300">
+            OTP
+          </span>
+          <span class="bg-purple-100 text-purple-800 text-xs font-medium px-2 py-1 rounded dark:bg-purple-900 dark:text-purple-300">
+            Mnesia
+          </span>
+        </div>
+      </div>
+      
+<!-- Multi-Agent Architecture -->
+      <div class="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-gray-200/50 dark:border-gray-700/50 rounded-xl p-6 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
+        <div class="flex justify-center items-center mb-4 w-12 h-12 rounded-full bg-gradient-to-br from-green-100 to-green-200 dark:from-green-900 dark:to-green-800 mx-auto">
+          <span class="text-2xl">🤝</span>
+        </div>
+        <h3 class="mb-3 text-lg font-bold text-gray-900 dark:text-white text-center">
+          Multi-Agent Cognitive
+        </h3>
+        <p class="text-gray-600 dark:text-gray-400 text-sm leading-relaxed mb-4 text-center">
+          <span class="font-semibold text-gray-800 dark:text-gray-200">
+            Protocol-driven agents
+          </span>
+          with blackboard coordination, trait & modality engines for personality and affective states.
+        </p>
+        <div class="flex flex-wrap gap-1 justify-center">
+          <span class="bg-green-100 text-green-800 text-xs font-medium px-2 py-1 rounded dark:bg-green-900 dark:text-green-300">
+            Agents
+          </span>
+          <span class="bg-blue-100 text-blue-800 text-xs font-medium px-2 py-1 rounded dark:bg-blue-900 dark:text-blue-300">
+            Blackboard
+          </span>
+          <span class="bg-yellow-100 text-yellow-800 text-xs font-medium px-2 py-1 rounded dark:bg-yellow-900 dark:text-yellow-300">
+            Traits
+          </span>
+        </div>
+      </div>
+      
+<!-- Nabla-Infinity Framework -->
+      <div class="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-gray-200/50 dark:border-gray-700/50 rounded-xl p-6 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
+        <div class="flex justify-center items-center mb-4 w-12 h-12 rounded-full bg-gradient-to-br from-purple-100 to-purple-200 dark:from-purple-900 dark:to-purple-800 mx-auto">
+          <span class="text-2xl">∇∞</span>
+        </div>
+        <h3 class="mb-3 text-lg font-bold text-gray-900 dark:text-white text-center">
+          Nabla-Infinity (∇∞)
+        </h3>
+        <p class="text-gray-600 dark:text-gray-400 text-sm leading-relaxed mb-4 text-center">
+          <span class="font-semibold text-gray-800 dark:text-gray-200">
+            Recursive introspection
+          </span>
+          across ∇⁰–∇∞ levels with 12 orthogonal NI layers, belief decomposition, ethical resonance.
+        </p>
+        <div class="flex flex-wrap gap-1 justify-center">
+          <span class="bg-purple-100 text-purple-800 text-xs font-medium px-2 py-1 rounded dark:bg-purple-900 dark:text-purple-300">
+            Recursive
+          </span>
+          <span class="bg-blue-100 text-blue-800 text-xs font-medium px-2 py-1 rounded dark:bg-blue-900 dark:text-blue-300">
+            12 NI Layers
+          </span>
+          <span class="bg-pink-100 text-pink-800 text-xs font-medium px-2 py-1 rounded dark:bg-pink-900 dark:text-pink-300">
+            Ethics
+          </span>
+        </div>
+      </div>
+      
+<!-- Advanced Capabilities -->
+      <div class="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-gray-200/50 dark:border-gray-700/50 rounded-xl p-6 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
+        <div class="flex justify-center items-center mb-4 w-12 h-12 rounded-full bg-gradient-to-br from-orange-100 to-orange-200 dark:from-orange-900 dark:to-orange-800 mx-auto">
+          <span class="text-2xl">🚀</span>
+        </div>
+        <h3 class="mb-3 text-lg font-bold text-gray-900 dark:text-white text-center">
+          Advanced Capabilities
+        </h3>
+        <p class="text-gray-600 dark:text-gray-400 text-sm leading-relaxed mb-4 text-center">
+          <span class="font-semibold text-gray-800 dark:text-gray-200">Planned features</span>
+          including multi-agent societies, crisis negotiation, AI tutoring, and algorithmic trading.
+        </p>
+        <div class="flex flex-wrap gap-1 justify-center">
+          <span class="bg-orange-100 text-orange-800 text-xs font-medium px-2 py-1 rounded dark:bg-orange-900 dark:text-orange-300">
+            Societies
+          </span>
+          <span class="bg-red-100 text-red-800 text-xs font-medium px-2 py-1 rounded dark:bg-red-900 dark:text-red-300">
+            Crisis
+          </span>
+          <span class="bg-green-100 text-green-800 text-xs font-medium px-2 py-1 rounded dark:bg-green-900 dark:text-green-300">
+            Trading
+          </span>
+        </div>
+      </div>
+    </div>
+    
+<!-- Why It Matters -->
+    <div class="mt-20">
+      <h3 class="text-3xl font-bold text-gray-900 dark:text-white text-center mb-4">
+        🚀 Why It Matters
+      </h3>
+      <p class="text-lg text-gray-600 dark:text-gray-400 text-center mb-12 max-w-4xl mx-auto">
+        Prismatic is not just another AI orchestration system. It is an attempt to <span class="font-bold text-purple-600 dark:text-purple-400">engineer recursive cognition as software</span>.
+      </p>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div class="text-center p-8 bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-blue-900 dark:to-indigo-800 rounded-xl border border-blue-200 dark:border-blue-700 hover:shadow-lg transition-shadow">
+          <div class="text-4xl mb-4">💻</div>
+          <h4 class="text-xl font-bold text-blue-800 dark:text-blue-300 mb-2">For Engineers</h4>
+          <p class="text-blue-700 dark:text-blue-200 text-sm">
+            A production-grade Elixir platform with memory layers, agents, backpressure pipelines, telemetry, and LiveView UIs.
+          </p>
+        </div>
+        <div class="text-center p-8 bg-gradient-to-br from-purple-50 to-indigo-100 dark:from-purple-900 dark:to-indigo-800 rounded-xl border border-purple-200 dark:border-purple-700 hover:shadow-lg transition-shadow">
+          <div class="text-4xl mb-4">🔬</div>
+          <h4 class="text-xl font-bold text-purple-800 dark:text-purple-300 mb-2">
+            For Researchers
+          </h4>
+          <p class="text-purple-700 dark:text-purple-200 text-sm">
+            A recursive consciousness lab — Nabla-Infinity as a formalizable, experiment-ready model of introspection and belief dynamics.
+          </p>
+        </div>
+        <div class="text-center p-8 bg-gradient-to-br from-green-50 to-teal-100 dark:from-green-900 dark:to-teal-800 rounded-xl border border-green-200 dark:border-green-700 hover:shadow-lg transition-shadow">
+          <div class="text-4xl mb-4">🎯</div>
+          <h4 class="text-xl font-bold text-green-800 dark:text-green-300 mb-2">
+            For Practitioners
+          </h4>
+          <p class="text-green-700 dark:text-green-200 text-sm">
+            A simulation & training environment where AI agents exhibit complex reasoning, ethical resonance, and adaptive behavior.
+          </p>
+        </div>
+      </div>
+      <div class="mt-12 text-center">
+        <p class="text-lg text-gray-700 dark:text-gray-300 font-medium">
+          Building from
+          <span class="font-bold text-blue-600 dark:text-blue-400">agents and blackboards</span>
+          →
+          <span class="font-bold text-purple-600 dark:text-purple-400">
+            epistemic layers and resonance
+          </span>
+          →
+          <span class="font-bold text-indigo-600 dark:text-indigo-400">
+            formal proofs and crisis-grade simulations
+          </span>
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Technology Stack -->
+<section class="bg-gradient-to-br from-purple-50 via-indigo-50 to-blue-50 dark:from-gray-800 dark:via-indigo-900 dark:to-purple-900">
+  <div class="py-8 px-4 mx-auto max-w-screen-xl lg:py-16 lg:px-6">
+    <div class="mx-auto max-w-screen-sm text-center mb-8 lg:mb-16">
+      <h2 class="mb-4 text-4xl tracking-tight font-extrabold text-gray-900 dark:text-white">
+        Technology Foundation
+      </h2>
+      <p class="font-light text-gray-600 dark:text-gray-400 sm:text-xl">
+        BEAM-native architecture with comprehensive distributed memory and real-time capabilities.
+      </p>
+    </div>
+    <div class="grid gap-8 lg:gap-16 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+      <div class="text-center text-gray-500 dark:text-gray-400">
+        <div class="flex justify-center items-center mx-auto mb-4 w-10 h-10 bg-white/80 dark:bg-gray-700/80 backdrop-blur-sm rounded-lg lg:w-16 lg:h-16 shadow-lg">
+          <span class="text-2xl">🧪</span>
+        </div>
+        <h3 class="mb-1 text-xl font-bold tracking-tight text-gray-900 dark:text-white">
+          Elixir
+        </h3>
+        <p class="font-light text-gray-600 dark:text-gray-400">v{System.version()}</p>
+      </div>
+      <div class="text-center text-gray-500 dark:text-gray-400">
+        <div class="flex justify-center items-center mx-auto mb-4 w-10 h-10 bg-white/80 dark:bg-gray-700/80 backdrop-blur-sm rounded-lg lg:w-16 lg:h-16 shadow-lg">
+          <span class="text-2xl">🔥</span>
+        </div>
+        <h3 class="mb-1 text-xl font-bold tracking-tight text-gray-900 dark:text-white">
+          Phoenix
+        </h3>
+        <p class="font-light text-gray-600 dark:text-gray-400">
+          v{Application.spec(:phoenix, :vsn)}
+        </p>
+      </div>
+      <div class="text-center text-gray-500 dark:text-gray-400">
+        <div class="flex justify-center items-center mx-auto mb-4 w-10 h-10 bg-white/80 dark:bg-gray-700/80 backdrop-blur-sm rounded-lg lg:w-16 lg:h-16 shadow-lg">
+          <span class="text-2xl">💾</span>
+        </div>
+        <h3 class="mb-1 text-xl font-bold tracking-tight text-gray-900 dark:text-white">
+          Mnesia/Nebulex
+        </h3>
+        <p class="font-light text-gray-600 dark:text-gray-400">Distributed Memory</p>
+      </div>
+      <div class="text-center text-gray-500 dark:text-gray-400">
+        <div class="flex justify-center items-center mx-auto mb-4 w-10 h-10 bg-white/80 dark:bg-gray-700/80 backdrop-blur-sm rounded-lg lg:w-16 lg:h-16 shadow-lg">
+          <span class="text-2xl">🔍</span>
+        </div>
+        <h3 class="mb-1 text-xl font-bold tracking-tight text-gray-900 dark:text-white">
+          Meilisearch
+        </h3>
+        <p class="font-light text-gray-600 dark:text-gray-400">RAG Integration</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Applications Carousel -->
+<section class="bg-gray-50 dark:bg-gray-800">
+  <div class="py-16 px-4 mx-auto max-w-screen-xl">
+    <div class="text-center mb-12">
+      <h2 class="mb-6 text-4xl font-bold text-gray-900 dark:text-white">
+        Ecosystem Applications
+      </h2>
+      <p class="text-lg text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
+        Explore our curated collection of production-ready applications built with Prismatic Sig architecture
+      </p>
+    </div>
+    
+<!-- Carousel Container -->
+    <div
+      id="applications-carousel"
+      class="relative w-full"
+      data-carousel="slide"
+      data-carousel-options='{"interval": 4000, "wrap": true}'
+    >
+      <!-- Carousel wrapper -->
+      <div class="relative h-96 overflow-hidden rounded-2xl md:h-80">
+        
+<!-- Slide 1: Code Weaver -->
+        <div class="hidden duration-1000 ease-in-out" data-carousel-item="active">
+          <div class="absolute inset-0 bg-gradient-to-br from-blue-500 via-purple-600 to-indigo-700 flex items-center justify-center p-8">
+            <div class="text-center text-white max-w-3xl">
+              <div class="text-6xl mb-4">🧵</div>
+              <h3 class="text-3xl font-bold mb-4">Code Weaver</h3>
+              <p class="text-lg opacity-90 mb-6">
+                Advanced Language Server Protocol implementation with intelligent code analysis and real-time assistance
+              </p>
+              <div class="flex flex-wrap gap-2 justify-center">
+                <span class="bg-white/20 text-white px-3 py-1 rounded-full text-sm font-medium">
+                  Elixir
+                </span>
+                <span class="bg-white/20 text-white px-3 py-1 rounded-full text-sm font-medium">
+                  LSP
+                </span>
+                <span class="bg-white/20 text-white px-3 py-1 rounded-full text-sm font-medium">
+                  Code Intelligence
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+<!-- Slide 2: Prismatic Legacy -->
+        <div class="hidden duration-1000 ease-in-out" data-carousel-item>
+          <div class="absolute inset-0 bg-gradient-to-br from-emerald-500 via-teal-600 to-cyan-700 flex items-center justify-center p-8">
+            <div class="text-center text-white max-w-3xl">
+              <div class="text-6xl mb-4">🧠</div>
+              <h3 class="text-3xl font-bold mb-4">Prismatic Legacy</h3>
+              <p class="text-lg opacity-90 mb-6">
+                Original cognitive modeling framework with AI-assisted development features and advanced personality systems
+              </p>
+              <div class="flex flex-wrap gap-2 justify-center">
+                <span class="bg-white/20 text-white px-3 py-1 rounded-full text-sm font-medium">
+                  Cognitive AI
+                </span>
+                <span class="bg-white/20 text-white px-3 py-1 rounded-full text-sm font-medium">
+                  Multi-Agent
+                </span>
+                <span class="bg-white/20 text-white px-3 py-1 rounded-full text-sm font-medium">
+                  Critical Reference
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+<!-- Slide 3: Hiram -->
+        <div class="hidden duration-1000 ease-in-out" data-carousel-item>
+          <div class="absolute inset-0 bg-gradient-to-br from-amber-500 via-orange-600 to-red-700 flex items-center justify-center p-8">
+            <div class="text-center text-white max-w-3xl">
+              <div class="text-6xl mb-4">💹</div>
+              <h3 class="text-3xl font-bold mb-4">Hiram</h3>
+              <p class="text-lg opacity-90 mb-6">
+                Automated algorithmic cryptocurrency trading platform with real-time market analysis and risk management
+              </p>
+              <div class="flex flex-wrap gap-2 justify-center">
+                <span class="bg-white/20 text-white px-3 py-1 rounded-full text-sm font-medium">
+                  Elixir
+                </span>
+                <span class="bg-white/20 text-white px-3 py-1 rounded-full text-sm font-medium">
+                  Trading
+                </span>
+                <span class="bg-white/20 text-white px-3 py-1 rounded-full text-sm font-medium">
+                  Financial
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+<!-- Slide 4: Comtesse -->
+        <div class="hidden duration-1000 ease-in-out" data-carousel-item>
+          <div class="absolute inset-0 bg-gradient-to-br from-pink-500 via-rose-600 to-red-700 flex items-center justify-center p-8">
+            <div class="text-center text-white max-w-3xl">
+              <div class="text-6xl mb-4">📊</div>
+              <h3 class="text-3xl font-bold mb-4">Comtesse</h3>
+              <p class="text-lg opacity-90 mb-6">
+                Evidence-based commit analysis with deterministic metrics and development workflow insights
+              </p>
+              <div class="flex flex-wrap gap-2 justify-center">
+                <span class="bg-white/20 text-white px-3 py-1 rounded-full text-sm font-medium">
+                  Rust
+                </span>
+                <span class="bg-white/20 text-white px-3 py-1 rounded-full text-sm font-medium">
+                  Analytics
+                </span>
+                <span class="bg-white/20 text-white px-3 py-1 rounded-full text-sm font-medium">
+                  Evidence-Based
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+<!-- Slide 5: Hydra -->
+        <div class="hidden duration-1000 ease-in-out" data-carousel-item>
+          <div class="absolute inset-0 bg-gradient-to-br from-violet-500 via-purple-600 to-indigo-700 flex items-center justify-center p-8">
+            <div class="text-center text-white max-w-3xl">
+              <div class="text-6xl mb-4">🐙</div>
+              <h3 class="text-3xl font-bold mb-4">Hydra</h3>
+              <p class="text-lg opacity-90 mb-6">
+                Infrastructure patterns with Docker and PostgreSQL integration for scalable application deployment
+              </p>
+              <div class="flex flex-wrap gap-2 justify-center">
+                <span class="bg-white/20 text-white px-3 py-1 rounded-full text-sm font-medium">
+                  Elixir
+                </span>
+                <span class="bg-white/20 text-white px-3 py-1 rounded-full text-sm font-medium">
+                  Docker
+                </span>
+                <span class="bg-white/20 text-white px-3 py-1 rounded-full text-sm font-medium">
+                  Infrastructure
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+<!-- Slide 6: Duckless -->
+        <div class="hidden duration-1000 ease-in-out" data-carousel-item>
+          <div class="absolute inset-0 bg-gradient-to-br from-green-500 via-emerald-600 to-teal-700 flex items-center justify-center p-8">
+            <div class="text-center text-white max-w-3xl">
+              <div class="text-6xl mb-4">🦆</div>
+              <h3 class="text-3xl font-bold mb-4">Duckless</h3>
+              <p class="text-lg opacity-90 mb-6">
+                Multi-provider REST API for Forex data aggregation with real-time currency exchange integration
+              </p>
+              <div class="flex flex-wrap gap-2 justify-center">
+                <span class="bg-white/20 text-white px-3 py-1 rounded-full text-sm font-medium">
+                  Elixir
+                </span>
+                <span class="bg-white/20 text-white px-3 py-1 rounded-full text-sm font-medium">
+                  API
+                </span>
+                <span class="bg-white/20 text-white px-3 py-1 rounded-full text-sm font-medium">
+                  Forex
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+<!-- Slider indicators -->
+      <div class="absolute z-30 flex space-x-3 -translate-x-1/2 bottom-5 left-1/2">
+        <button
+          type="button"
+          class="w-3 h-3 rounded-full bg-white/50 hover:bg-white/80 transition-colors"
+          aria-current="true"
+          aria-label="Slide 1"
+          data-carousel-slide-to="0"
+        >
+        </button>
+        <button
+          type="button"
+          class="w-3 h-3 rounded-full bg-white/50 hover:bg-white/80 transition-colors"
+          aria-current="false"
+          aria-label="Slide 2"
+          data-carousel-slide-to="1"
+        >
+        </button>
+        <button
+          type="button"
+          class="w-3 h-3 rounded-full bg-white/50 hover:bg-white/80 transition-colors"
+          aria-current="false"
+          aria-label="Slide 3"
+          data-carousel-slide-to="2"
+        >
+        </button>
+        <button
+          type="button"
+          class="w-3 h-3 rounded-full bg-white/50 hover:bg-white/80 transition-colors"
+          aria-current="false"
+          aria-label="Slide 4"
+          data-carousel-slide-to="3"
+        >
+        </button>
+        <button
+          type="button"
+          class="w-3 h-3 rounded-full bg-white/50 hover:bg-white/80 transition-colors"
+          aria-current="false"
+          aria-label="Slide 5"
+          data-carousel-slide-to="4"
+        >
+        </button>
+        <button
+          type="button"
+          class="w-3 h-3 rounded-full bg-white/50 hover:bg-white/80 transition-colors"
+          aria-current="false"
+          aria-label="Slide 6"
+          data-carousel-slide-to="5"
+        >
+        </button>
+      </div>
+      
+<!-- Slider controls -->
+      <button
+        type="button"
+        class="absolute top-0 left-0 z-30 flex items-center justify-center h-full px-4 cursor-pointer group focus:outline-none"
+        data-carousel-prev
+      >
+        <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-white/30 dark:bg-gray-800/30 group-hover:bg-white/50 dark:group-hover:bg-gray-800/60 group-focus:ring-4 group-focus:ring-white dark:group-focus:ring-gray-800/70 group-focus:outline-none">
+          <svg
+            class="w-4 h-4 text-white dark:text-gray-800"
+            aria-hidden="true"
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 6 10"
+          >
+            <path
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M5 1 1 5l4 4"
+            />
+          </svg>
+          <span class="sr-only">Previous</span>
+        </span>
+      </button>
+      <button
+        type="button"
+        class="absolute top-0 right-0 z-30 flex items-center justify-center h-full px-4 cursor-pointer group focus:outline-none"
+        data-carousel-next
+      >
+        <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-white/30 dark:bg-gray-800/30 group-hover:bg-white/50 dark:group-hover:bg-gray-800/60 group-focus:ring-4 group-focus:ring-white dark:group-focus:ring-gray-800/70 group-focus:outline-none">
+          <svg
+            class="w-4 h-4 text-white dark:text-gray-800"
+            aria-hidden="true"
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 6 10"
+          >
+            <path
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="m1 9 4-4-4-4"
+            />
+          </svg>
+          <span class="sr-only">Next</span>
+        </span>
+      </button>
+    </div>
+    
+<!-- Application Categories -->
+    <div class="mt-12 grid md:grid-cols-3 gap-6 text-center">
+      <div class="p-6 bg-white dark:bg-gray-700 rounded-xl border border-gray-200 dark:border-gray-600">
+        <div class="text-3xl mb-3">🔥</div>
+        <h4 class="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+          Critical Reference
+        </h4>
+        <p class="text-sm text-gray-600 dark:text-gray-400">
+          Advanced AI-assisted cognitive modeling and multi-agent frameworks
+        </p>
+      </div>
+      <div class="p-6 bg-white dark:bg-gray-700 rounded-xl border border-gray-200 dark:border-gray-600">
+        <div class="text-3xl mb-3">⚡</div>
+        <h4 class="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+          Specialized Systems
+        </h4>
+        <p class="text-sm text-gray-600 dark:text-gray-400">
+          Domain-specific applications with unique technological approaches
+        </p>
+      </div>
+      <div class="p-6 bg-white dark:bg-gray-700 rounded-xl border border-gray-200 dark:border-gray-600">
+        <div class="text-3xl mb-3">🛠️</div>
+        <h4 class="text-lg font-semibold text-gray-900 dark:text-white mb-2">Infrastructure</h4>
+        <p class="text-sm text-gray-600 dark:text-gray-400">
+          Platform architecture and deployment patterns for scalable systems
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Project Status Section -->
+<section class="bg-white dark:bg-gray-900">
+  <div class="py-8 px-4 mx-auto max-w-screen-xl lg:py-16 lg:px-6">
+    <div class="mx-auto max-w-screen-sm text-center mb-8 lg:mb-16">
+      <h2 class="mb-4 text-4xl tracking-tight font-extrabold text-gray-900 dark:text-white">
+        Current Status: v0.2.1
+      </h2>
+      <p class="font-light text-gray-500 dark:text-gray-400 sm:text-xl">
+        Production-ready development tooling with comprehensive environment management and automated workflows.
+      </p>
+    </div>
+    <div class="grid gap-8 md:grid-cols-3">
+      <div class="text-center">
+        <div class="flex justify-center items-center mx-auto mb-4 w-10 h-10 bg-green-100 dark:bg-green-900 rounded-lg lg:w-16 lg:h-16">
+          <svg
+            class="w-5 h-5 text-green-600 dark:text-green-400 lg:w-6 lg:h-6"
+            fill="currentColor"
+            viewBox="0 0 20 20"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              fill-rule="evenodd"
+              d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+              clip-rule="evenodd"
+            >
+            </path>
+          </svg>
+        </div>
+        <h3 class="mb-2 text-xl font-bold tracking-tight text-gray-900 dark:text-white">
+          Foundation Complete
+        </h3>
+        <p class="font-light text-gray-500 dark:text-gray-400">
+          Phoenix 1.8, 25+ Mix tasks, GitLab CI/CD, and comprehensive tooling
+        </p>
+      </div>
+      <div class="text-center">
+        <div class="flex justify-center items-center mx-auto mb-4 w-10 h-10 bg-yellow-100 dark:bg-yellow-900 rounded-lg lg:w-16 lg:h-16">
+          <svg
+            class="w-5 h-5 text-yellow-600 dark:text-yellow-400 lg:w-6 lg:h-6"
+            fill="currentColor"
+            viewBox="0 0 20 20"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              fill-rule="evenodd"
+              d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z"
+              clip-rule="evenodd"
+            >
+            </path>
+          </svg>
+        </div>
+        <h3 class="mb-2 text-xl font-bold tracking-tight text-gray-900 dark:text-white">
+          In Progress
+        </h3>
+        <p class="font-light text-gray-500 dark:text-gray-400">
+          Blackboard system enhancement, traits/modalities architecture, agent coordination
+        </p>
+      </div>
+      <div class="text-center">
+        <div class="flex justify-center items-center mx-auto mb-4 w-10 h-10 bg-blue-100 dark:bg-blue-900 rounded-lg lg:w-16 lg:h-16">
+          <svg
+            class="w-5 h-5 text-blue-600 dark:text-blue-400 lg:w-6 lg:h-6"
+            fill="currentColor"
+            viewBox="0 0 20 20"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              fill-rule="evenodd"
+              d="M12 1.586l-4 4v12.828l4-4V1.586zM3.707 3.293A1 1 0 002 4v10a1 1 0 00.293.707L6 18.414V5.586L3.707 3.293zM17.707 5.293L14 1.586v12.828l2.293 2.293A1 1 0 0018 16V6a1 1 0 00-.293-.707z"
+              clip-rule="evenodd"
+            >
+            </path>
+          </svg>
+        </div>
+        <h3 class="mb-2 text-xl font-bold tracking-tight text-gray-900 dark:text-white">
+          Planned
+        </h3>
+        <p class="font-light text-gray-500 dark:text-gray-400">
+          Full cognitive architecture, reasoning engines, production deployment
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA Section -->
+<section class="bg-white dark:bg-gray-900">
+  <div class="py-8 px-4 mx-auto max-w-screen-xl text-center lg:py-16 lg:px-12">
+    <h2 class="mb-4 text-4xl font-extrabold tracking-tight leading-none text-gray-900 dark:text-white md:text-5xl lg:text-6xl">
+      Ready to build cognitive systems?
+    </h2>
+    <p class="mb-8 text-lg font-normal text-gray-500 dark:text-gray-400 lg:text-xl sm:px-16 xl:px-48">
+      Join the revolution in multi-agent AI development with production-ready cognitive architecture.
+    </p>
+    <div class="flex flex-col mb-8 lg:mb-16 space-y-4 sm:flex-row sm:justify-center sm:space-y-0 sm:space-x-4">
+      <a
+        href="https://gitlab.com/korczis/sig"
+        class="inline-flex justify-center items-center py-3 px-5 text-base font-medium text-center text-white rounded-lg bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:ring-blue-300 dark:focus:ring-blue-900"
+      >
+        Explore GitLab
+        <svg
+          class="ml-2 -mr-1 w-5 h-5"
+          fill="currentColor"
+          viewBox="0 0 20 20"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            fill-rule="evenodd"
+            d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z"
+            clip-rule="evenodd"
+          >
+          </path>
+        </svg>
+      </a>
+      <a
+        href="https://gitlab.com/korczis/sig/-/blob/main/README.md"
+        class="inline-flex justify-center items-center py-3 px-5 text-base font-medium text-center text-gray-900 rounded-lg border border-gray-300 hover:bg-gray-100 focus:ring-4 focus:ring-gray-100 dark:text-white dark:border-gray-700 dark:hover:bg-gray-700 dark:focus:ring-gray-800"
+      >
+        <svg
+          class="mr-2 -ml-1 w-5 h-5"
+          fill="currentColor"
+          viewBox="0 0 20 20"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path d="M9 4.804A7.968 7.968 0 005.5 4c-1.255 0-2.443.29-3.5.804v10A7.969 7.969 0 015.5 14c1.669 0 3.218.51 4.5 1.385A7.962 7.962 0 0114.5 14c1.255 0 2.443.29 3.5.804v-10A7.968 7.968 0 0014.5 4c-1.255 0-2.443.29-3.5.804V12a1 1 0 11-2 0V4.804z">
+          </path>
+        </svg>
+        Documentation
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer class="p-4 bg-white dark:bg-gray-900 md:p-8 lg:p-10">
+  <div class="mx-auto max-w-screen-xl text-center">
+    <a
+      href="#"
+      class="flex justify-center items-center text-2xl font-semibold text-gray-900 dark:text-white"
+    >
+      <span class="mr-2 text-2xl">🧠</span> Prismatic Sig
+    </a>
+    <p class="my-6 text-gray-500 dark:text-gray-400">
+      Multi-Agent Cognitive Architecture • Built with ❤️ using Phoenix v{Application.spec(
+        :phoenix,
+        :vsn
+      )}
+    </p>
+    <ul class="flex flex-wrap justify-center items-center mb-6 text-gray-900 dark:text-white">
+      <li>
+        <a
+          href="https://gitlab.com/korczis/sig/-/blob/main/README.md"
+          class="mr-4 hover:underline md:mr-6"
+        >
+          Documentation
+        </a>
+      </li>
+      <li>
+        <a href="https://gitlab.com/korczis/sig" class="mr-4 hover:underline md:mr-6">GitLab</a>
+      </li>
+      <li>
+        <a
+          href="https://gitlab.com/korczis/sig/-/wikis/home"
+          class="mr-4 hover:underline md:mr-6"
+        >
+          Wiki
+        </a>
+      </li>
+    </ul>
+    <span class="text-sm text-gray-500 dark:text-gray-400 sm:text-center">
+      © 2024 Prismatic Sig. Licensed under GHL v2.0.
+    </span>
+  </div>
+</footer>

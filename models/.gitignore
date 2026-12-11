@@ -1,0 +1,87 @@
+# Models Directory - Git Ignore Rules
+
+# Model binaries and artifacts
+*.gguf
+*.bin
+*.safetensors
+*.pt
+*.pth
+*.onnx
+*.tflite
+
+# Model caches and temporary files
+.ollama/
+.cache/
+.tmp/
+temp/
+*.tmp
+*.temp
+
+# Build artifacts
+build/
+dist/
+target/
+*.log
+*.out
+*.err
+
+# Platform-specific model files
+lm-studio/models/
+lm-studio/cache/
+ollama/models/
+huggingface/cache/
+
+# Evaluation results and reports
+eval/results/
+eval/reports/
+eval/*.json
+eval/*.csv
+eval/*.html
+!eval/rubric.md
+!eval/eval-prompts.md
+
+# Local configuration overrides
+config.local.toml
+*.local.toml
+.env.local
+.envrc.local
+
+# System-specific files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# IDE and editor files
+.vscode/
+.idea/
+*.iml
+.project
+.settings/
+
+# Node.js (if any JS tooling is used)
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Python (if any Python tooling is used)
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Runtime directories
+runs/
+checkpoints/
+logs/
+wandb/
+
+# Local development overrides
+local/
+dev-local/
+personal/

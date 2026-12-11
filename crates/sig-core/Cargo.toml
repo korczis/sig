@@ -1,0 +1,20 @@
+[package]
+name = "sig-core"
+version = "0.1.0"
+description = "SIG's portable core: source-scoped policy, draft composition, redaction and plan verification, identical natively and in wasm32."
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "sig_core"
+# rlib for the host and the native tests; scripts/wasm.sh asks for the wasm32 cdylib with
+# `cargo rustc --crate-type cdylib` (the majordomus-core and algoglyph-kernels pattern).
+crate-type = ["rlib"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+regex = { version = "1", default-features = false, features = ["std", "unicode-perl", "unicode-case"] }

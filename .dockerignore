@@ -1,0 +1,72 @@
+# Simple .dockerignore for Fly.io deployment
+
+# Version control
+.git
+.gitignore
+.gitmodules
+.gitattributes
+.github
+.gitlab-ci.yml
+.gitlab
+
+# Build artifacts
+_build
+deps
+*.ez
+.mix
+.hex
+
+# Development files
+.env
+.env.*
+.envrc
+.envrc.*
+
+# Keep example files
+!.env.example
+!.envrc.example
+
+# Node modules
+node_modules
+assets/node_modules
+
+# Logs
+*.log
+logs
+log
+
+# Documentation stays in the context: the docs stage builds /docs/api from the root
+# Markdown files and docs/ (the ExDoc extras in mix.exs), and the builder copies the
+# README, MVP, AGENTS and CLAUDE files and the ADRs for DocumentationController
+
+# IDE files
+.vscode
+.idea
+*.iml
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Test artifacts
+test-results
+coverage
+
+# Cache
+.cache
+tmp
+temp
+
+# Keep essential files
+!mix.exs
+!mix.lock
+!config
+!lib
+!priv
+!test
+!assets
+!.formatter.exs
+
+# Rust workspace output (the `sig` CLI is a local tool, not part of the image)
+target
+dist

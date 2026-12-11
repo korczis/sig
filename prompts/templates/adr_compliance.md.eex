@@ -1,0 +1,287 @@
+# ADR Compliance Checking Template
+
+## 🏛️ ADR Compliance Validation for <%= @component_name || "System Component" %>
+
+**Validation Target**: <%= @validation_target || "Current implementation" %>
+**Compliance Level**: <%= @compliance_level || "Full ADR compliance required" %>
+**Validation Date**: <%= DateTime.utc_now() |> DateTime.to_string() %>
+**Project Version**: <%= Application.spec(:sig, :vsn) || "0.2.1" %>
+
+---
+
+## 📋 Core ADR Compliance Matrix
+
+### ADR-0001: Core System Instructions Compliance
+
+**✅ No Fabrication Rule**:
+- [ ] No fabrication of `Prismatic.*` modules without explicit implementation
+- [ ] No fabrication of `Alaigned.*` modules without explicit implementation
+- [ ] No fabrication of `Kuzu.*` modules without explicit implementation
+- [ ] No fabrication of `Meilisearch.*` modules without explicit implementation
+- [ ] All external module references verified and documented
+
+**Implementation Status**: <%= @adr_0001_status || "Pending verification" %>
+
+**✅ Elixir-First Approach**:
+- [ ] Primary implementation uses Elixir/OTP patterns
+- [ ] Phoenix/LiveView used for web interfaces where applicable
+- [ ] BEAM-native solutions preferred over external dependencies
+- [ ] Optional NIFs have safe Elixir fallbacks
+
+**Implementation Status**: <%= @elixir_first_status || "Pending verification" %>
+
+**✅ Rich Documentation Requirements**:
+- [ ] All modules have comprehensive `@moduledoc`
+- [ ] All public functions have `@doc` and `@spec`
+- [ ] Documentation is LLM-agent readable and comprehensive
+- [ ] Examples and usage patterns included
+
+**Documentation Coverage**: <%= @documentation_coverage || "Not measured" %>%
+
+**✅ Reproducible Artifacts**:
+- [ ] All implementations are deterministic and reproducible
+- [ ] Explicit assumptions and dependencies documented
+- [ ] Self-contained artifacts with clear boundaries
+- [ ] Version compatibility clearly specified
+
+**Reproducibility Score**: <%= @reproducibility_score || "Not assessed" %>
+
+---
+
+### ADR-0002: Alpine-Climbing Workflow Compliance
+
+**✅ Workflow Phase Adherence**:
+- [ ] Alignment Summary completed before implementation
+- [ ] Report phase includes metrics and progress tracking
+- [ ] Implementation follows small, safe, sequential steps
+- [ ] Verification includes comprehensive validation
+- [ ] Reflection phase captures lessons learned
+
+**Workflow Compliance**: <%= @workflow_compliance || "Pending assessment" %>
+
+**✅ No-Code-Until-Aligned Rule**:
+- [ ] Implementation authorization explicitly received
+- [ ] Architecture alignment documented and approved
+- [ ] Prerequisites validated before implementation start
+- [ ] Clear acceptance criteria established
+
+**Authorization Status**: <%= @authorization_status || "Required" %>
+
+**✅ Progress Tracking Requirements**:
+- [ ] Time tracking for all phases implemented
+- [ ] Issue identification and resolution documented
+- [ ] Lessons learned captured and shared
+- [ ] Metrics and KPIs tracked throughout development
+- [ ] Completeness tracking for all components
+
+**Tracking Implementation**: <%= @tracking_implementation || "Not implemented" %>
+
+---
+
+<%= if @additional_adrs do %>
+### Additional ADR Compliance
+
+<%= for adr <- @additional_adrs do %>
+**<%= adr.id %>: <%= adr.title %>**:
+- Relevance: <%= adr.relevance %>
+- Compliance Requirements: <%= Enum.join(adr.requirements, ", ") %>
+- Current Status: <%= adr.status %>
+- Validation Notes: <%= adr.validation_notes || "No notes provided" %>
+
+<% end %>
+<% end %>
+
+---
+
+## 🔍 Automated Compliance Checks
+
+### Code Analysis Results
+
+**Static Analysis**: <%= @static_analysis_status || "Not performed" %>
+- Credo Analysis: <%= @credo_status || "Pending" %>
+- Dialyzer Type Check: <%= @dialyzer_status || "Pending" %>
+- Format Compliance: <%= @format_status || "Pending" %>
+- Unused Dependencies: <%= @unused_deps_status || "Pending" %>
+
+**Security Analysis**: <%= @security_analysis_status || "Not performed" %>
+- Sobelow Security Scan: <%= @sobelow_status || "Pending" %>
+- Dependency Audit: <%= @deps_audit_status || "Pending" %>
+- Secrets Detection: <%= @secrets_status || "Pending" %>
+
+**Documentation Analysis**: <%= @documentation_analysis_status || "Not performed" %>
+- Module Documentation Coverage: <%= @module_doc_coverage || "0" %>%
+- Function Documentation Coverage: <%= @function_doc_coverage || "0" %>%
+- Example Coverage: <%= @example_coverage || "0" %>%
+- Cross-reference Validation: <%= @cross_ref_status || "Pending" %>
+
+### Test Coverage Analysis
+
+**Test Suite Coverage**: <%= @test_coverage || "Not measured" %>%
+- Unit Tests: <%= @unit_test_coverage || "0" %>%
+- Integration Tests: <%= @integration_test_coverage || "0" %>%
+- Property-based Tests: <%= @property_test_coverage || "0" %>%
+- Contract Tests: <%= @contract_test_coverage || "0" %>%
+
+**Test Quality Metrics**:
+- Test Execution Time: <%= @test_execution_time || "Not measured" %>
+- Test Reliability: <%= @test_reliability || "Not assessed" %>%
+- Flaky Test Detection: <%= @flaky_tests || "None detected" %>
+
+---
+
+## 📊 Compliance Dashboard
+
+### Overall Compliance Score
+
+**ADR-0001 Compliance**: <%= @adr_0001_score || "Not calculated" %>/100
+- No Fabrication: <%= @no_fabrication_score || "0" %>/25
+- Elixir-First: <%= @elixir_first_score || "0" %>/25
+- Rich Documentation: <%= @documentation_score || "0" %>/25
+- Reproducible Artifacts: <%= @reproducibility_artifact_score || "0" %>/25
+
+**ADR-0002 Compliance**: <%= @adr_0002_score || "Not calculated" %>/100
+- Workflow Adherence: <%= @workflow_adherence_score || "0" %>/40
+- Authorization Process: <%= @authorization_score || "0" %>/30
+- Progress Tracking: <%= @progress_tracking_score || "0" %>/30
+
+**Total Compliance Score**: <%= @total_compliance_score || "Not calculated" %>/100
+
+### Compliance Trend Analysis
+
+<%= if @compliance_history do %>
+**Historical Compliance Data**:
+<%= for entry <- @compliance_history do %>
+- <%= entry.date %>: <%= entry.score %>/100 (<%= entry.trend %>)
+<% end %>
+<% else %>
+**Historical Data**: Not available - this is the first compliance check
+<% end %>
+
+---
+
+## 🚨 Compliance Issues & Recommendations
+
+### Critical Issues (Must Fix)
+
+<%= if @critical_issues do %>
+<%= for issue <- @critical_issues do %>
+**❌ <%= issue.title %>**
+- Description: <%= issue.description %>
+- ADR Reference: <%= issue.adr_reference %>
+- Impact: <%= issue.impact %>
+- Recommended Action: <%= issue.action %>
+- Timeline: <%= issue.timeline %>
+
+<% end %>
+<% else %>
+✅ No critical compliance issues identified
+<% end %>
+
+### Warning Issues (Should Fix)
+
+<%= if @warning_issues do %>
+<%= for issue <- @warning_issues do %>
+**⚠️ <%= issue.title %>**
+- Description: <%= issue.description %>
+- ADR Reference: <%= issue.adr_reference %>
+- Impact: <%= issue.impact %>
+- Recommended Action: <%= issue.action %>
+- Priority: <%= issue.priority %>
+
+<% end %>
+<% else %>
+✅ No warning-level compliance issues identified
+<% end %>
+
+### Improvement Opportunities
+
+<%= if @improvements do %>
+<%= for improvement <- @improvements do %>
+**💡 <%= improvement.title %>**
+- Description: <%= improvement.description %>
+- Potential Benefit: <%= improvement.benefit %>
+- Implementation Effort: <%= improvement.effort %>
+- ADR Alignment: <%= improvement.adr_alignment %>
+
+<% end %>
+<% else %>
+**Improvement Opportunities**: Will be identified in future compliance reviews
+<% end %>
+
+---
+
+## 🔄 Compliance Action Plan
+
+### Immediate Actions (Next 7 Days)
+
+<%= if @immediate_actions do %>
+<%= for action <- @immediate_actions do %>
+- [ ] **<%= action.title %>** (Priority: <%= action.priority %>)
+  - Owner: <%= action.owner %>
+  - Due: <%= action.due_date %>
+  - ADR Impact: <%= action.adr_impact %>
+  - Success Criteria: <%= action.success_criteria %>
+
+<% end %>
+<% else %>
+- [ ] **Schedule next compliance review** (Priority: Low)
+- [ ] **Address any critical issues identified above** (Priority: High)
+- [ ] **Implement recommended improvements** (Priority: Medium)
+<% end %>
+
+### Medium-term Actions (Next 30 Days)
+
+<%= if @medium_term_actions do %>
+<%= for action <- @medium_term_actions do %>
+- [ ] **<%= action.title %>** (Priority: <%= action.priority %>)
+  - Owner: <%= action.owner %>
+  - Timeline: <%= action.timeline %>
+  - Resources Required: <%= action.resources %>
+  - ADR Alignment: <%= action.adr_alignment %>
+
+<% end %>
+<% else %>
+- [ ] **Establish automated compliance monitoring** (Priority: Medium)
+- [ ] **Enhance documentation coverage** (Priority: Medium)
+- [ ] **Implement additional testing strategies** (Priority: Low)
+<% end %>
+
+### Long-term Strategy (Next 90 Days)
+
+<%= if @long_term_strategy do %>
+<%= for strategy <- @long_term_strategy do %>
+**<%= strategy.title %>**:
+- Objective: <%= strategy.objective %>
+- Key Milestones: <%= Enum.join(strategy.milestones, ", ") %>
+- Success Metrics: <%= Enum.join(strategy.metrics, ", ") %>
+- ADR Evolution: <%= strategy.adr_evolution %>
+
+<% end %>
+<% else %>
+**Strategic Focus Areas**:
+- Continuous improvement of ADR compliance processes
+- Evolution of documentation standards based on agent feedback
+- Enhancement of automated validation capabilities
+- Integration of compliance metrics into development workflows
+<% end %>
+
+---
+
+## 🎯 Next Compliance Review
+
+**Scheduled Date**: <%= @next_review_date || Date.utc_today() |> Date.add(30) |> Date.to_string() %>
+**Review Type**: <%= @next_review_type || "Standard quarterly review" %>
+**Focus Areas**: <%= @next_review_focus || "Overall compliance maintenance and improvement identification" %>
+
+**Preparation Requirements**:
+- [ ] Update all automated compliance metrics
+- [ ] Collect stakeholder feedback on compliance process
+- [ ] Review any new ADRs or updated requirements
+- [ ] Assess effectiveness of previous action plans
+- [ ] Prepare trend analysis and improvement recommendations
+
+---
+
+*ADR Compliance Template v<%= Application.spec(:sig, :vsn) || "0.2.1" %> | Prismatic Multi-Agent Cognitive Architecture*
+*Generated: <%= DateTime.utc_now() |> DateTime.to_string() %>*
+*Compliance Framework: ADR-0001, ADR-0002 + Project-Specific Requirements*

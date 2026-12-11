@@ -1,0 +1,344 @@
+# Context Builder Template
+
+## 🧠 Dynamic Project Context Generation for <%= @context_type || "Agent Interaction" %>
+
+**Context Scope**: <%= @scope || "Full project context with current state" %>
+**Context Level**: <%= @detail_level || "Comprehensive" %>
+**Generated At**: <%= DateTime.utc_now() |> DateTime.to_string() %>
+**Context Version**: <%= Application.spec(:sig, :vsn) || "0.2.1" %>
+**Environment**: <%= Mix.env() %>
+
+---
+
+## 📊 Project State Context
+
+### Basic Project Information
+**Project Name**: <%= @project_name || Application.spec(:sig, :app) |> to_string() %>
+**Current Version**: <%= @project_version || Application.spec(:sig, :vsn) %>
+**Application Type**: <%= @app_type || "Phoenix LiveView Application with Cognitive Architecture" %>
+**Primary Language**: <%= @primary_language || "Elixir" %>
+**Framework**: <%= @framework || "Phoenix 1.8+ with LiveView" %>
+
+### Git Context
+**Current Branch**: <%= @current_branch ||
+  case System.cmd("git", ["branch", "--show-current"], stderr_to_stdout: true) do
+    {branch, 0} -> String.trim(branch)
+    _ -> "unknown"
+  end %>
+**Last Commit**: <%= @last_commit ||
+  case System.cmd("git", ["log", "-1", "--format=%h %s"], stderr_to_stdout: true) do
+    {commit, 0} -> String.trim(commit)
+    _ -> "No commit info available"
+  end %>
+**Git Status**: <%= @git_status ||
+  case System.cmd("git", ["status", "--porcelain"], stderr_to_stdout: true) do
+    {"", 0} -> "Clean working directory"
+    {status, 0} when status != "" -> "#{length(String.split(status, "\n", trim: true))} modified files"
+    _ -> "Git status unavailable"
+  end %>
+**Uncommitted Changes**: <%= @uncommitted_changes ||
+  case System.cmd("git", ["diff", "--name-only"], stderr_to_stdout: true) do
+    {"", 0} -> "None"
+    {files, 0} -> String.split(files, "\n", trim: true) |> length() |> to_string() <> " files"
+    _ -> "Unknown"
+  end %>
+
+### Environment Context
+**Mix Environment**: <%= Mix.env() %>
+**Elixir Version**: <%= @elixir_version || System.version() %>
+**OTP Version**: <%= @otp_version || :erlang.system_info(:system_version) |> to_string() |> String.trim() %>
+**Phoenix Version**: <%= @phoenix_version ||
+  case Application.spec(:phoenix, :vsn) do
+    nil -> "Not available"
+    vsn -> to_string(vsn)
+  end %>
+
+### Database Context
+**Database URL**: <%= @database_url || System.get_env("DATABASE_URL", "postgresql://sig:sig@localhost:5432/sig_dev") |> String.split("@") |> List.last() || "localhost:5432/sig_dev" %>
+**Database Status**: <%= @database_status || "Connection not tested" %>
+**Pending Migrations**: <%= @pending_migrations ||
+  try do
+    case Mix.Task.run("ecto.migrations", ["--quiet"]) do
+      :ok -> "None"
+      _ -> "Check required"
+    end
+  rescue
+    _ -> "Unable to check"
+  end %>
+
+---
+
+## 🏛️ Architecture Decision Records (ADR) Context
+
+### Core ADRs Status
+**ADR-0001 (Core System Instructions)**: <%= @adr_0001_status || "Active - No fabrication, Elixir-first, rich documentation" %>
+**ADR-0002 (Alpine-Climbing Workflow)**: <%= @adr_0002_status || "Active - Mandatory workflow phases with authorization checkpoints" %>
+**ADR-0003 (Traits vs Modalities)**: <%= @adr_0003_status || "Defined - Hybrid cognitive modeling approach" %>
+**ADR-0004 (Replay & Scoring Engine)**: <%= @adr_0004_status || "Defined - Time-based evaluation system" %>
+**ADR-0005 (LLM Client Architecture)**: <%= @adr_0005_status || "Defined - Unified external model integration" %>
+
+### ADR Compliance Level
+**Overall Compliance**: <%= @adr_compliance || "Monitored - Regular compliance checking required" %>
+**Last ADR Review**: <%= @last_adr_review || "Not recorded" %>
+**Compliance Issues**: <%= @compliance_issues || "None identified" %>
+
+---
+
+## 🛠️ Development Context
+
+### Current Development Phase
+**Phase**: <%= @development_phase || "Active Development" %>
+**Focus Area**: <%= @focus_area || "Core system implementation and agent-powered development" %>
+**Sprint/Iteration**: <%= @current_sprint || "Continuous development" %>
+**Team Size**: <%= @team_size || "1-2 developers" %>
+
+### Implementation Status
+**Foundation & Tooling**: <%= @foundation_status || "✅ Complete - Production-ready development environment" %>
+**Environment Management**: <%= @environment_status || "✅ Complete - Comprehensive direnv integration" %>
+**Mix Tasks**: <%= @mix_tasks_status || "✅ Complete - 25+ specialized development and release tasks" %>
+**Prompts System**: <%= @prompts_status || "✅ Complete - Comprehensive agent-powered development prompts" %>
+**Blackboard System**: <%= @blackboard_status || "🟡 In Progress - Protocols defined, core implementation underway" %>
+**Cognitive Architecture**: <%= @cognitive_status || "📋 Planned - ADR-specified, implementation scheduled" %>
+
+### Available Tooling
+**Core Mix Tasks**:
+```bash
+# Environment & Setup
+mix env.check              # Validate environment setup
+mix setup                  # Complete project initialization
+
+# Development Workflow
+mix precommit              # Pre-commit validation suite
+mix check.quick            # Fast development checks
+mix check.all              # Comprehensive quality validation
+
+# Version & Release
+mix version                # Display/manage versions
+mix changelog generate     # Generate changelog from commits
+mix release.prepare        # Complete release preparation
+
+# GitLab Integration
+mix gitlab                 # GitLab project management
+mix adr.validate          # ADR compliance checking
+
+# Agent-Powered Development
+mix prompts               # List available development prompts
+mix prompts.search        # Search prompts by content
+mix prompts.compose       # Compose prompt from template
+mix prompts.validate      # Validate prompts system
+```
+
+**Quality Assurance Tools**:
+```bash
+# Code Quality
+mix credo --strict        # Code analysis and style checking
+mix dialyzer              # Static type analysis
+mix format                # Code formatting
+mix deps.audit            # Dependency vulnerability scanning
+
+# Security Analysis
+mix sobelow               # Security vulnerability scanning
+mix deps.unlock --check-unused  # Unused dependency detection
+
+# Testing
+mix test --cover          # Test execution with coverage analysis
+mix test.coverage         # Detailed coverage reporting
+```
+
+---
+
+## 📁 Project Structure Context
+
+### Core Directories
+**Application Code**:
+- `lib/sig/` - Legacy application modules (migration target → `lib/prismatic/`)
+- `lib/sig_web/` - Phoenix web layer (migration target → `lib/prismatic_web/`)
+- `lib/prismatic/` - Target for core cognitive architecture (planned)
+- `lib/blackboard/` - Communication backbone implementation
+- `lib/mix/` - Development tooling and Mix tasks
+
+**Configuration & Assets**:
+- `config/` - Application configuration for all environments
+- `assets/` - Frontend assets (JavaScript, CSS, images)
+- `priv/` - Static assets and database migrations
+- `test/` - Test suites and test utilities
+
+**Documentation & Planning**:
+- `docs/` - Architecture Decision Records and technical documentation
+- `prompts/` - Agent-powered development prompts system
+- `scripts/` - Setup and utility scripts
+
+### Key Files
+**Root Configuration**:
+- `mix.exs` - Project definition and dependencies
+- `.envrc` - Environment configuration (tracked)
+- `.envrc.local` - Personal secrets (gitignored)
+- `.gitlab-ci.yml` - CI/CD pipeline configuration
+- `README.md` - Comprehensive project documentation
+
+**Development Infrastructure**:
+- `AGENTS.md` - Agent rules and development standards
+- `PLAN.md` - Multi-agent coordination plan
+- `SYSTEM_INSTRUCTIONS.md` - Foundational system instructions
+- `PROJECT_INSTRUCTIONS.md` - Detailed workflow instructions
+
+---
+
+## 🔄 Current Workflow Context
+
+### Alpine-Climbing Workflow Status
+**Current Phase**: <%= @current_workflow_phase || "Development" %>
+**Authorization Status**: <%= @authorization_status || "Development authorized for current tasks" %>
+**Alignment Level**: <%= @alignment_level || "Aligned on current development direction" %>
+
+### Active Work Context
+**Current Task**: <%= @current_task || "Prompts system implementation and comprehensive tooling validation" %>
+**Task Status**: <%= @task_status || "In progress - Adding comprehensive prompts and testing" %>
+**Blockers**: <%= @blockers || "None identified" %>
+**Dependencies**: <%= @dependencies || "None outstanding" %>
+
+### Progress Tracking
+**Recent Accomplishments**:
+<%= if @recent_accomplishments do %>
+<%= for accomplishment <- @recent_accomplishments do %>
+- <%= accomplishment %>
+<% end %>
+<% else %>
+- Implemented comprehensive prompts system with 25+ templates
+- Created sophisticated Mix task for prompt management
+- Enhanced documentation with agent-powered development integration
+- Fixed compilation issues and validated basic functionality
+<% end %>
+
+**Immediate Next Steps**:
+<%= if @immediate_next_steps do %>
+<%= for step <- @immediate_next_steps do %>
+- <%= step %>
+<% end %>
+<% else %>
+- Complete all remaining prompts mentioned in prompts/README.md
+- Add comprehensive testing for prompts system
+- Implement missing Mix task subcommands
+- Update all related documentation and ADRs
+<% end %>
+
+---
+
+## 📊 Quality Context
+
+### Code Quality Metrics
+**Test Coverage**: <%= @test_coverage || "Not measured for prompts system yet" %>
+**Credo Issues**: <%= @credo_issues || "Minimal - addressing unused imports" %>
+**Dialyzer Warnings**: <%= @dialyzer_warnings || "None identified" %>
+**Format Compliance**: <%= @format_compliance || "Enforced via mix format" %>
+**Security Issues**: <%= @security_issues || "None identified - regular Sobelow scanning" %>
+
+### Documentation Quality
+**Module Documentation**: <%= @module_doc_coverage || "High - Rich @moduledoc for all new modules" %>
+**Function Documentation**: <%= @function_doc_coverage || "Good - @doc and @spec for public functions" %>
+**README Completeness**: <%= @readme_completeness || "Comprehensive - Recently updated with prompts integration" %>
+**ADR Currency**: <%= @adr_currency || "Current - All major decisions documented" %>
+
+### Performance Context
+**Application Performance**: <%= @app_performance || "Good - Phoenix development server responsive" %>
+**Build Performance**: <%= @build_performance || "Good - Mix compilation times acceptable" %>
+**Test Performance**: <%= @test_performance || "Good - Test suite executes quickly" %>
+**CI Performance**: <%= @ci_performance || "Good - GitLab CI pipeline efficient" %>
+
+---
+
+## 🔗 External Integration Context
+
+### GitLab Integration
+**Project ID**: <%= @gitlab_project_id || "73713761" %>
+**Base URL**: <%= @gitlab_base_url || "https://gitlab.com" %>
+**API Status**: <%= @gitlab_api_status || "Configured - Token required in .envrc.local" %>
+**CI/CD Status**: <%= @gitlab_ci_status || "Active - Pipeline configured and running" %>
+
+### External Services
+**Meilisearch**: <%= @meilisearch_status || "Configured - URL: http://localhost:7700 (development)" %>
+**KuzuDB**: <%= @kuzu_status || "Configured - Path: ./data/kuzu (development)" %>
+**PostgreSQL**: <%= @postgres_status || "Required - Connection configured for development" %>
+
+### Monitoring & Observability
+**Telemetry**: <%= @telemetry_status || "Built-in Phoenix telemetry available" %>
+**Logging**: <%= @logging_status || "Standard Elixir Logger configured" %>
+**Health Checks**: <%= @health_checks || "Available via mix health.check" %>
+**Metrics**: <%= @metrics_status || "Development metrics through Phoenix dashboard" %>
+
+---
+
+## 🎯 Context Customization
+
+### Agent-Specific Context
+<%= if @agent_role do %>
+**Agent Role**: <%= @agent_role %>
+**Role Specialization**: <%= @agent_specialization || "General development assistance" %>
+**Interaction Pattern**: <%= @interaction_pattern || "Collaborative development support" %>
+**Context Sensitivity**: <%= @context_sensitivity || "High - Full project awareness required" %>
+<% else %>
+**Agent Role**: General Development Agent
+**Context Level**: Full project context with comprehensive system awareness
+**Interaction Mode**: Collaborative problem-solving and development assistance
+<% end %>
+
+### Task-Specific Context
+<%= if @task_context do %>
+**Current Task Type**: <%= @task_context.type %>
+**Task Complexity**: <%= @task_context.complexity %>
+**Required Expertise**: <%= Enum.join(@task_context.expertise, ", ") %>
+**Success Criteria**: <%= Enum.join(@task_context.success_criteria, ", ") %>
+<% else %>
+**Task Context**: General development and system enhancement tasks
+**Required Skills**: Elixir/Phoenix development, system architecture, documentation, testing
+<% end %>
+
+### Context Validation
+<%= if @context_validation do %>
+**Validation Status**: <%= @context_validation.status %>
+**Last Updated**: <%= @context_validation.last_updated %>
+**Accuracy Level**: <%= @context_validation.accuracy %>
+**Refresh Required**: <%= @context_validation.refresh_required %>
+<% else %>
+**Context Freshness**: Generated at request time - Current as of generation timestamp
+**Validation**: Basic validation performed - Git and system status checked
+**Refresh Policy**: Context should be regenerated for long-running tasks
+<% end %>
+
+---
+
+## 🚀 Contextual Recommendations
+
+### Immediate Focus Areas
+<%= if @focus_recommendations do %>
+<%= for recommendation <- @focus_recommendations do %>
+- **<%= recommendation.area %>**: <%= recommendation.description %>
+  - Priority: <%= recommendation.priority %>
+  - Effort: <%= recommendation.effort %>
+  - Impact: <%= recommendation.impact %>
+<% end %>
+<% else %>
+- **Prompts System Completion**: Finish implementing all prompts mentioned in README
+- **Testing Infrastructure**: Add comprehensive tests for prompts system
+- **Tooling Validation**: Ensure all Mix tasks work correctly
+- **Documentation Updates**: Keep all documentation current and cross-referenced
+<% end %>
+
+### Development Best Practices Context
+- **Follow ADR-0001**: No fabrication, Elixir-first, comprehensive documentation
+- **Apply ADR-0002**: Use alpine-climbing workflow with authorization checkpoints
+- **Maintain Quality**: Use `mix precommit` before commits, `mix check.all` for comprehensive validation
+- **Agent Collaboration**: Leverage prompts system for structured agent interactions
+- **Security First**: Keep secrets in `.envrc.local`, validate all inputs, scan for vulnerabilities
+
+### Context Usage Guidelines
+- **Dynamic Updates**: This context should be regenerated for significant project changes
+- **Agent Coordination**: Share relevant context sections with collaborating agents
+- **Decision Making**: Use this context to inform architectural and implementation decisions
+- **Quality Assurance**: Validate actions against current project state and constraints
+
+---
+
+*Context Builder Template v<%= Application.spec(:sig, :vsn) || "0.2.1" %> | Prismatic Multi-Agent Cognitive Architecture*
+*Generated: <%= DateTime.utc_now() |> DateTime.to_string() %>*
+*Context Scope: <%= @scope || "Full Project Context" %> | Refresh Policy: <%= @refresh_policy || "Per-session" %>*

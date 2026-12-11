@@ -1,0 +1,48 @@
+# SIG private configuration: the shape, with placeholder values. `sig setup` copies it to
+# $SIG_HOME/config.yaml (default ~/.local/share/sig), outside every repository. Real names,
+# channels and client domains live only there.
+identity:
+  name: "Owner Name"
+  handle: "owner"
+
+# Data domains and where facts from each may flow. Default deny: a domain flows only where
+# flows_to says. A client domain flows only to itself. Intents request domains by name or by
+# class; give a named client `class: client`.
+domains:
+  public:   { flows_to: [public, personal, client] }
+  personal: { flows_to: [personal] }
+  client:   { flows_to: [client] }
+
+# Intent kind -> domains the owner lets it read (narrowed further by what the intent asks).
+grants:
+  slack.proposal: [public, client]
+
+# Named outputs. A Slack draft goes to a channel or DM id in the domain it belongs to.
+outputs:
+  slack:
+    domain: client
+    channel_id: "U00000000"
+
+sources:
+  - { id: public.majordomus.version, domain: public, kind: command, fact: majordomus_version,
+      command: [majordomus, --version], pattern: 'majordomus (\S+)' }
+  - { id: public.majordomus.url, domain: public, kind: asserted, fact: majordomus_url,
+      value: "https://majordomus.dev/" }
+  - { id: public.algoglyph.url, domain: public, kind: asserted, fact: algoglyph_url,
+      value: "https://korczis.github.io/algoglyph/" }
+  - { id: client.product, domain: client, kind: asserted, fact: client_product,
+      value: "Client Product" }
+  # Not granted to slack.proposal: never read, recorded as denied.
+  - { id: personal.notes, domain: personal, kind: command, fact: personal_notes,
+      command: [git, -C, "~/notes", rev-parse, HEAD] }
+
+capabilities:
+  majordomus:
+    command: majordomus
+  algoglyph:
+    command: node
+    args: ["~/.local/share/algoglyph/current/algoglyph-mcp.mjs"]
+    manifest: "~/.local/share/algoglyph/current/manifest.json"
+
+templates:
+  slack.proposal: templates/slack.proposal.md

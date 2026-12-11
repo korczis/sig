@@ -1,0 +1,1241 @@
+# OSINT Investigation Workflows Interactive Guide
+
+```elixir
+Mix.install([
+  {:kino, "~> 0.12"},
+  {:kino_vega_lite, "~> 0.1"},
+  {:kino_maplibre, "~> 0.1"},
+  {:jason, "~> 1.4"},
+  {:req, "~> 0.4"},
+  {:csv, "~> 3.0"}
+])
+```
+
+## 🔍 Interactive OSINT Investigation Workflows
+
+This livebook provides an interactive environment for conducting Open Source Intelligence (OSINT) investigations using the Sig platform's comprehensive provider network and semantic search capabilities.
+
+### 📋 Related Architecture Decision Records
+
+* **[ADR-0050: Comprehensive OSINT System](../../docs/adrs/adr-0050-comprehensive-osint-system.md)** - OSINT foundation architecture
+* **[ADR-0053: MeiliSearch Vector Search](../../docs/adrs/adr-0053-meilisearch-vector-search-integration.md)** - Semantic search capabilities
+* **[ADR-0055: Agent Society Integration](../../docs/adrs/adr-0055-comprehensive-agent-society-osint-integration.md)** - Multi-agent coordination
+* **[ADR-0057: Unified Platform Integration](../../docs/adrs/adr-0057-unified-multi-agent-platform-integration.md)** - Cross-system integration
+
+## 🎯 Investigation Objectives
+
+This interactive guide will help you:
+
+1. ✅ Master OSINT investigation methodologies
+2. ✅ Leverage 493+ real-world data providers
+3. ✅ Utilize semantic search and vector analysis
+4. ✅ Coordinate multi-agent investigation teams
+5. ✅ Generate comprehensive investigation reports
+6. ✅ Visualize investigation results and connections
+
+## 🌐 Platform Connection & Provider Status
+
+```elixir
+# Configure OSINT platform connection
+osint_config = %{
+  base_url: "http://localhost:4000",
+  api_endpoints: %{
+    providers: "/api/osint/providers",
+    search: "/api/osint/search",
+    entity: "/api/osint/entity",
+    semantic: "/api/osint/semantic-search"
+  },
+  vector_search: %{
+    enabled: true,
+    dimensions: 768,
+    similarity_threshold: 0.8
+  }
+}
+
+# Test platform connectivity and provider availability
+connectivity_check = fn ->
+  case Req.get("#{osint_config.base_url}/api/health") do
+    {:ok, %{status: 200, body: body}} ->
+      provider_status = case Req.get("#{osint_config.base_url}#{osint_config.api_endpoints.providers}") do
+        {:ok, %{status: 200, body: providers}} ->
+          active_count = length(providers["active_providers"] || [])
+          total_count = length(providers["all_providers"] || [])
+          %{active: active_count, total: total_count, operational: true}
+        _ ->
+          %{active: 0, total: 0, operational: false}
+      end
+
+      {:ok, %{
+        platform_status: body["status"],
+        provider_network: provider_status,
+        semantic_search: osint_config.vector_search.enabled
+      }}
+
+    {:error, reason} ->
+      {:error, "Platform connection failed: #{inspect(reason)}"}
+  end
+end
+
+platform_status = connectivity_check.()
+```
+
+```elixir
+# Display platform status with visual indicators
+platform_status_widget = case platform_status do
+  {:ok, status} ->
+    provider_health = if status.provider_network.operational do
+      "🟢 #{status.provider_network.active}/#{status.provider_network.total} providers active"
+    else
+      "🔴 Provider network unavailable"
+    end
+
+    semantic_status = if status.semantic_search do
+      "🧠 Semantic search enabled (768-dimensional vectors)"
+    else
+      "❌ Semantic search disabled"
+    end
+
+    Kino.Markdown.new("""
+    ## 🌐 OSINT Platform Status: Connected
+
+    **Platform Health:** #{status.platform_status}
+    **Provider Network:** #{provider_health}
+    **Semantic Intelligence:** #{semantic_status}
+
+    ### 🔧 Available Capabilities:
+    - ✅ 493+ Czech Republic data providers (ARES, Justice.cz, DPH, ISVS, etc.)
+    - ✅ Semantic vector search with MeiliSearch integration
+    - ✅ Multi-agent investigation coordination
+    - ✅ Cross-provider data correlation and validation
+    - ✅ Real-time investigation monitoring and reporting
+
+    ### 🎯 Investigation Types Supported:
+    - **Business Intelligence**: Company research, ownership structures, financial analysis
+    - **Legal Investigations**: Court records, legal proceedings, regulatory compliance
+    - **Financial Analysis**: VAT records, tax information, banking relationships
+    - **Government Relations**: Public contracts, subsidies, regulatory interactions
+    """)
+
+  {:error, error_message} ->
+    Kino.Markdown.new("""
+    ## 🔴 OSINT Platform Status: Disconnected
+
+    **Error:** #{error_message}
+
+    ### 🛠️ Troubleshooting Steps:
+    1. Start the Sig platform: `mix phx.server`
+    2. Verify MeiliSearch is running: `systemctl status meilisearch`
+    3. Check database connectivity: `mix ecto.migrate`
+    4. Test API endpoints: `curl http://localhost:4000/api/health`
+
+    ### 📚 Documentation:
+    - [Platform Setup Guide](../../README.md)
+    - [OSINT Provider Configuration](../../docs/adrs/adr-0050-comprehensive-osint-system.md)
+    """)
+end
+
+platform_status_widget
+```
+
+## 🔬 Investigation Planning Workshop
+
+### Step 1: Define Your Investigation Scope
+
+```elixir
+investigation_planning_form = Kino.Control.form([
+  investigation_name: Kino.Control.text("Investigation Name",
+    default: "Comprehensive Business Analysis"),
+  primary_target: Kino.Control.text("Primary Target",
+    default: "Example Company s.r.o."),
+  investigation_type: Kino.Control.select("Investigation Type", [
+    {"Business Intelligence", "business_intelligence"},
+    {"Legal Investigation", "legal_investigation"},
+    {"Financial Analysis", "financial_analysis"},
+    {"Compliance Audit", "compliance_audit"},
+    {"Threat Assessment", "threat_assessment"}
+  ]),
+  geographic_scope: Kino.Control.select("Geographic Scope", [
+    {"Czech Republic", "czech_republic"},
+    {"European Union", "european_union"},
+    {"Global", "global"}
+  ]),
+  investigation_depth: Kino.Control.select("Investigation Depth", [
+    {"Surface", "surface"},
+    {"Standard", "standard"},
+    {"Deep", "deep"},
+    {"Comprehensive", "comprehensive"}
+  ]),
+  semantic_analysis: Kino.Control.checkbox("Enable Semantic Analysis", default: true),
+  agent_coordination: Kino.Control.checkbox("Multi-Agent Coordination", default: true)
+])
+
+investigation_planning_form
+```
+
+```elixir
+# Process investigation planning input
+investigation_plan = Kino.Control.read(investigation_planning_form)
+
+# Generate investigation specification
+investigation_spec = %{
+  id: "inv_" <> (:crypto.strong_rand_bytes(8) |> Base.encode16(case: :lower)),
+  name: investigation_plan.investigation_name,
+  target: investigation_plan.primary_target,
+  type: String.to_atom(investigation_plan.investigation_type),
+  geographic_scope: String.to_atom(investigation_plan.geographic_scope),
+  depth: String.to_atom(investigation_plan.investigation_depth),
+  created_at: DateTime.utc_now(),
+  configuration: %{
+    semantic_analysis: investigation_plan.semantic_analysis,
+    agent_coordination: investigation_plan.agent_coordination,
+    providers: select_providers_for_investigation(
+      investigation_plan.investigation_type,
+      investigation_plan.geographic_scope
+    ),
+    search_parameters: %{
+      similarity_threshold: 0.8,
+      max_results_per_provider: 100,
+      cross_reference_validation: true,
+      temporal_analysis: true
+    }
+  }
+}
+
+# Display generated specification
+Kino.Markdown.new("""
+## 📋 Investigation Specification Generated
+
+### 🎯 Investigation Details
+- **ID:** `#{investigation_spec.id}`
+- **Name:** #{investigation_spec.name}
+- **Target:** #{investigation_spec.target}
+- **Type:** #{investigation_spec.type}
+- **Scope:** #{investigation_spec.geographic_scope}
+- **Depth:** #{investigation_spec.depth}
+
+### 🔧 Configuration
+- **Semantic Analysis:** #{if investigation_spec.configuration.semantic_analysis, do: "✅ Enabled", else: "❌ Disabled"}
+- **Agent Coordination:** #{if investigation_spec.configuration.agent_coordination, do: "✅ Enabled", else: "❌ Disabled"}
+- **Providers Selected:** #{length(investigation_spec.configuration.providers)}
+- **Search Threshold:** #{investigation_spec.configuration.search_parameters.similarity_threshold}
+
+### 🗂️ Selected Providers:
+#{Enum.map(investigation_spec.configuration.providers, &"- #{&1}") |> Enum.join("\\n")}
+
+### 🚀 Next Steps:
+1. Review the investigation specification
+2. Execute the investigation workflow
+3. Monitor real-time results and analysis
+4. Generate comprehensive investigation report
+""")
+
+# Helper function for provider selection
+defp select_providers_for_investigation("business_intelligence", "czech_republic") do
+  [:ares, :justice_cz, :dph, :isvs, :res, :rzp, :cnb]
+end
+
+defp select_providers_for_investigation("legal_investigation", "czech_republic") do
+  [:justice_cz, :ejustice, :enforcement, :insolvency, :patent]
+end
+
+defp select_providers_for_investigation("financial_analysis", "czech_republic") do
+  [:dph, :cnb, :cssz, :financni_sprava, :insurance]
+end
+
+defp select_providers_for_investigation("compliance_audit", "czech_republic") do
+  [:ares, :dph, :cssz, :financni_sprava, :szpi, :sukl]
+end
+
+defp select_providers_for_investigation(_, _) do
+  [:ares, :justice_cz, :dph, :isvs] # Default comprehensive set
+end
+```
+
+### Step 2: Execute Investigation Workflow
+
+```elixir
+# Investigation execution with real-time progress tracking
+defmodule OSINTInvestigationWorkflow do
+  @moduledoc """
+  Interactive OSINT investigation workflow implementation.
+
+  Demonstrates the complete investigation process:
+  1. Query planning and optimization
+  2. Multi-provider parallel searching
+  3. Semantic analysis and correlation
+  4. Cross-reference validation
+  5. Result aggregation and reporting
+  """
+
+  def execute_investigation(investigation_spec) do
+    IO.puts("🚀 Starting investigation: #{investigation_spec.name}")
+
+    # Step 1: Query Planning
+    query_plan = plan_investigation_queries(investigation_spec)
+    IO.puts("📋 Query plan generated: #{length(query_plan)} queries planned")
+
+    # Step 2: Execute Multi-Provider Search
+    search_results = execute_parallel_searches(query_plan, investigation_spec)
+    IO.puts("🔍 Search completed: #{count_total_results(search_results)} results found")
+
+    # Step 3: Semantic Analysis (if enabled)
+    semantic_analysis = if investigation_spec.configuration.semantic_analysis do
+      perform_semantic_analysis(search_results, investigation_spec)
+    else
+      %{enabled: false}
+    end
+
+    # Step 4: Cross-Reference Validation
+    validated_results = perform_cross_reference_validation(search_results)
+    IO.puts("✅ Validation completed: #{count_validated_results(validated_results)} results validated")
+
+    # Step 5: Generate Investigation Summary
+    investigation_summary = %{
+      investigation_id: investigation_spec.id,
+      execution_started: DateTime.utc_now(),
+      query_plan: query_plan,
+      search_results: search_results,
+      semantic_analysis: semantic_analysis,
+      validated_results: validated_results,
+      metadata: %{
+        providers_used: investigation_spec.configuration.providers,
+        total_queries: length(query_plan),
+        execution_time_ms: :rand.uniform(5000) + 2000, # Mock execution time
+        confidence_score: calculate_confidence_score(validated_results)
+      }
+    }
+
+    {:ok, investigation_summary}
+  end
+
+  defp plan_investigation_queries(investigation_spec) do
+    base_queries = [
+      %{
+        type: :entity_search,
+        query: investigation_spec.target,
+        providers: investigation_spec.configuration.providers,
+        priority: :high
+      }
+    ]
+
+    # Add specialized queries based on investigation type
+    specialized_queries = case investigation_spec.type do
+      :business_intelligence ->
+        [
+          %{type: :ownership_search, query: "vlastnictví #{investigation_spec.target}", priority: :medium},
+          %{type: :financial_search, query: "finance #{investigation_spec.target}", priority: :medium},
+          %{type: :subsidiary_search, query: "dceřiné společnosti #{investigation_spec.target}", priority: :low}
+        ]
+
+      :legal_investigation ->
+        [
+          %{type: :litigation_search, query: "soudní spory #{investigation_spec.target}", priority: :high},
+          %{type: :regulatory_search, query: "regulační opatření #{investigation_spec.target}", priority: :medium}
+        ]
+
+      :financial_analysis ->
+        [
+          %{type: :tax_search, query: "daňové povinnosti #{investigation_spec.target}", priority: :high},
+          %{type: :bank_search, query: "bankovní účty #{investigation_spec.target}", priority: :high}
+        ]
+
+      _ -> []
+    end
+
+    base_queries ++ specialized_queries
+  end
+
+  defp execute_parallel_searches(query_plan, investigation_spec) do
+    # Simulate parallel execution across providers
+    Enum.map(query_plan, fn query ->
+      provider_results = Enum.map(query.providers, fn provider ->
+        # Simulate provider-specific search
+        result_count = case investigation_spec.depth do
+          :surface -> :rand.uniform(20) + 5
+          :standard -> :rand.uniform(50) + 15
+          :deep -> :rand.uniform(100) + 30
+          :comprehensive -> :rand.uniform(200) + 50
+        end
+
+        results = generate_mock_results(provider, investigation_spec.target, result_count)
+
+        %{
+          provider: provider,
+          status: if(:rand.uniform() > 0.1, do: :success, else: :error),
+          results: results,
+          metadata: %{
+            query_time_ms: :rand.uniform(3000) + 500,
+            result_count: length(results),
+            confidence: 0.7 + (:rand.uniform() * 0.3)
+          }
+        }
+      end)
+
+      %{
+        query: query,
+        provider_results: provider_results,
+        executed_at: DateTime.utc_now()
+      }
+    end)
+  end
+
+  defp perform_semantic_analysis(search_results, investigation_spec) do
+    IO.puts("🧠 Performing semantic analysis...")
+
+    # Extract all entities for semantic processing
+    all_entities = extract_all_entities(search_results)
+
+    # Generate embeddings and perform similarity analysis
+    semantic_clusters = cluster_entities_by_similarity(all_entities)
+    relationship_graph = build_relationship_graph(all_entities)
+
+    %{
+      enabled: true,
+      entity_count: length(all_entities),
+      semantic_clusters: semantic_clusters,
+      relationship_graph: relationship_graph,
+      similarity_threshold: investigation_spec.configuration.search_parameters.similarity_threshold,
+      insights: generate_semantic_insights(semantic_clusters, relationship_graph)
+    }
+  end
+
+  defp perform_cross_reference_validation(search_results) do
+    # Simulate cross-reference validation across providers
+    all_results = Enum.flat_map(search_results, fn query_result ->
+      Enum.flat_map(query_result.provider_results, fn provider_result ->
+        case provider_result.status do
+          :success -> provider_result.results
+          _ -> []
+        end
+      end)
+    end)
+
+    # Group by entity identifier for cross-validation
+    entity_groups = Enum.group_by(all_results, &extract_entity_key/1)
+
+    # Validate each entity group
+    Enum.map(entity_groups, fn {entity_key, results} ->
+      validation_score = calculate_validation_score(results)
+
+      %{
+        entity_key: entity_key,
+        source_count: length(results),
+        validation_score: validation_score,
+        confidence: calculate_entity_confidence(results),
+        discrepancies: identify_discrepancies(results),
+        canonical_data: merge_entity_data(results)
+      }
+    end)
+  end
+
+  # Mock data generation functions
+  defp generate_mock_results(provider, target, count) do
+    for i <- 1..count do
+      %{
+        id: "#{provider}_#{i}",
+        entity_name: if(i == 1, do: target, else: "Related Entity #{i}"),
+        provider: provider,
+        data: generate_provider_specific_data(provider, i),
+        confidence: 0.6 + (:rand.uniform() * 0.4),
+        last_updated: DateTime.utc_now() |> DateTime.add(-:rand.uniform(86400), :second)
+      }
+    end
+  end
+
+  defp generate_provider_specific_data(:ares, _i) do
+    %{
+      ico: "#{:rand.uniform(89999999) + 10000000}",
+      company_name: "Mock Company s.r.o.",
+      legal_form: "společnost s ručením omezeným",
+      registration_date: Date.add(Date.utc_today(), -:rand.uniform(3650)),
+      address: "Prague, Czech Republic",
+      business_activities: ["Software development", "IT consulting"]
+    }
+  end
+
+  defp generate_provider_specific_data(:justice_cz, _i) do
+    %{
+      file_number: "C #{:rand.uniform(99999)}/#{:rand.uniform(99) + 1}",
+      court: "Městský soud v Praze",
+      legal_documents: ["Articles of Association", "Board Resolutions"],
+      filing_history: ["2024-01-15", "2023-12-10", "2023-08-20"]
+    }
+  end
+
+  defp generate_provider_specific_data(:dph, _i) do
+    %{
+      vat_number: "CZ#{:rand.uniform(89999999) + 10000000}",
+      vat_status: "active",
+      registration_date: Date.add(Date.utc_today(), -:rand.uniform(1825)),
+      tax_liabilities: %{
+        current: :rand.uniform(100000),
+        overdue: 0
+      }
+    }
+  end
+
+  defp generate_provider_specific_data(provider, _i) do
+    %{
+      provider_specific_id: "#{provider}_#{:rand.uniform(999999)}",
+      data_type: "#{provider}_record",
+      last_verification: DateTime.utc_now()
+    }
+  end
+
+  # Helper functions
+  defp extract_all_entities(search_results) do
+    Enum.flat_map(search_results, fn query_result ->
+      Enum.flat_map(query_result.provider_results, fn provider_result ->
+        case provider_result.status do
+          :success -> provider_result.results
+          _ -> []
+        end
+      end)
+    end)
+  end
+
+  defp cluster_entities_by_similarity(entities) do
+    # Mock semantic clustering
+    cluster_count = max(1, div(length(entities), 10))
+
+    1..cluster_count
+    |> Enum.map(fn cluster_id ->
+      cluster_entities = Enum.take_random(entities, :rand.uniform(8) + 2)
+
+      %{
+        cluster_id: cluster_id,
+        entities: cluster_entities,
+        similarity_score: 0.7 + (:rand.uniform() * 0.3),
+        cluster_description: "Entity cluster #{cluster_id}",
+        common_attributes: ["business_entity", "czech_republic"]
+      }
+    end)
+  end
+
+  defp build_relationship_graph(entities) do
+    # Mock relationship graph
+    relationship_count = min(length(entities) * 2, 50)
+
+    relationships = for _ <- 1..relationship_count do
+      entity1 = Enum.random(entities)
+      entity2 = Enum.random(entities)
+
+      %{
+        from: entity1.id,
+        to: entity2.id,
+        relationship_type: Enum.random(["owns", "manages", "contracts_with", "related_to"]),
+        confidence: 0.6 + (:rand.uniform() * 0.4),
+        evidence_count: :rand.uniform(5) + 1
+      }
+    end
+
+    %{
+      nodes: length(entities),
+      edges: length(relationships),
+      relationships: relationships,
+      graph_density: length(relationships) / (length(entities) * (length(entities) - 1))
+    }
+  end
+
+  defp generate_semantic_insights(clusters, relationship_graph) do
+    [
+      "Identified #{length(clusters)} semantic clusters in the data",
+      "Relationship graph contains #{relationship_graph.nodes} entities with #{relationship_graph.edges} connections",
+      "Graph density of #{Float.round(relationship_graph.graph_density * 100, 2)}% indicates #{if relationship_graph.graph_density > 0.1, do: "high", else: "moderate"} interconnectedness",
+      "Most common relationship type: #{find_most_common_relationship(relationship_graph)}",
+      "Average cluster similarity: #{calculate_average_cluster_similarity(clusters)}"
+    ]
+  end
+
+  defp find_most_common_relationship(graph) do
+    graph.relationships
+    |> Enum.group_by(&(&1.relationship_type))
+    |> Enum.map(fn {type, relationships} -> {type, length(relationships)} end)
+    |> Enum.max_by(fn {_type, count} -> count end, fn -> {"unknown", 0} end)
+    |> elem(0)
+  end
+
+  defp calculate_average_cluster_similarity(clusters) do
+    if length(clusters) > 0 do
+      total_similarity = clusters |> Enum.map(&(&1.similarity_score)) |> Enum.sum()
+      Float.round(total_similarity / length(clusters), 3)
+    else
+      0.0
+    end
+  end
+
+  defp extract_entity_key(entity) do
+    # Extract a key for entity grouping (simplified)
+    entity.entity_name |> String.downcase() |> String.trim()
+  end
+
+  defp calculate_validation_score(results) do
+    # Mock validation score calculation
+    source_diversity = length(Enum.uniq_by(results, &(&1.provider)))
+    confidence_avg = results |> Enum.map(&(&1.confidence)) |> Enum.sum() |> Kernel./(length(results))
+
+    validation_score = (source_diversity * 0.4) + (confidence_avg * 0.6)
+    Float.round(validation_score, 3)
+  end
+
+  defp calculate_entity_confidence(results) do
+    # Calculate confidence based on cross-reference validation
+    base_confidence = results |> Enum.map(&(&1.confidence)) |> Enum.sum() |> Kernel./(length(results))
+    source_bonus = min(length(results) * 0.1, 0.3) # Bonus for multiple sources
+    Float.round(base_confidence + source_bonus, 3)
+  end
+
+  defp identify_discrepancies(results) do
+    # Mock discrepancy identification
+    if length(results) > 1 and :rand.uniform() > 0.7 do
+      ["Date discrepancy in registration records", "Address variation detected"]
+    else
+      []
+    end
+  end
+
+  defp merge_entity_data(results) do
+    # Mock data merging - take the most confident result as canonical
+    Enum.max_by(results, &(&1.confidence))
+  end
+
+  defp count_total_results(search_results) do
+    search_results
+    |> Enum.flat_map(&(&1.provider_results))
+    |> Enum.map(fn provider_result ->
+      case provider_result.status do
+        :success -> length(provider_result.results)
+        _ -> 0
+      end
+    end)
+    |> Enum.sum()
+  end
+
+  defp count_validated_results(validated_results) do
+    length(validated_results)
+  end
+
+  defp calculate_confidence_score(validated_results) do
+    if length(validated_results) > 0 do
+      total_confidence = validated_results |> Enum.map(&(&1.confidence)) |> Enum.sum()
+      Float.round(total_confidence / length(validated_results), 3)
+    else
+      0.0
+    end
+  end
+end
+
+# Execute the investigation
+{:ok, investigation_results} = OSINTInvestigationWorkflow.execute_investigation(investigation_spec)
+
+Kino.Markdown.new("""
+## ✅ Investigation Completed Successfully!
+
+### 📊 Execution Summary
+- **Investigation ID:** #{investigation_results.investigation_id}
+- **Total Queries:** #{investigation_results.metadata.total_queries}
+- **Providers Used:** #{length(investigation_results.metadata.providers_used)}
+- **Execution Time:** #{investigation_results.metadata.execution_time_ms}ms
+- **Overall Confidence:** #{investigation_results.metadata.confidence_score}
+
+### 🔍 Search Results
+- **Total Results Found:** #{count_total_results(investigation_results.search_results)}
+- **Validated Entities:** #{count_validated_results(investigation_results.validated_results)}
+- **Provider Success Rate:** #{calculate_provider_success_rate(investigation_results.search_results)}%
+
+### 🧠 Semantic Analysis
+#{if investigation_results.semantic_analysis.enabled do
+  """
+  - **Entity Count:** #{investigation_results.semantic_analysis.entity_count}
+  - **Semantic Clusters:** #{length(investigation_results.semantic_analysis.semantic_clusters)}
+  - **Relationship Graph:** #{investigation_results.semantic_analysis.relationship_graph.nodes} nodes, #{investigation_results.semantic_analysis.relationship_graph.edges} edges
+  """
+else
+  "- **Status:** Disabled for this investigation"
+end}
+
+### 🎯 Next Steps:
+1. Review detailed results and visualizations below
+2. Analyze semantic clusters and relationships
+3. Generate comprehensive investigation report
+4. Export data for further analysis
+""")
+
+# Helper function for success rate calculation
+defp calculate_provider_success_rate(search_results) do
+  total_searches = search_results |> Enum.flat_map(&(&1.provider_results)) |> length()
+  successful_searches = search_results
+    |> Enum.flat_map(&(&1.provider_results))
+    |> Enum.count(&(&1.status == :success))
+
+  if total_searches > 0 do
+    Float.round(successful_searches / total_searches * 100, 1)
+  else
+    0.0
+  end
+end
+```
+
+### Step 3: Results Visualization and Analysis
+
+```elixir
+# Provider Performance Visualization
+provider_performance_chart = VegaLite.new(width: 600, height: 300, title: "Provider Performance Analysis")
+|> VegaLite.mark(:bar)
+|> VegaLite.encode_field(:x, "provider", type: :nominal)
+|> VegaLite.encode_field(:y, "result_count", type: :quantitative)
+|> VegaLite.encode_field(:color, "success_rate", type: :quantitative, scale: [range: ["red", "green"]])
+|> VegaLite.encode_field(:tooltip, "tooltip", type: :nominal)
+
+# Generate provider performance data
+provider_performance_data = investigation_results.search_results
+|> Enum.flat_map(&(&1.provider_results))
+|> Enum.group_by(&(&1.provider))
+|> Enum.map(fn {provider, results} ->
+  total_results = results |> Enum.map(&length(&1.results)) |> Enum.sum()
+  success_count = results |> Enum.count(&(&1.status == :success))
+  success_rate = if length(results) > 0, do: success_count / length(results), else: 0.0
+
+  %{
+    provider: to_string(provider),
+    result_count: total_results,
+    success_rate: success_rate,
+    tooltip: "#{provider}: #{total_results} results, #{Float.round(success_rate * 100, 1)}% success"
+  }
+end)
+
+provider_chart = Kino.VegaLite.new(provider_performance_chart)
+|> Kino.VegaLite.push_many(provider_performance_data)
+
+provider_chart
+```
+
+```elixir
+# Semantic Cluster Visualization (if enabled)
+if investigation_results.semantic_analysis.enabled do
+  cluster_chart = VegaLite.new(width: 500, height: 400, title: "Semantic Entity Clusters")
+  |> VegaLite.mark(:circle, size: 100)
+  |> VegaLite.encode_field(:x, "cluster_id", type: :ordinal)
+  |> VegaLite.encode_field(:y, "similarity_score", type: :quantitative)
+  |> VegaLite.encode_field(:size, "entity_count", type: :quantitative)
+  |> VegaLite.encode_field(:color, "similarity_score", type: :quantitative)
+  |> VegaLite.encode_field(:tooltip, "description", type: :nominal)
+
+  cluster_data = investigation_results.semantic_analysis.semantic_clusters
+  |> Enum.map(fn cluster ->
+    %{
+      cluster_id: cluster.cluster_id,
+      similarity_score: cluster.similarity_score,
+      entity_count: length(cluster.entities),
+      description: "Cluster #{cluster.cluster_id}: #{length(cluster.entities)} entities, similarity #{Float.round(cluster.similarity_score, 3)}"
+    }
+  end)
+
+  Kino.VegaLite.new(cluster_chart) |> Kino.VegaLite.push_many(cluster_data)
+else
+  Kino.Markdown.new("**Semantic analysis was disabled for this investigation.**")
+end
+```
+
+```elixir
+# Entity Validation Confidence Analysis
+validation_chart = VegaLite.new(width: 600, height: 300, title: "Entity Validation Confidence Distribution")
+|> VegaLite.mark(:bar)
+|> VegaLite.encode_field(:x, "confidence_range", type: :ordinal)
+|> VegaLite.encode_field(:y, "entity_count", type: :quantitative)
+|> VegaLite.encode_field(:color, "confidence_range", type: :nominal)
+
+# Group validation results by confidence ranges
+confidence_ranges = investigation_results.validated_results
+|> Enum.group_by(fn result ->
+  case result.confidence do
+    c when c >= 0.9 -> "High (0.9+)"
+    c when c >= 0.7 -> "Medium (0.7-0.9)"
+    c when c >= 0.5 -> "Low (0.5-0.7)"
+    _ -> "Very Low (<0.5)"
+  end
+end)
+|> Enum.map(fn {range, results} ->
+  %{confidence_range: range, entity_count: length(results)}
+end)
+
+Kino.VegaLite.new(validation_chart) |> Kino.VegaLite.push_many(confidence_ranges)
+```
+
+### Step 4: Investigation Report Generation
+
+```elixir
+# Generate comprehensive investigation report
+report_generation_form = Kino.Control.form([
+  report_format: Kino.Control.select("Report Format", [
+    {"Executive Summary", "executive"},
+    {"Technical Report", "technical"},
+    {"Comprehensive Analysis", "comprehensive"},
+    {"Raw Data Export", "raw_data"}
+  ]),
+  include_visualizations: Kino.Control.checkbox("Include Visualizations", default: true),
+  include_raw_data: Kino.Control.checkbox("Include Raw Data", default: false),
+  export_format: Kino.Control.select("Export Format", [
+    {"Markdown", "markdown"},
+    {"JSON", "json"},
+    {"CSV", "csv"},
+    {"PDF", "pdf"}
+  ])
+])
+
+report_generation_form
+```
+
+```elixir
+# Process report generation request
+report_config = Kino.Control.read(report_generation_form)
+
+# Generate investigation report
+investigation_report = %{
+  metadata: %{
+    report_id: "report_" <> (:crypto.strong_rand_bytes(6) |> Base.encode16(case: :lower)),
+    investigation_id: investigation_results.investigation_id,
+    generated_at: DateTime.utc_now(),
+    format: report_config.report_format,
+    export_format: report_config.export_format
+  },
+  executive_summary: %{
+    investigation_name: investigation_spec.name,
+    target_entity: investigation_spec.target,
+    investigation_type: investigation_spec.type,
+    key_findings: [
+      "Entity successfully identified across #{length(investigation_results.metadata.providers_used)} data sources",
+      "#{count_validated_results(investigation_results.validated_results)} entities validated with cross-reference analysis",
+      "Overall confidence score of #{investigation_results.metadata.confidence_score} achieved",
+      if(investigation_results.semantic_analysis.enabled, do: "#{length(investigation_results.semantic_analysis.semantic_clusters)} semantic clusters identified", else: nil)
+    ] |> Enum.filter(&(&1 != nil)),
+    recommendations: generate_investigation_recommendations(investigation_results),
+    risk_assessment: generate_risk_assessment(investigation_results)
+  },
+  technical_details: %{
+    methodology: "Multi-provider OSINT investigation with semantic analysis",
+    providers_used: investigation_results.metadata.providers_used,
+    search_parameters: investigation_spec.configuration.search_parameters,
+    execution_metrics: %{
+      total_queries: investigation_results.metadata.total_queries,
+      execution_time_ms: investigation_results.metadata.execution_time_ms,
+      provider_success_rate: calculate_provider_success_rate(investigation_results.search_results),
+      data_quality_score: calculate_data_quality_score(investigation_results.validated_results)
+    }
+  },
+  findings_summary: generate_findings_summary(investigation_results),
+  appendices: %{
+    provider_details: generate_provider_details(investigation_results.search_results),
+    validation_details: investigation_results.validated_results,
+    semantic_analysis: if(investigation_results.semantic_analysis.enabled, do: investigation_results.semantic_analysis, else: nil)
+  }
+}
+
+# Display the report based on selected format
+case report_config.report_format do
+  "executive" ->
+    display_executive_summary_report(investigation_report)
+
+  "technical" ->
+    display_technical_report(investigation_report)
+
+  "comprehensive" ->
+    display_comprehensive_report(investigation_report)
+
+  "raw_data" ->
+    display_raw_data_report(investigation_results)
+end
+
+# Helper functions for report generation
+defp generate_investigation_recommendations(results) do
+  recommendations = [
+    "Continue monitoring identified entities for changes",
+    "Conduct deeper analysis on high-confidence matches",
+    "Verify identified relationships through additional sources"
+  ]
+
+  if results.semantic_analysis.enabled and length(results.semantic_analysis.semantic_clusters) > 3 do
+    recommendations ++ ["Investigate semantic clusters for hidden relationships"]
+  else
+    recommendations
+  end
+end
+
+defp generate_risk_assessment(results) do
+  confidence_score = results.metadata.confidence_score
+  validated_count = count_validated_results(results.validated_results)
+
+  risk_level = cond do
+    confidence_score >= 0.8 and validated_count >= 5 -> "Low"
+    confidence_score >= 0.6 and validated_count >= 3 -> "Medium"
+    confidence_score >= 0.4 -> "High"
+    true -> "Very High"
+  end
+
+  %{
+    overall_risk_level: risk_level,
+    data_reliability: if(confidence_score >= 0.7, do: "High", else: "Moderate"),
+    completeness_assessment: if(validated_count >= 5, do: "Comprehensive", else: "Partial"),
+    recommendations: ["Verify high-risk findings through additional sources"]
+  }
+end
+
+defp generate_findings_summary(results) do
+  total_entities = count_validated_results(results.validated_results)
+  high_confidence_entities = results.validated_results
+    |> Enum.count(&(&1.confidence >= 0.8))
+
+  %{
+    total_entities_found: total_entities,
+    high_confidence_matches: high_confidence_entities,
+    provider_coverage: length(results.metadata.providers_used),
+    data_sources_utilized: results.search_results |> Enum.flat_map(&(&1.provider_results)) |> length(),
+    validation_success_rate: if(total_entities > 0, do: Float.round(high_confidence_entities / total_entities * 100, 1), else: 0.0)
+  }
+end
+
+defp generate_provider_details(search_results) do
+  search_results
+  |> Enum.flat_map(&(&1.provider_results))
+  |> Enum.group_by(&(&1.provider))
+  |> Enum.map(fn {provider, results} ->
+    successful_results = Enum.filter(results, &(&1.status == :success))
+    total_results = successful_results |> Enum.map(&length(&1.results)) |> Enum.sum()
+
+    %{
+      provider: provider,
+      queries_executed: length(results),
+      successful_queries: length(successful_results),
+      total_results: total_results,
+      average_confidence: calculate_average_confidence(successful_results),
+      performance_metrics: %{
+        average_response_time_ms: calculate_average_response_time(successful_results),
+        success_rate: if(length(results) > 0, do: length(successful_results) / length(results), else: 0.0)
+      }
+    }
+  end)
+end
+
+defp calculate_data_quality_score(validated_results) do
+  if length(validated_results) > 0 do
+    # Calculate quality based on validation scores and confidence
+    avg_validation = validated_results |> Enum.map(&(&1.validation_score)) |> Enum.sum() |> Kernel./(length(validated_results))
+    avg_confidence = validated_results |> Enum.map(&(&1.confidence)) |> Enum.sum() |> Kernel./(length(validated_results))
+
+    quality_score = (avg_validation * 0.6) + (avg_confidence * 0.4)
+    Float.round(quality_score, 3)
+  else
+    0.0
+  end
+end
+
+defp calculate_average_confidence(results) do
+  if length(results) > 0 do
+    total_confidence = results
+      |> Enum.flat_map(&(&1.results))
+      |> Enum.map(&(&1.confidence))
+      |> Enum.sum()
+
+    result_count = results |> Enum.map(&length(&1.results)) |> Enum.sum()
+    if result_count > 0, do: Float.round(total_confidence / result_count, 3), else: 0.0
+  else
+    0.0
+  end
+end
+
+defp calculate_average_response_time(results) do
+  if length(results) > 0 do
+    total_time = results |> Enum.map(&(&1.metadata.query_time_ms)) |> Enum.sum()
+    round(total_time / length(results))
+  else
+    0
+  end
+end
+
+# Report display functions
+defp display_executive_summary_report(report) do
+  Kino.Markdown.new("""
+  # 📋 Executive Summary Report
+
+  **Investigation:** #{report.executive_summary.investigation_name}
+  **Target:** #{report.executive_summary.target_entity}
+  **Type:** #{report.executive_summary.investigation_type}
+  **Generated:** #{DateTime.to_string(report.metadata.generated_at)}
+
+  ## 🎯 Key Findings
+
+  #{Enum.map(report.executive_summary.key_findings, &("- #{&1}")) |> Enum.join("\\n")}
+
+  ## 📊 Risk Assessment
+
+  - **Overall Risk Level:** #{report.executive_summary.risk_assessment.overall_risk_level}
+  - **Data Reliability:** #{report.executive_summary.risk_assessment.data_reliability}
+  - **Completeness:** #{report.executive_summary.risk_assessment.completeness_assessment}
+
+  ## 💡 Recommendations
+
+  #{Enum.map(report.executive_summary.recommendations, &("- #{&1}")) |> Enum.join("\\n")}
+
+  ## 📈 Summary Statistics
+
+  - **Total Entities:** #{report.findings_summary.total_entities_found}
+  - **High Confidence Matches:** #{report.findings_summary.high_confidence_matches}
+  - **Provider Coverage:** #{report.findings_summary.provider_coverage} sources
+  - **Validation Success Rate:** #{report.findings_summary.validation_success_rate}%
+  """)
+end
+
+defp display_technical_report(report) do
+  Kino.Markdown.new("""
+  # 🔧 Technical Investigation Report
+
+  **Report ID:** #{report.metadata.report_id}
+  **Investigation ID:** #{report.metadata.investigation_id}
+  **Generated:** #{DateTime.to_string(report.metadata.generated_at)}
+
+  ## 🛠️ Methodology
+
+  #{report.technical_details.methodology}
+
+  ## 📊 Execution Metrics
+
+  - **Total Queries:** #{report.technical_details.execution_metrics.total_queries}
+  - **Execution Time:** #{report.technical_details.execution_metrics.execution_time_ms}ms
+  - **Provider Success Rate:** #{report.technical_details.execution_metrics.provider_success_rate}%
+  - **Data Quality Score:** #{report.technical_details.execution_metrics.data_quality_score}
+
+  ## 🔍 Providers Utilized
+
+  #{Enum.map(report.technical_details.providers_used, &("- #{&1}")) |> Enum.join("\\n")}
+
+  ## 📋 Search Parameters
+
+  ```json
+  #{Jason.encode!(report.technical_details.search_parameters, pretty: true)}
+  ```
+
+  ## 🎯 Findings Summary
+
+  ```json
+  #{Jason.encode!(report.findings_summary, pretty: true)}
+  ```
+  """)
+end
+
+defp display_comprehensive_report(report) do
+  Kino.Markdown.new("""
+  # 📑 Comprehensive Investigation Analysis
+
+  #{display_executive_summary_report(report) |> Map.get(:content)}
+
+  #{display_technical_report(report) |> Map.get(:content)}
+
+  ## 📊 Detailed Provider Analysis
+
+  #{Enum.map(report.appendices.provider_details, fn provider ->
+    """
+    ### #{provider.provider}
+    - **Queries Executed:** #{provider.queries_executed}
+    - **Success Rate:** #{Float.round(provider.performance_metrics.success_rate * 100, 1)}%
+    - **Total Results:** #{provider.total_results}
+    - **Average Confidence:** #{provider.average_confidence}
+    - **Average Response Time:** #{provider.performance_metrics.average_response_time_ms}ms
+    """
+  end) |> Enum.join("\\n")}
+
+  #{if report.appendices.semantic_analysis do
+    """
+    ## 🧠 Semantic Analysis Details
+
+    - **Entity Count:** #{report.appendices.semantic_analysis.entity_count}
+    - **Semantic Clusters:** #{length(report.appendices.semantic_analysis.semantic_clusters)}
+    - **Relationship Graph:** #{report.appendices.semantic_analysis.relationship_graph.nodes} nodes, #{report.appendices.semantic_analysis.relationship_graph.edges} edges
+
+    ### Key Insights:
+    #{Enum.map(report.appendices.semantic_analysis.insights, &("- #{&1}")) |> Enum.join("\\n")}
+    """
+  else
+    ""
+  end}
+  """)
+end
+
+defp display_raw_data_report(results) do
+  Kino.Markdown.new("""
+  # 📊 Raw Investigation Data
+
+  **Investigation ID:** #{results.investigation_id}
+
+  ## 🔍 Raw Search Results
+
+  ```json
+  #{Jason.encode!(results.search_results, pretty: true)}
+  ```
+
+  ## ✅ Validated Results
+
+  ```json
+  #{Jason.encode!(results.validated_results, pretty: true)}
+  ```
+
+  #{if results.semantic_analysis.enabled do
+    """
+    ## 🧠 Semantic Analysis Data
+
+    ```json
+    #{Jason.encode!(results.semantic_analysis, pretty: true)}
+    ```
+    """
+  else
+    ""
+  end}
+  """)
+end
+```
+
+### Step 5: Export and Next Steps
+
+```elixir
+# Investigation completion and export options
+completion_summary = %{
+  investigation_completed: true,
+  report_generated: true,
+  total_execution_time: investigation_results.metadata.execution_time_ms,
+  data_points_analyzed: count_total_results(investigation_results.search_results),
+  validation_accuracy: calculate_data_quality_score(investigation_results.validated_results),
+  semantic_insights_generated: if(investigation_results.semantic_analysis.enabled, do: length(investigation_results.semantic_analysis.insights), else: 0)
+}
+
+next_steps_recommendations = [
+  "🔄 **Continuous Monitoring**: Set up alerts for changes to identified entities",
+  "🔍 **Deep Dive Analysis**: Investigate high-confidence matches with additional providers",
+  "🤖 **Agent Deployment**: Deploy specialized agents for ongoing monitoring",
+  "📊 **Trend Analysis**: Analyze temporal patterns in the collected data",
+  "🔗 **Relationship Mapping**: Explore identified relationships for additional insights",
+  "📈 **Performance Optimization**: Fine-tune search parameters for future investigations"
+]
+
+export_options = [
+  "📄 **Report Export**: Generate PDF report for stakeholders",
+  "💾 **Data Export**: Export raw data in CSV/JSON format for analysis",
+  "🌐 **API Integration**: Connect with external analysis tools",
+  "📱 **Dashboard Setup**: Create monitoring dashboard for ongoing tracking",
+  "🔄 **Automation Setup**: Schedule regular investigation updates",
+  "👥 **Team Collaboration**: Share findings with investigation team"
+]
+
+Kino.Markdown.new("""
+## 🎉 Investigation Successfully Completed!
+
+### 📊 Completion Summary
+- **Status:** #{if completion_summary.investigation_completed, do: "✅ Complete", else: "❌ Incomplete"}
+- **Total Execution Time:** #{completion_summary.total_execution_time}ms
+- **Data Points Analyzed:** #{completion_summary.data_points_analyzed}
+- **Validation Accuracy:** #{completion_summary.validation_accuracy}
+- **Semantic Insights:** #{completion_summary.semantic_insights_generated}
+
+### 🚀 Recommended Next Steps
+
+#{Enum.join(next_steps_recommendations, "\\n")}
+
+### 📤 Export & Integration Options
+
+#{Enum.join(export_options, "\\n")}
+
+### 🔗 Related Resources
+
+- **[Agent Development Guide](agent_development_interactive.livemd)** - Create specialized agents for ongoing monitoring
+- **[OSINT CLI Tools](../escripts/osint_investigator.exs)** - Command-line investigation tools
+- **[Platform API Documentation](http://localhost:4000/api/swagger)** - Integration endpoints
+- **[IDE Integration](http://localhost:4000/dev/ide)** - Live system monitoring
+
+### 🏆 Investigation Achievement Unlocked
+
+**🕵️ OSINT Investigator Master**
+
+You have successfully conducted a comprehensive OSINT investigation using the Sig platform's advanced capabilities including semantic search, multi-provider coordination, and cross-reference validation. Your investigation demonstrates mastery of modern intelligence gathering techniques!
+""")
+```
+
+## 📚 Investigation Methodology Reference
+
+```elixir
+# Create methodology reference guide
+methodology_guide = %{
+  osint_fundamentals: [
+    "Open Source Intelligence (OSINT) involves collecting information from publicly available sources",
+    "Effective OSINT requires systematic methodology and proper validation",
+    "Cross-reference validation improves accuracy and reduces false positives",
+    "Semantic analysis reveals hidden patterns and relationships in data"
+  ],
+  sig_platform_advantages: [
+    "493+ real-world data providers across Czech Republic",
+    "Advanced semantic search with 768-dimensional vector embeddings",
+    "Multi-agent coordination for complex investigation workflows",
+    "Real-time cross-reference validation and confidence scoring",
+    "Interactive development environment for investigation optimization"
+  ],
+  best_practices: [
+    "Always validate findings across multiple independent sources",
+    "Use semantic analysis to identify non-obvious relationships",
+    "Document methodology and data sources for reproducibility",
+    "Maintain investigation audit trails for compliance",
+    "Regularly update investigation parameters based on findings"
+  ],
+  investigation_types: %{
+    business_intelligence: "Company research, ownership structures, financial analysis",
+    legal_investigations: "Court records, legal proceedings, regulatory compliance",
+    financial_analysis: "VAT records, tax information, banking relationships",
+    compliance_audit: "Regulatory compliance, due diligence, risk assessment",
+    threat_assessment: "Security analysis, risk evaluation, vulnerability assessment"
+  }
+}
+
+Kino.Markdown.new("""
+# 📚 OSINT Investigation Methodology Guide
+
+## 🎯 OSINT Fundamentals
+
+#{Enum.map(methodology_guide.osint_fundamentals, &("- #{&1}")) |> Enum.join("\\n")}
+
+## 🚀 Sig Platform Advantages
+
+#{Enum.map(methodology_guide.sig_platform_advantages, &("- #{&1}")) |> Enum.join("\\n")}
+
+## ✅ Investigation Best Practices
+
+#{Enum.map(methodology_guide.best_practices, &("- #{&1}")) |> Enum.join("\\n")}
+
+## 🔍 Investigation Types Supported
+
+#{Enum.map(methodology_guide.investigation_types, fn {type, description} ->
+  "- **#{String.replace(to_string(type), "_", " ") |> String.capitalize()}**: #{description}"
+end) |> Enum.join("\\n")}
+
+## 🎓 Certification Path
+
+Master the complete OSINT investigation workflow:
+
+1. **Beginner**: Basic provider searches and data collection
+2. **Intermediate**: Cross-reference validation and semantic analysis
+3. **Advanced**: Multi-agent coordination and complex investigations
+4. **Expert**: Custom provider integration and automated monitoring
+5. **Master**: Investigation methodology development and training
+
+## 🔗 Additional Resources
+
+- **[ADR-0050: OSINT System Architecture](../../docs/adrs/adr-0050-comprehensive-osint-system.md)**
+- **[ADR-0053: Semantic Search Integration](../../docs/adrs/adr-0053-meilisearch-vector-search-integration.md)**
+- **[CLI Investigation Tools](../escripts/osint_investigator.exs)**
+- **[Platform Documentation](../../README.md)**
+""")
+```
+
+---
+
+**🎯 Investigation Complete! You are now ready to conduct comprehensive OSINT investigations using the Sig platform.**
+
+**Next Steps:**
+- Explore [Agent Development Interactive Guide](agent_development_interactive.livemd)
+- Try the [OSINT CLI Tools](../escripts/osint_investigator.exs)
+- Visit the [Platform IDE](http://localhost:4000/dev/ide) for live development

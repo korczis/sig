@@ -1,0 +1,275 @@
+<div class="labs-dashboard">
+  <!-- Header Section -->
+  <div class="bg-gradient-to-r from-blue-900 to-indigo-800 text-white p-6 mb-8 rounded-lg shadow-lg">
+    <div class="flex justify-between items-center">
+      <div>
+        <h1 class="text-3xl font-bold mb-2">Sig Labs - Interactive AI Demonstrations</h1>
+        <p class="text-blue-200">
+          Comprehensive platform connecting agents, societies, OSINT, and analytical scenarios
+        </p>
+      </div>
+      <div class="text-right">
+        <button
+          phx-click="refresh_system_status"
+          class="bg-blue-700 hover:bg-blue-600 px-4 py-2 rounded-md text-sm transition-colors"
+        >
+          🔄 Refresh Status
+        </button>
+      </div>
+    </div>
+  </div>
+  
+<!-- System Status Overview -->
+  <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+    <div class="bg-white p-4 rounded-lg shadow">
+      <h3 class="font-semibold text-gray-700">OSINT Providers</h3>
+      <div class="flex items-center mt-2">
+        <div
+          id="osint-providers-status"
+          data-status={@system_status.osint_providers.status}
+          class={[
+            "w-3 h-3 rounded-full mr-2",
+            case @system_status.osint_providers.status do
+              :healthy -> "bg-green-500"
+              :unhealthy -> "bg-red-500"
+              :unchecked -> "bg-yellow-500"
+            end
+          ]}
+        >
+        </div>
+        <span id="osint-providers-summary" class="text-sm text-gray-600">
+          {@system_status.osint_providers.registered} registered · {@system_status.osint_providers.healthy} healthy<%= if @system_status.osint_providers.unhealthy > 0 do %>
+            · {@system_status.osint_providers.unhealthy} unhealthy
+          <% end %>
+        </span>
+      </div>
+    </div>
+
+    <div class="bg-white p-4 rounded-lg shadow">
+      <h3 class="font-semibold text-gray-700">Agent Society</h3>
+      <div class="flex items-center mt-2">
+        <div class={[
+          "w-3 h-3 rounded-full mr-2",
+          case @system_status.agent_society do
+            :operational -> "bg-green-500"
+            _ -> "bg-red-500"
+          end
+        ]}>
+        </div>
+        <span class="text-sm text-gray-600">
+          {case @system_status.agent_society do
+            :operational -> "Operational"
+            _ -> "Offline"
+          end}
+        </span>
+      </div>
+    </div>
+
+    <div class="bg-white p-4 rounded-lg shadow">
+      <h3 class="font-semibold text-gray-700">Blackboard</h3>
+      <div class="flex items-center mt-2">
+        <div class={[
+          "w-3 h-3 rounded-full mr-2",
+          case @system_status.blackboard do
+            :operational -> "bg-green-500"
+            _ -> "bg-red-500"
+          end
+        ]}>
+        </div>
+        <span class="text-sm text-gray-600">
+          {case @system_status.blackboard do
+            :operational -> "Ready"
+            _ -> "Offline"
+          end}
+        </span>
+      </div>
+    </div>
+
+    <div class="bg-white p-4 rounded-lg shadow">
+      <h3 class="font-semibold text-gray-700">Active Labs</h3>
+      <div class="flex items-center mt-2">
+        <div class="w-3 h-3 rounded-full mr-2 bg-blue-500"></div>
+        <span class="text-sm text-gray-600">{map_size(@running_labs)} Running</span>
+      </div>
+    </div>
+  </div>
+  
+<!-- Main Content Area -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+    <!-- Lab Categories -->
+    <div class="lg:col-span-1">
+      <h2 class="text-xl font-semibold mb-4">Lab Categories</h2>
+      <div class="space-y-2">
+        <%= for category <- @lab_categories do %>
+          <button
+            phx-click="select_category"
+            phx-value-category={category.id}
+            class={[
+              "w-full text-left p-4 rounded-lg border-2 transition-all",
+              if @active_category == category.id do
+                "border-blue-500 bg-blue-50"
+              else
+                "border-gray-200 hover:border-gray-300 bg-white"
+              end
+            ]}
+          >
+            <h3 class="font-medium text-gray-900">{category.title}</h3>
+            <p class="text-sm text-gray-600 mt-1">{category.description}</p>
+            <div class="mt-2 text-xs text-gray-500">
+              {length(category.scenarios)} scenarios available
+            </div>
+          </button>
+        <% end %>
+      </div>
+    </div>
+    
+<!-- Scenario Details and Controls -->
+    <div class="lg:col-span-2">
+      <%= if @active_category do %>
+        <.live_component
+          module={SigWeb.LabsLive.CategoryView}
+          id={"category-#{@active_category}"}
+          category={@active_category}
+          lab_categories={@lab_categories}
+          active_scenario={@active_scenario}
+          scenario_details={assigns[:scenario_details]}
+          running_labs={@running_labs}
+        />
+      <% else %>
+        <div class="bg-gray-50 p-8 rounded-lg text-center">
+          <div class="text-6xl mb-4">🧪</div>
+          <h2 class="text-2xl font-semibold text-gray-700 mb-2">Welcome to Sig Labs</h2>
+          <p class="text-gray-600 mb-6">
+            Select a lab category to explore interactive AI demonstrations that showcase
+            the integration of agents, societies, OSINT providers, and analytical scenarios.
+          </p>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-2xl mx-auto">
+            <div class="bg-white p-4 rounded-lg shadow">
+              <h3 class="font-medium mb-2">🤝 Crisis Scenarios</h3>
+              <p class="text-sm text-gray-600">Multi-agent crisis negotiation and intervention</p>
+            </div>
+            <div class="bg-white p-4 rounded-lg shadow">
+              <h3 class="font-medium mb-2">🔍 OSINT Operations</h3>
+              <p class="text-sm text-gray-600">Intelligence gathering and analysis workflows</p>
+            </div>
+            <div class="bg-white p-4 rounded-lg shadow">
+              <h3 class="font-medium mb-2">🧠 Consciousness Research</h3>
+              <p class="text-sm text-gray-600">AI consciousness and cognitive experiments</p>
+            </div>
+            <div class="bg-white p-4 rounded-lg shadow">
+              <h3 class="font-medium mb-2">💼 Business Simulation</h3>
+              <p class="text-sm text-gray-600">Enterprise strategy and decision-making</p>
+            </div>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  </div>
+  
+<!-- Running Labs Status -->
+  <%= if map_size(@running_labs) > 0 do %>
+    <div class="mt-8">
+      <h2 class="text-xl font-semibold mb-4">Running Lab Sessions</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <%= for {lab_id, lab} <- @running_labs do %>
+          <div class="bg-white p-4 rounded-lg shadow border-l-4 border-blue-500">
+            <div class="flex justify-between items-start mb-2">
+              <h3 class="font-medium text-gray-900">
+                {String.replace(to_string(lab.scenario), "_", " ") |> String.capitalize()}
+              </h3>
+              <div class={[
+                "px-2 py-1 rounded text-xs font-medium",
+                case lab.status do
+                  :active -> "bg-green-100 text-green-800"
+                  :initializing -> "bg-yellow-100 text-yellow-800"
+                  :completed -> "bg-blue-100 text-blue-800"
+                  _ -> "bg-gray-100 text-gray-800"
+                end
+              ]}>
+                {String.capitalize(to_string(lab.status))}
+              </div>
+            </div>
+
+            <div class="text-sm text-gray-600 mb-3">
+              <div>
+                Category: {String.replace(to_string(lab.category), "_", " ")
+                |> String.capitalize()}
+              </div>
+              <div>Started: {Calendar.strftime(lab.started_at, "%H:%M:%S")}</div>
+              <div>Agents: {length(lab.participants)}</div>
+            </div>
+
+            <div class="flex space-x-2">
+              <button
+                phx-click="stop_lab"
+                phx-value-lab_id={lab_id}
+                class="flex-1 bg-red-100 hover:bg-red-200 text-red-700 px-3 py-1 rounded text-sm transition-colors"
+              >
+                Stop Lab
+              </button>
+              <.link
+                navigate={"/labs/#{lab.category}/#{lab.scenario}?lab_id=#{lab_id}"}
+                class="flex-1 bg-blue-100 hover:bg-blue-200 text-blue-700 px-3 py-1 rounded text-sm transition-colors text-center"
+              >
+                View Details
+              </.link>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+  
+<!-- Recent Activities -->
+  <%= if length(@recent_activities) > 0 do %>
+    <div class="mt-8 bg-white p-6 rounded-lg shadow">
+      <h2 class="text-xl font-semibold mb-4">Recent Activity</h2>
+      <div class="space-y-2">
+        <%= for activity <- @recent_activities do %>
+          <div class="flex items-center text-sm">
+            <div class="w-2 h-2 rounded-full bg-blue-500 mr-3"></div>
+            <span class="text-gray-600">{activity.message}</span>
+            <span class="ml-auto text-gray-400">{activity.timestamp}</span>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+  
+<!-- Performance Metrics -->
+  <div class="mt-8 bg-white p-6 rounded-lg shadow">
+    <h2 class="text-xl font-semibold mb-4">System Performance</h2>
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div class="text-center">
+        <div class="text-2xl font-bold text-blue-600">{@performance_metrics.total_labs_run}</div>
+        <div class="text-sm text-gray-600">Labs Executed</div>
+      </div>
+      <div class="text-center">
+        <div class="text-2xl font-bold text-green-600">
+          {Float.round(@performance_metrics.success_rate * 100, 1)}%
+        </div>
+        <div class="text-sm text-gray-600">Success Rate</div>
+      </div>
+      <div class="text-center">
+        <div class="text-2xl font-bold text-purple-600">
+          {@performance_metrics.average_duration}
+        </div>
+        <div class="text-sm text-gray-600">Avg Duration (min)</div>
+      </div>
+      <div class="text-center">
+        <div class="text-2xl font-bold text-orange-600">
+          {Float.round(@performance_metrics.agent_utilization * 100, 1)}%
+        </div>
+        <div class="text-sm text-gray-600">Agent Utilization</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .labs-dashboard {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+    padding: 1rem;
+  }
+</style>

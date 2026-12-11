@@ -1,0 +1,102 @@
+# fly.toml app configuration file generated for sig-prismatic
+# See https://fly.io/docs/reference/configuration/
+
+app = 'sig-prismatic'
+primary_region = 'fra'
+
+[build]
+  dockerfile = "Dockerfile.optimized"
+  # Use Docker BuildKit for better caching and target runtime stage
+  target = "runtime"
+  buildpacks = []
+  
+[build.cache]
+  # Enable Docker layer caching
+  enabled = true
+  
+[build.args]
+  # Build arguments for reproducible builds
+  BUILDKIT_INLINE_CACHE = "1"
+  DOCKER_BUILDKIT = "1"
+
+[env]
+  PHX_HOST = "sig-prismatic.fly.dev"
+  PORT = "4000"
+  MIX_ENV = "prod"
+  ECTO_IPV6 = "true"
+  PHX_SERVER = "true"
+  # Performance optimizations
+  ERL_FLAGS = "+JPperf true"
+  BEAM_POLL = "true"
+  
+[vm]
+  memory = "2gb"
+  cpus = 2
+
+[experimental]
+  auto_rollback = true
+
+[[services]]
+  protocol = "tcp"
+  internal_port = 4000
+  processes = ["app"]
+
+  [[services.ports]]
+    port = 80
+    handlers = ["http"]
+    force_https = true
+
+  [[services.ports]]
+    port = 443
+    handlers = ["tls", "http"]
+
+  [services.concurrency]
+    type = "connections"
+    hard_limit = 1000
+    soft_limit = 1000
+
+  [[services.tcp_checks]]
+    interval = "15s"
+    timeout = "2s"
+    grace_period = "1s"
+    restart_limit = 0
+
+  [[services.http_checks]]
+    interval = "10s"
+    timeout = "2s"
+    grace_period = "5s"
+    restart_limit = 0
+    method = "get"
+    # Readiness (database and application), not just a rendered page
+    path = "/health/ready"
+    protocol = "http"
+    tls_skip_verify = false
+
+# Migrations are not run on deploy; whether they are is the owner's decision. Enabling this
+# makes every `fly deploy` start a temporary machine from the new image and run
+# Sig.Release.migrate against the production database (DATABASE_URL) before any machine
+# switches to the new release: each pending migration in priv/repo/migrations runs `up`,
+# in its own transaction (Ecto's default), and a failing migration aborts the deploy with
+# the old release still serving, though the migrations before it stay applied. Nothing
+# rolls back automatically (Sig.Release.rollback/2 is manual). docs/CI_CD_PIPELINE.md,
+# "Database migrations on deploy", shows how to list what the next deploy would apply.
+# [deploy]
+  # release_command = "./bin/sig eval \"Sig.Release.migrate\""
+
+# No [[statics]]: SigWeb.Endpoint's Plug.Static serves /assets (digested, with cache headers)
+# from the release, whose priv/static is under a versioned path (/app/lib/sig-<vsn>/priv)
+
+[http_service]
+  # Response caching
+  auto_stop_machines = false
+  auto_start_machines = true
+  min_machines_running = 1
+  
+[[http_service.checks]]
+  # Health check optimizations
+  interval = "15s"
+  timeout = "5s"
+  grace_period = "10s"
+  method = "GET"
+  # Readiness (database and application): 503 until the machine can serve
+  path = "/health/ready"

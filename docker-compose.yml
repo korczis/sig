@@ -1,0 +1,287 @@
+# ─────────────────────────────────────────────────────────────
+# Docker Compose Configuration for Prismatic Phoenix
+# Comprehensive development and testing environment
+# ─────────────────────────────────────────────────────────────
+
+version: '3.8'
+
+services:
+  # ═══════════════════════════════════════════════════════════
+  # Database Services
+  # ═══════════════════════════════════════════════════════════
+  
+  postgres:
+    image: postgres:15-alpine
+    container_name: sig_postgres
+    environment:
+      POSTGRES_DB: sig_dev
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./priv/repo/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - sig_network
+
+  postgres_test:
+    image: postgres:15-alpine
+    container_name: sig_postgres_test
+    environment:
+      POSTGRES_DB: sig_test
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - "5433:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+    networks:
+      - sig_network
+
+  # ═══════════════════════════════════════════════════════════
+  # Application Services
+  # ═══════════════════════════════════════════════════════════
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+      args:
+        ELIXIR_VERSION: 1.18.4
+        OTP_VERSION: 28.0.2
+        ALPINE_VERSION: 3.20
+    container_name: sig_app
+    environment:
+      MIX_ENV: dev
+      DATABASE_URL: ecto://postgres:postgres@postgres:5432/sig_dev
+      SECRET_KEY_BASE: dev_secret_key_base_not_for_production_use_only
+      PHX_HOST: localhost
+      PORT: 4000
+    ports:
+      - "4000:4000"
+      - "4001:4001"  # For HTTPS in development
+    volumes:
+      - .:/app
+      - app_build:/app/_build
+      - app_deps:/app/deps
+      - app_node_modules:/app/assets/node_modules
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - sig_network
+
+  # ═══════════════════════════════════════════════════════════
+  # Monitoring and Observability
+  # ═══════════════════════════════════════════════════════════
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: sig_prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--storage.tsdb.retention.time=200h'
+      - '--web.enable-lifecycle'
+    networks:
+      - sig_network
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: sig_grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: false
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./monitoring/grafana/datasources:/etc/grafana/provisioning/datasources:ro
+    depends_on:
+      - prometheus
+    networks:
+      - sig_network
+
+  # ═══════════════════════════════════════════════════════════
+  # Development Tools
+  # ═══════════════════════════════════════════════════════════
+
+  redis:
+    image: redis:7-alpine
+    container_name: sig_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    networks:
+      - sig_network
+
+  mailhog:
+    image: mailhog/mailhog:latest
+    container_name: sig_mailhog
+    ports:
+      - "1025:1025"  # SMTP
+      - "8025:8025"  # Web UI
+    networks:
+      - sig_network
+
+  # ═══════════════════════════════════════════════════════════
+  # Testing and CI Services
+  # ═══════════════════════════════════════════════════════════
+
+  test_runner:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: ci
+    container_name: sig_test_runner
+    environment:
+      MIX_ENV: test
+      DATABASE_URL: ecto://postgres:postgres@postgres_test:5432/sig_test
+    volumes:
+      - .:/app
+      - test_build:/app/_build
+      - test_deps:/app/deps
+    depends_on:
+      postgres_test:
+        condition: service_healthy
+    command: ["mix", "test", "--color"]
+    networks:
+      - sig_network
+    profiles:
+      - testing
+
+  # ═══════════════════════════════════════════════════════════
+  # Load Testing
+  # ═══════════════════════════════════════════════════════════
+
+  k6:
+    image: grafana/k6:latest
+    container_name: sig_k6
+    volumes:
+      - ./load_tests:/scripts
+    environment:
+      K6_OUT: influxdb=http://influxdb:8086/k6
+    depends_on:
+      - app
+      - influxdb
+    networks:
+      - sig_network
+    profiles:
+      - load-testing
+
+  influxdb:
+    image: influxdb:2.0-alpine
+    container_name: sig_influxdb
+    ports:
+      - "8086:8086"
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: admin
+      DOCKER_INFLUXDB_INIT_PASSWORD: password
+      DOCKER_INFLUXDB_INIT_ORG: sig
+      DOCKER_INFLUXDB_INIT_BUCKET: k6
+    volumes:
+      - influxdb_data:/var/lib/influxdb2
+    networks:
+      - sig_network
+    profiles:
+      - load-testing
+
+  # ═══════════════════════════════════════════════════════════
+  # Security Scanning
+  # ═══════════════════════════════════════════════════════════
+
+  trivy:
+    image: aquasec/trivy:latest
+    container_name: sig_trivy
+    volumes:
+      - .:/workspace
+      - trivy_cache:/root/.cache/trivy
+    working_dir: /workspace
+    command: ["image", "--format", "table", "sig_app:latest"]
+    networks:
+      - sig_network
+    profiles:
+      - security
+
+# ═════════════════════════════════════════════════════════════
+# Network Configuration
+# ═════════════════════════════════════════════════════════════
+
+networks:
+  sig_network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+
+# ═════════════════════════════════════════════════════════════
+# Volume Configuration
+# ═════════════════════════════════════════════════════════════
+
+volumes:
+  # Database volumes
+  postgres_data:
+    driver: local
+  
+  # Application build volumes
+  app_build:
+    driver: local
+  app_deps:
+    driver: local
+  app_node_modules:
+    driver: local
+  
+  # Test build volumes
+  test_build:
+    driver: local
+  test_deps:
+    driver: local
+  
+  # Monitoring volumes
+  prometheus_data:
+    driver: local
+  grafana_data:
+    driver: local
+  influxdb_data:
+    driver: local
+  
+  # Cache volumes
+  redis_data:
+    driver: local
+  trivy_cache:
+    driver: local

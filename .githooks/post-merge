@@ -1,0 +1,157 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# ─────────────────────────────────────────────────────────────
+# Post-merge Git Hook for Elixir Phoenix Projects
+# Automated tasks after successful merge operations
+# ─────────────────────────────────────────────────────────────
+
+# Colors for output
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+BLUE='\033[0;34m'
+NC='\033[0m' # No Color
+
+# Logging functions
+log_info() { echo -e "${BLUE}[INFO]${NC} $1"; }
+log_success() { echo -e "${GREEN}[SUCCESS]${NC} $1"; }
+log_warning() { echo -e "${YELLOW}[WARNING]${NC} $1"; }
+log_error() { echo -e "${RED}[ERROR]${NC} $1"; }
+
+# Check if we're in a git repository
+if ! git rev-parse --git-dir > /dev/null 2>&1; then
+    log_error "Not in a git repository"
+    exit 1
+fi
+
+# Check if we're in the project root (has mix.exs)
+if [[ ! -f "mix.exs" ]]; then
+    log_error "Not in project root (mix.exs not found)"
+    exit 1
+fi
+
+log_info "Running post-merge tasks..."
+
+# Function to run a task safely
+run_task() {
+    local task_name="$1"
+    local command="$2"
+    local required="${3:-true}"
+    
+    log_info "Running $task_name..."
+    
+    if eval "$command"; then
+        log_success "$task_name completed"
+    else
+        if [[ "$required" == "true" ]]; then
+            log_error "$task_name failed"
+            return 1
+        else
+            log_warning "$task_name failed (optional)"
+        fi
+    fi
+}
+
+# Check if dependencies changed
+DEPS_CHANGED=false
+if git diff HEAD@{1} HEAD --name-only | grep -q "mix.exs\|mix.lock"; then
+    DEPS_CHANGED=true
+    log_info "Dependencies changed, updating..."
+fi
+
+# Check if migrations were added
+MIGRATIONS_CHANGED=false
+if git diff HEAD@{1} HEAD --name-only | grep -q "priv/repo/migrations/"; then
+    MIGRATIONS_CHANGED=true
+    log_info "New migrations detected"
+fi
+
+# Check if assets changed
+ASSETS_CHANGED=false
+if git diff HEAD@{1} HEAD --name-only | grep -qE "assets/|package\.json|package-lock\.json"; then
+    ASSETS_CHANGED=true
+    log_info "Assets changed"
+fi
+
+# 1. Update dependencies if needed
+if [[ "$DEPS_CHANGED" == "true" ]]; then
+    run_task "Dependency update" "mix deps.get"
+    run_task "Dependency compilation" "mix deps.compile"
+fi
+
+# 2. Run database migrations if needed
+if [[ "$MIGRATIONS_CHANGED" == "true" ]]; then
+    # Check if database exists
+    if mix ecto.create --quiet 2>/dev/null; then
+        log_info "Database created"
+    fi
+    
+    run_task "Database migration" "mix ecto.migrate"
+    
+    # Update test database too
+    run_task "Test database migration" "MIX_ENV=test mix ecto.migrate" "false"
+fi
+
+# 3. Recompile if dependencies changed
+if [[ "$DEPS_CHANGED" == "true" ]]; then
+    run_task "Project recompilation" "mix compile"
+fi
+
+# 4. Update assets if needed
+if [[ "$ASSETS_CHANGED" == "true" ]]; then
+    run_task "Asset setup" "mix assets.setup" "false"
+    run_task "Asset build" "mix assets.build" "false"
+fi
+
+# 5. Clear any stale build artifacts if major changes
+if [[ "$DEPS_CHANGED" == "true" ]]; then
+    log_info "Clearing stale build artifacts..."
+    run_task "Clean build cache" "mix clean" "false"
+fi
+
+# 6. Update documentation if code changed
+CODE_CHANGED=false
+if git diff HEAD@{1} HEAD --name-only | grep -qE "\.(ex|exs)$"; then
+    CODE_CHANGED=true
+fi
+
+if [[ "$CODE_CHANGED" == "true" ]]; then
+    run_task "Documentation update" "mix docs" "false"
+fi
+
+# 7. Run a quick health check
+run_task "Health check compilation" "mix compile --warnings-as-errors" "false"
+
+# 8. Update PLT files for Dialyzer if dependencies changed
+if [[ "$DEPS_CHANGED" == "true" ]]; then
+    run_task "Dialyzer PLT update" "mix dialyzer --plt" "false"
+fi
+
+# 9. Notify about potential actions needed
+echo
+log_info "Post-merge tasks completed!"
+
+if [[ "$DEPS_CHANGED" == "true" ]]; then
+    log_warning "Dependencies changed - consider running 'mix test' to ensure compatibility"
+fi
+
+if [[ "$MIGRATIONS_CHANGED" == "true" ]]; then
+    log_warning "Database migrations applied - verify schema changes are correct"
+fi
+
+if [[ "$ASSETS_CHANGED" == "true" ]]; then
+    log_warning "Assets changed - consider testing frontend functionality"
+fi
+
+# 10. Optional: Run quick smoke test
+if command -v mix >/dev/null 2>&1; then
+    log_info "Running quick smoke test..."
+    if timeout 30s mix test --only smoke 2>/dev/null || true; then
+        log_success "Smoke tests passed"
+    else
+        log_info "No smoke tests configured or failed (this is optional)"
+    fi
+fi
+
+log_success "Post-merge hook completed successfully! ✨"

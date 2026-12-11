@@ -1,0 +1,19 @@
+# SIG: a private, identity-aware agent runtime over Majordomus (governance) and AlgoGlyph
+# (deterministic algorithms). Same shape as both: a portable core shipped natively and as
+# wasm32, a host CLI, and behaviour in data plus Rhai under share/.
+[workspace]
+resolver = "2"
+members = ["crates/sig-core", "crates/sig-cli"]
+
+[workspace.package]
+edition = "2021"
+license = "MIT"
+publish = false
+rust-version = "1.89"
+
+# The wasm32 module scripts/wasm.sh builds: small, whole-program optimised, no unwinding.
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"

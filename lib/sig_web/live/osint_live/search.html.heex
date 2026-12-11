@@ -1,0 +1,547 @@
+<%!-- Every LiveView renders inside Layouts.app (SigWeb.live_view/0) --%>
+<div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10">
+  <div class="mb-8">
+    <h1 class="text-3xl font-bold text-gray-900 mb-4">Global OSINT Intelligence Platform</h1>
+    <div class="flex flex-wrap gap-4 text-sm mb-6">
+      <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full font-medium">
+        🇨🇿 Czech Republic: {@provider_stats.czech} providers
+      </span>
+      <span class="bg-green-100 text-green-800 px-3 py-1 rounded-full font-medium">
+        🇪🇺 European Union: {@provider_stats.european_union} providers
+      </span>
+      <span class="bg-purple-100 text-purple-800 px-3 py-1 rounded-full font-medium">
+        🌍 International: {@provider_stats.international} providers
+      </span>
+      <span class="bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full font-medium">
+        ⭐ Primary: {@provider_stats.primary_count} providers
+      </span>
+      <a
+        href="/api/osint/providers"
+        target="_blank"
+        class="bg-gray-100 text-gray-700 px-3 py-1 rounded-full hover:bg-gray-200 transition-colors"
+      >
+        📋 API Documentation
+      </a>
+    </div>
+    <p class="text-gray-600 max-w-4xl">
+      Search across {@provider_stats.total} global OSINT sources including business registries, legal databases, financial records, and government sources.
+      All queries are executed against real APIs with live data validation and comprehensive relationship mapping.
+    </p>
+  </div>
+
+  <div class="bg-white shadow rounded-lg overflow-hidden">
+    <!-- Search Form -->
+    <div class="p-6 border-b border-gray-200">
+      <h2 class="text-xl font-semibold text-gray-800 mb-4">Search Criteria</h2>
+
+      <.form for={%{}} phx-submit="search" class="space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div>
+            <.input
+              id="query_name"
+              name="query[name]"
+              value=""
+              type="text"
+              label="Name"
+              placeholder="Person or company name"
+            />
+          </div>
+          <div>
+            <.input
+              id="query_address"
+              name="query[address]"
+              value=""
+              type="text"
+              label="Address"
+              placeholder="Street, city, postal code"
+            />
+          </div>
+          <div>
+            <.input
+              id="query_id"
+              name="query[id]"
+              value=""
+              type="text"
+              label="ID"
+              placeholder="ICO, ID number, registration ID"
+            />
+          </div>
+          <div>
+            <.input
+              id="query_custom"
+              name="query[custom]"
+              value=""
+              type="text"
+              label="Custom"
+              placeholder="Any other search criteria"
+            />
+          </div>
+        </div>
+        
+<!-- Enhanced Search Controls -->
+        <div class="mt-6 p-4 bg-gray-50 rounded-lg border">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-md font-semibold text-gray-800">Search Type</h3>
+            <div class="flex items-center space-x-1 text-xs text-gray-500">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                >
+                </path>
+              </svg>
+              <span>Semantic search powered by AI embeddings</span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-4">
+            <div class="flex items-center space-x-3">
+              <label class="text-sm font-medium text-gray-700">Mode:</label>
+              <select
+                name="search_type"
+                phx-change="change_search_type"
+                class="text-sm border border-gray-300 rounded px-2 py-1 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              >
+                <option value="traditional" selected={@search_type == :traditional}>
+                  Traditional
+                </option>
+                <option value="semantic" selected={@search_type == :semantic}>Semantic</option>
+                <option value="hybrid" selected={@search_type == :hybrid}>Hybrid</option>
+              </select>
+            </div>
+            
+<!-- Semantic Controls (shown when semantic or hybrid is selected) -->
+            <%= if @show_semantic_controls do %>
+              <div class="flex items-center space-x-3">
+                <label class="text-sm font-medium text-gray-700">Semantic Weight:</label>
+                <input
+                  type="range"
+                  name="semantic_weight"
+                  min="0"
+                  max="1"
+                  step="0.1"
+                  value={@semantic_weight}
+                  phx-change="adjust_semantic_weight"
+                  class="flex-1 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider"
+                />
+                <span class="text-sm text-gray-600 min-w-[2.5rem]">
+                  {Float.round(@semantic_weight, 1)}
+                </span>
+              </div>
+
+              <div class="flex items-center space-x-3">
+                <label class="text-sm font-medium text-gray-700">Similarity:</label>
+                <input
+                  type="range"
+                  name="similarity_threshold"
+                  min="0"
+                  max="1"
+                  step="0.1"
+                  value={@similarity_threshold}
+                  phx-change="adjust_similarity_threshold"
+                  class="flex-1 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider"
+                />
+                <span class="text-sm text-gray-600 min-w-[2.5rem]">
+                  {Float.round(@similarity_threshold, 1)}
+                </span>
+              </div>
+
+              <div class="flex items-center space-x-3">
+                <label class="text-sm font-medium text-gray-700">Fusion:</label>
+                <select
+                  name="fusion_strategy"
+                  phx-change="change_fusion_strategy"
+                  class="text-sm border border-gray-300 rounded px-2 py-1 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                >
+                  <option value="weighted" selected={@fusion_strategy == :weighted}>
+                    Weighted
+                  </option>
+                  <option value="rrf" selected={@fusion_strategy == :rrf}>RRF</option>
+                  <option
+                    value="linear_combination"
+                    selected={@fusion_strategy == :linear_combination}
+                  >
+                    Linear
+                  </option>
+                </select>
+              </div>
+            <% end %>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between mt-6">
+          <div class="flex items-center gap-4 text-sm">
+            <span class="text-gray-500">
+              Active: <span class="font-medium text-gray-700">{length(@active_providers)}</span> /
+              Total: <span class="font-medium text-gray-700">{length(@providers)}</span>
+            </span>
+            <%= if @loading do %>
+              <div class="flex items-center gap-2 text-blue-600">
+                <div class="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
+                <span class="font-medium">Searching...</span>
+              </div>
+            <% else %>
+              <span class="flex items-center gap-1 text-green-600">
+                <div class="h-2 w-2 rounded-full bg-green-500"></div>
+                <span class="font-medium">Ready</span>
+              </span>
+            <% end %>
+          </div>
+          <div class="flex gap-4">
+            <.button
+              type="button"
+              phx-click="clear_form"
+              class="bg-white border border-gray-300 text-gray-700"
+            >
+              Clear
+            </.button>
+            <.button type="submit" phx-disable-with="Searching..." class="bg-blue-600">
+              Search
+            </.button>
+          </div>
+        </div>
+      </.form>
+    </div>
+    
+<!-- Provider Selection -->
+    <div class="p-6 border-b border-gray-200 bg-gray-50">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-medium text-gray-800">Data Sources</h3>
+        <div class="flex gap-2">
+          <.button
+            type="button"
+            phx-click="select_primary_providers"
+            class="text-sm bg-blue-600 text-white"
+          >
+            Primary Only
+          </.button>
+          <.button
+            type="button"
+            phx-click="select_all_providers"
+            class="text-sm bg-white border border-gray-300 text-gray-700"
+          >
+            Select All
+          </.button>
+          <.button
+            type="button"
+            phx-click="deselect_all_providers"
+            class="text-sm bg-white border border-gray-300 text-gray-700"
+          >
+            Deselect All
+          </.button>
+        </div>
+      </div>
+      
+<!-- Regional and Category Filters -->
+      <div class="mb-4 p-3 bg-white rounded border">
+        <h4 class="text-sm font-medium text-gray-700 mb-2">Quick Filters</h4>
+        <div class="flex flex-wrap gap-2">
+          <.button
+            type="button"
+            phx-click="filter_by_region"
+            phx-value-region="CZ"
+            class="text-xs bg-blue-100 text-blue-700 hover:bg-blue-200"
+          >
+            🇨🇿 Czech Republic ({@provider_stats.czech})
+          </.button>
+          <.button
+            type="button"
+            phx-click="filter_by_region"
+            phx-value-region="EU"
+            class="text-xs bg-green-100 text-green-700 hover:bg-green-200"
+          >
+            🇪🇺 EU Countries ({@provider_stats.european_union})
+          </.button>
+          <.button
+            type="button"
+            phx-click="filter_by_region"
+            phx-value-region="INTL"
+            class="text-xs bg-purple-100 text-purple-700 hover:bg-purple-200"
+          >
+            🌍 International ({@provider_stats.international})
+          </.button>
+          <%= for {category, count} <- Enum.take(@provider_stats.by_category, 5) do %>
+            <.button
+              type="button"
+              phx-click="filter_by_category"
+              phx-value-category={to_string(category)}
+              class="text-xs bg-gray-100 text-gray-700 hover:bg-gray-200"
+            >
+              {String.capitalize(to_string(category))} ({count})
+            </.button>
+          <% end %>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <%= for provider <- @providers do %>
+          <div
+            class={[
+              "border rounded-lg p-3 cursor-pointer transition-colors",
+              if(provider.id in @active_providers,
+                do: "border-blue-500 bg-blue-50",
+                else: "border-gray-200 hover:border-gray-300"
+              )
+            ]}
+            phx-click="toggle_provider"
+            phx-value-provider={provider.id}
+          >
+            <div class="flex items-start gap-3">
+              <input
+                type="checkbox"
+                id={"provider-#{provider.id}"}
+                name="provider"
+                value={provider.id}
+                checked={provider.id in @active_providers}
+                class="mt-1 h-4 w-4 text-blue-600 rounded pointer-events-none"
+              />
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-2 mb-1">
+                  <label
+                    for={"provider-#{provider.id}"}
+                    class="text-sm font-medium text-gray-900 pointer-events-none"
+                  >
+                    {provider.name}
+                  </label>
+                  <%= if Map.get(provider, :primary, false) do %>
+                    <span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                      Primary
+                    </span>
+                  <% end %>
+                </div>
+                <%= if Map.get(provider, :description) && provider.description != "" do %>
+                  <p class="text-xs text-gray-600 mb-2 pointer-events-none">
+                    {String.slice(provider.description, 0, 80)}{if String.length(
+                                                                     provider.description
+                                                                   ) > 80,
+                                                                   do: "..."}
+                  </p>
+                <% end %>
+                <div class="flex items-center gap-2 text-xs">
+                  <%= if Map.get(provider, :country) && provider.country != "" do %>
+                    <span class="text-gray-500">
+                      🌍 {provider.country}
+                    </span>
+                  <% end %>
+                  <%= if Map.get(provider, :category) && provider.category != "" do %>
+                    <span class="text-gray-500">
+                      📁 {String.capitalize(to_string(provider.category))}
+                    </span>
+                  <% end %>
+                  <%= if Map.get(provider, :reliability) do %>
+                    <span class="text-gray-500">
+                      ⭐ {Float.round(provider.reliability * 100)}%
+                    </span>
+                  <% end %>
+                </div>
+              </div>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    </div>
+    
+<!-- Results Display -->
+    <div class="p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-medium text-gray-800">Results</h3>
+
+        <%= if map_size(@results) > 0 do %>
+          <div class="flex gap-2">
+            <.button
+              type="button"
+              phx-click="export"
+              phx-value-format="pdf"
+              class="text-sm bg-white border border-gray-300 text-gray-700"
+            >
+              <.icon name="hero-document-arrow-down" class="w-4 h-4 mr-1" /> PDF
+            </.button>
+            <.button
+              type="button"
+              phx-click="export"
+              phx-value-format="csv"
+              class="text-sm bg-white border border-gray-300 text-gray-700"
+            >
+              <.icon name="hero-table-cells" class="w-4 h-4 mr-1" /> CSV
+            </.button>
+            <.button
+              type="button"
+              phx-click="export"
+              phx-value-format="json"
+              class="text-sm bg-white border border-gray-300 text-gray-700"
+            >
+              <.icon name="hero-code-bracket" class="w-4 h-4 mr-1" /> JSON
+            </.button>
+          </div>
+        <% end %>
+      </div>
+      
+<!-- Semantic Search Results Information -->
+      <%= if @search_type in [:semantic, :hybrid] and map_size(@semantic_results_info) > 0 do %>
+        <div class="mb-6 p-4 bg-gradient-to-r from-blue-50 to-purple-50 rounded-lg border border-blue-200">
+          <div class="flex items-center gap-2 mb-3">
+            <svg
+              class="w-5 h-5 text-blue-600"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"
+              >
+              </path>
+            </svg>
+            <h4 class="text-md font-semibold text-blue-900">
+              {String.capitalize(to_string(@search_type))} Search Analysis
+            </h4>
+          </div>
+
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+            <div>
+              <span class="text-gray-600">Model:</span>
+              <div
+                class="font-medium text-gray-800 truncate"
+                title={Map.get(@semantic_results_info, :embedding_model, "N/A")}
+              >
+                {Map.get(@semantic_results_info, :embedding_model, "N/A")
+                |> String.split("/")
+                |> List.last()}
+              </div>
+            </div>
+
+            <div>
+              <span class="text-gray-600">Dimensions:</span>
+              <div class="font-medium text-gray-800">
+                {Map.get(@semantic_results_info, :embedding_dimensions, "N/A")}
+              </div>
+            </div>
+
+            <%= if @search_type == :semantic do %>
+              <div>
+                <span class="text-gray-600">Similarity Threshold:</span>
+                <div class="font-medium text-gray-800">
+                  {Map.get(@semantic_results_info, :similarity_threshold, 0.7)}
+                </div>
+              </div>
+            <% end %>
+
+            <%= if @search_type == :hybrid do %>
+              <div>
+                <span class="text-gray-600">Semantic Weight:</span>
+                <div class="font-medium text-gray-800">
+                  {Map.get(@semantic_results_info, :semantic_weight, 0.7)}
+                </div>
+              </div>
+
+              <div>
+                <span class="text-gray-600">Fusion Strategy:</span>
+                <div class="font-medium text-gray-800">
+                  {Map.get(@semantic_results_info, :fusion_strategy, :weighted)
+                  |> to_string()
+                  |> String.capitalize()}
+                </div>
+              </div>
+            <% end %>
+
+            <div>
+              <span class="text-gray-600">Results:</span>
+              <div class="font-medium text-blue-700">
+                {Map.get(@semantic_results_info, :total_results, 0)}
+              </div>
+            </div>
+          </div>
+        </div>
+      <% end %>
+
+      <%= cond do %>
+        <% @loading -> %>
+          <div class="flex flex-col items-center justify-center py-12">
+            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-700"></div>
+            <p class="mt-4 text-gray-600">Searching Czech registries...</p>
+          </div>
+        <% @error -> %>
+          <div class="bg-red-50 border border-red-200 rounded-md p-4 text-red-700">
+            {@error}
+          </div>
+        <% map_size(@results) == 0 && map_size(@query) == 0 -> %>
+          <div class="text-center py-12 text-gray-500">
+            <.icon name="hero-magnifying-glass" class="mx-auto h-12 w-12 text-gray-400" />
+            <p class="mt-2">Enter search criteria and click Search to begin</p>
+          </div>
+        <% map_size(@results) == 0 && map_size(@query) > 0 -> %>
+          <div class="text-center py-12 text-gray-500">
+            <.icon
+              name="hero-document-magnifying-glass"
+              class="mx-auto h-12 w-12 text-gray-400"
+            />
+            <p class="mt-2">No results found matching your criteria</p>
+          </div>
+        <% true -> %>
+          <!-- Results data display -->
+          <div class="space-y-6">
+            <%= for {provider_id, result} <- @results do %>
+              <div class="border border-gray-200 rounded-md overflow-hidden">
+                <div class="bg-gray-50 px-4 py-3 border-b border-gray-200 flex justify-between items-center">
+                  <h4 class="font-medium text-gray-700">
+                    {Enum.find(@providers, &(&1.id == provider_id)).name}
+                  </h4>
+
+                  <%= case result do %>
+                    <% {:ok, items} -> %>
+                      <span class="text-sm text-gray-500">{length(items)} results</span>
+                    <% {:error, _} -> %>
+                      <span class="text-sm text-red-500">Error</span>
+                  <% end %>
+                </div>
+
+                <div class="p-4">
+                  <%= case result do %>
+                    <% {:ok, items} -> %>
+                      <%= if items == [] do %>
+                        <p class="text-gray-500 text-sm italic">
+                          No data found in this registry
+                        </p>
+                      <% else %>
+                        <div class="overflow-x-auto">
+                          <table class="min-w-full divide-y divide-gray-200">
+                            <thead>
+                              <tr>
+                                <%= for {key, _} <- Enum.at(items, 0) |> Map.to_list() do %>
+                                  <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    {key}
+                                  </th>
+                                <% end %>
+                              </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-200">
+                              <%= for item <- items do %>
+                                <tr class="hover:bg-gray-50">
+                                  <%= for {_key, value} <- Map.to_list(item) do %>
+                                    <td class="px-3 py-2 whitespace-nowrap text-sm text-gray-500">
+                                      {value}
+                                    </td>
+                                  <% end %>
+                                </tr>
+                              <% end %>
+                            </tbody>
+                          </table>
+                        </div>
+                      <% end %>
+                    <% {:error, reason} -> %>
+                      <div class="text-red-600 text-sm">
+                        {inspect(reason)}
+                      </div>
+                  <% end %>
+                </div>
+              </div>
+            <% end %>
+          </div>
+      <% end %>
+    </div>
+  </div>
+</div>

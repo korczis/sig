@@ -1,0 +1,126 @@
+{
+  "context_servers": {
+    "mcp-server-gitlab": {
+      "source": "extension",
+      "enabled": true,
+      "settings": {
+        "gitlab_personal_access_token": "${GITLAB_TOKEN}"
+      }
+    }
+  },
+
+  "agent": {
+    "always_allow_tool_actions": true
+  },
+
+  "features": {
+    "edit_prediction_provider": "zed"
+  },
+
+  "auto_update_extensions": {
+    "elixir": true,
+    "rust": true
+  },
+
+  "languages": {
+    "Elixir": {
+      "tab_size": 2,
+      "preferred_line_length": 98
+    },
+    "HEEX": {
+      "tab_size": 2,
+      "preferred_line_length": 98
+    }
+  },
+
+  "file_scan_exclusions": [
+    "**/.git",
+    "**/node_modules",
+    "**/target",
+    "**/_build",
+    "**/deps",
+    "**/.elixir_ls",
+    "**/cover",
+    "**/doc",
+    "**/*.beam",
+    "**/erl_crash.dump",
+    "**/tmp",
+    "**/.DS_Store",
+    "**/Thumbs.db"
+  ],
+
+  "assistant": {
+    "version": "2",
+    "default_model": {
+      "provider": "ollama",
+      "model": "prismatic-sig"
+    },
+    "provider_models": {
+      "ollama": [
+        {
+          "name": "prismatic-sig",
+          "display_name": "Prismatic SIG",
+          "max_tokens": 4096,
+          "tool_override": {
+            "edit_workflow": true,
+            "create_buffers": true
+          }
+        },
+        {
+          "name": "qwen2.5-coder:7b",
+          "display_name": "Qwen2.5 Coder (Base)",
+          "max_tokens": 4096
+        }
+      ]
+    },
+    "rules_files": [".zed/prismatic-architect.md", ".zed/elixir-expert.md"]
+  },
+
+  "elixir": {
+    "ls": {
+      "local": true,
+      "server": "language_server"
+    },
+    "formatter": {
+      "external": {
+        "command": "mix",
+        "arguments": ["format", "-"]
+      }
+    }
+  },
+
+  "lsp": {
+    "elixir-ls": {
+      "settings": {
+        "elixirLS": {
+          "mixEnv": "dev",
+          "projectDir": ".",
+          "fetchDeps": false,
+          "dialyzerEnabled": true,
+          "suggestSpecs": true
+        }
+      }
+    }
+  },
+
+  "terminal": {
+    "shell": {
+      "program": "/bin/bash"
+    },
+    "env": {
+      "MIX_ENV": "dev"
+    }
+  },
+
+  "git": {
+    "git_gutter": "tracked_files"
+  },
+
+  "project_panel": {
+    "default_width": 280
+  },
+
+  "outline_panel": {
+    "default_width": 240
+  }
+}

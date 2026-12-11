@@ -1,0 +1,36 @@
+[submodule "garden/comtesse"]
+	path = garden/comtesse
+	url = git@gitlab.com:korczis/comtesse.git
+[submodule "garden/prismatic"]
+	path = garden/prismatic
+	url = git@gitlab.com:korczis/prismatic.git
+[submodule "garden/crisstal"]
+	path = garden/crisstal
+	url = git@gitlab.com:korczis/crisstal.git
+[submodule "garden/code-weaver"]
+	path = garden/code-weaver
+	url = git@gitlab.com:korczis/code-weaver.git
+[submodule "garden/hydra"]
+	path = garden/hydra
+	url = git@gitlab.com:korczis/hydra.git
+[submodule "garden/happ"]
+	path = garden/happ
+	url = git@gitlab.com:korczis/happ.git
+[submodule "garden/duckless"]
+	path = garden/duckless
+	url = git@gitlab.com:korczis/duckless.git
+[submodule "garden/platform"]
+	path = garden/platform
+	url = git@gitlab.com:korczis/platform.git
+[submodule "garden/prismatic-scrapper"]
+	path = garden/prismatic-scrapper
+	url = git@gitlab.com:korczis/prismatic-scrapper.git
+[submodule "garden/prismatic-legacy"]
+	path = garden/prismatic-legacy
+	url = git@gitlab.com:korczis/prismatic-legacy.git
+[submodule "garden/past"]
+	path = garden/past
+	url = git@gitlab.com:korczis/past.git
+[submodule "garden/hiram"]
+	path = garden/hiram
+	url = git@gitlab.com:korczis/hiram.git

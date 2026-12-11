@@ -1,0 +1,25 @@
+[package]
+name = "sig-cli"
+version = "0.1.0"
+description = "The SIG host: private configuration, source retrieval, Majordomus governance, AlgoGlyph over MCP, intents as data plus Rhai."
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "sig"
+path = "src/main.rs"
+
+[dependencies]
+sig-core = { path = "../sig-core" }
+# rhai: an intent's steps are scripted (data in share/intents/*.yaml, behaviour in *.rhai),
+# as Majordomus scripts capabilities (ADR 0069) and AlgoGlyph scripts algorithms.
+rhai = { version = "1.26", default-features = false, features = ["std", "no_time"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_yaml = "0.9"
+regex = "1"
+
+[dev-dependencies]
+tempfile = "3"

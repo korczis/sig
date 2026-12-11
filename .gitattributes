@@ -1,0 +1,53 @@
+# Git attributes for Sig project
+
+# Exclude garden directory from language statistics
+# Garden contains legacy code that shouldn't affect our project's language stats
+garden/** linguist-vendored
+
+# Ensure garden submodules are handled properly
+garden/** -diff -merge
+
+# Documentation files
+*.md text eol=lf
+*.txt text eol=lf
+
+# Elixir source files
+*.ex text eol=lf
+*.exs text eol=lf
+
+# Configuration files
+*.json text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.toml text eol=lf
+
+# Scripts should be executable
+*.sh text eol=lf
+scripts/* text eol=lf
+
+# Ensure consistent line endings for all text files
+* text=auto
+
+# Binary files
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.eot binary
+
+# Erlang/Elixir compiled files
+*.beam binary
+*.so binary
+*.dll binary
+*.dylib binary
+
+# Archives
+*.tar binary
+*.gz binary
+*.zip binary
+*.7z binary

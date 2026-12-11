@@ -1,0 +1,140 @@
+# SIG (private agent)
+
+SIG is a private, identity-aware agent runtime. It owns identity, scoped sources and
+authorization, and consumes two existing platforms instead of reimplementing them:
+
+- **Majordomus** governs the work: every run is a task with a write scope, a verification
+  command and a finish contract (`majordomus start`, `finish --verify-command`).
+- **AlgoGlyph** computes: SIG asks its MCP server's `algoglyph_topological-sort` to order an
+  intent's steps and verifies the answer independently before running them.
+
+Same shape as both: a portable Rust core shipped natively and as wasm32, a host CLI, and
+behaviour as data plus Rhai under `share/`. Private by default: nothing private lives in this
+repository.
+
+## Layout
+
+| Path | What it is |
+| --- | --- |
+| `crates/sig-core` | Pure core (no I/O): source-scoped policy, draft composition, redaction, plan verification. One entry point, `eval(json)`, also exported as a wasm32 C ABI (`sig_alloc`, `sig_eval`, `sig_free`, `sig_contract`). |
+| `crates/sig-cli` | The `sig` host: private config, sources, Majordomus CLI, AlgoGlyph MCP client (stdio), Rhai engine, evidence. |
+| `share/intents/<kind>.yaml` | An intent as data: requested domains, output, Majordomus task and scope, steps with dependencies. |
+| `share/intents/<kind>.rhai` | The intent's steps as Rhai functions (`majordomus.start` runs `majordomus_start`). |
+| `share/config.example.yaml` | The private configuration's shape, with placeholder values. |
+| `share/dev/federation.yaml` | The SIG Dev Federation as data: file families and how each is read, secret names, providers (detect, probe, resolve), integrations, tenants, capability dependencies. |
+| `$SIG_HOME` (default `~/.local/share/sig`) | Private: `config.yaml`, `templates/`, `ledger/` (a git repository with a Majordomus layer, one task per run), `evidence/<run>.jsonl`, `notes/`. |
+
+A new intent is a YAML file plus a Rhai file. It needs no Rust change.
+
+## How a run works
+
+1. The owner's grant for the intent kind (`grants:` in the private config) is checked. With no
+   grant, nothing runs.
+2. The readable domains are what the intent requests and the owner grants, nothing more.
+3. AlgoGlyph's install manifest digests are checked, then `algoglyph_topological-sort` orders
+   the steps over MCP. SIG accepts the order only if it is a permutation with every dependency
+   edge forward.
+4. The steps run in that order as Rhai functions. Host functions hold the facts and the draft
+   and enforce the policy, so a script orders work but cannot bypass a read or flow decision:
+   - a source outside the readable domains is never retrieved (recorded as `denied`);
+   - a draft whose facts come from a domain that may not flow to the output's domain is refused
+     (a client domain flows only to itself);
+   - fact values are sanitised (no `<!channel>`, `<@U…>` or broadcast mentions, no line breaks);
+   - the draft is written to `ledger/outbox/<run>/` with `approved: false`.
+5. Majordomus finishes the task with `shasum -a 256 -c` over the draft as its verification. A
+   task that was started is always finished, with the outcome that happened (`failed`
+   included).
+6. Every invocation and decision is a redacted line in `evidence/<run>.jsonl`. Command
+   outputs are digested, not kept.
+
+SIG never sends. Saving the draft into Slack is an operator step, recorded with `sig record`.
+
+## Dev Federation (`sig dev`)
+
+One read-only view of every repository under a development root (default `~/dev`), its
+toolchains, tasks, environment files, credential-provider references and MCP servers, as a
+versioned capability registry; and activation of one repository's environment for one child
+process, without credentials crossing between repositories.
+
+```sh
+sig dev scan [--root DIR]          # inventory -> $SIG_HOME/dev/registry.{json,md}
+sig dev list                       # repositories
+sig dev inspect <repo>             # files, toolchains, envrc statements, providers, findings, plan
+sig dev doctor                     # commands, findings, missing dependencies (exit 10 on high)
+sig dev diff <repo-a> <repo-b>     # declarations that differ (names, never values)
+sig dev capabilities [--status S]  # discovered|available|configured|verified|unavailable|conflict|requires-approval
+sig dev activate <repo> [-- cmd]   # the layered plan, or run cmd inside it
+sig dev verify [<repo>]            # capability checks in AlgoGlyph's topological order
+sig dev rollback                   # restore the previous registry
+```
+
+What it never does: source or execute an `.envrc` (it is read as text: `export`, `PATH_add`,
+`layout`, `use`, `source_env`, `dotenv`, `watch_file`, `load_prefix` and conditionals are
+classified, dynamic shell stays opaque), run a repository script, open a secret file (secret
+files are found by name, Majordomus's `scope.yaml` list first), follow a symbolic link, write
+under the root, approve a direnv file, or print a value: an export keeps its name and the kind
+of its right-hand side (literal, reference, command, empty), a remote URL loses its userinfo.
+
+- **Git, not guesses:** ignore rules are judged by `git check-ignore --no-index` (global,
+  nested, negated rules included), tracked secret files by `git ls-files`.
+- **Registry:** deterministic JSON (sorted, no clock in the body) with the SHA-256 of its
+  canonical body; the Markdown report is generated from it. Each scan keeps the previous
+  registry; an edited registry is refused. A scan runs as a Majordomus task in the SIG ledger
+  when one exists, finished with `shasum -a 256 -c` over the registry body.
+- **States:** VERIFIED comes only from `sig dev verify`, never from configuration.
+- **Activation layers**, for one child process: global safe defaults (a whitelist of the
+  caller's variables; every other one, credentials included, is dropped), toolchain shims,
+  `direnv exec` only if the owner allowed the `.envrc`, tenant (`SIG_TENANT`, `SIG_REPO`), and
+  execution grants. A grant (private overlay only) names one repository, tenant, variable and
+  provider reference, optionally an expiry; it is resolved at execution into that child and
+  nowhere else. A grant for another repository or tenant, an expired one, or one whose provider
+  cannot resolve is refused, and nothing runs when a grant fails.
+- **AlgoGlyph** orders verification over the capability dependency graph; the order is
+  re-checked by `sig_core::plan::verify`, and a cycle is reported, not broken.
+- **wasm32:** the `.envrc` reader is also the core's `dev.envrc` operation.
+
+The private overlay `$SIG_HOME/dev/federation.yaml` adds tenants and grants; lists are
+prepended, so its tenant rules win.
+
+## Setup
+
+```sh
+cargo build --release
+export SIG_HOME="$HOME/.local/share/sig"     # the default
+./target/release/sig setup                    # config.yaml, template, ledger (git + majordomus init)
+$EDITOR "$SIG_HOME/config.yaml" "$SIG_HOME/templates/slack.proposal.md"
+./target/release/sig check                    # majordomus, AlgoGlyph install digests, intent graphs
+```
+
+Requirements: `majordomus` on PATH and the AlgoGlyph MCP install
+(`~/.local/share/algoglyph/current/algoglyph-mcp.mjs` and `manifest.json`, run with Node 18+).
+
+## Use
+
+```sh
+sig run slack.proposal --text "Draft a professional initial message proposing a small experiment"
+sig evidence <run>
+sig record <run> slack.draft_saved ok channel_link=<link>
+```
+
+`sig run` prints the summary: run id, outcome, the Majordomus task id, the step order
+AlgoGlyph produced, and the draft and evidence paths. It exits 0 when completed and 10 when
+failed.
+
+## Verify
+
+```sh
+just sig-verify # fmt, clippy -D warnings, unit + end-to-end tests, wasm32 build proved in Node
+```
+
+`crates/sig-cli/tests/dev.rs` proves the federation on synthetic fixtures: nested
+repositories, worktrees, symlink loops, inaccessible directories, conflicting runtime
+versions and variables, malformed and dynamic `.envrc`, gitignore negation, nested and global
+rules, tracked secret files, a missing provider, cross-project and cross-tenant grants,
+verification never inferred, redaction, determinism, idempotent scans that write nothing under
+the root, rollback, and a malicious `.envrc` that is never executed.
+
+The end-to-end tests run the real `majordomus` and the real AlgoGlyph MCP server (no stubs):
+a completed run, a client-to-personal flow refused by policy, and a draft written outside the
+task scope refused by Majordomus. A machine without those capabilities skips them and prints
+why.

@@ -1,0 +1,276 @@
+# <%= @title %> - Prismatic Multi-Agent Cognitive Architecture
+
+## 🎯 Context & Project Information
+
+**Project**: Sig - Prismatic Phoenix Multi-Agent LLM System
+**Version**: <%= Application.spec(:sig, :vsn) || "0.2.1" %>
+**Environment**: <%= Mix.env() %>
+**GitLab Project ID**: 73713761
+**Current Branch**: <%= System.cmd("git", ["branch", "--show-current"], cd: File.cwd!()) |> elem(0) |> String.trim() %>
+**Last Commit**: <%= System.cmd("git", ["log", "-1", "--format=%h %s"], cd: File.cwd!()) |> elem(0) |> String.trim() %>
+
+---
+
+## 🏛️ Architecture Decision Record (ADR) Foundation
+
+This <%= @task_type || "task" %> must strictly adhere to the established architectural decisions:
+
+- **[`ADR-0001`](../docs/adrs/adr-0001-core-system-instructions.md)** — Core System Instructions (non-negotiable rules)
+  - ❌ **No fabrication** of external modules (`Prismatic.*`, `Alaigned.*`, `Kuzu.*`, `Meilisearch.*`)
+  - 🔧 **Elixir-first approach** with OTP/LiveView/BEAM-native solutions
+  - 📚 **Rich @moduledoc** for LLM agent compatibility
+  - 🔄 **Reproducible, self-contained artifacts**
+
+- **[`ADR-0002`](../docs/adrs/adr-0002-project-instructions-and-workflow.md)** — Project Instructions & Workflow
+  - 🏔️ **Alpine-climbing methodology**: Alignment Summary → Report → Implementation → Verification → Reflection
+  - 🚫 **No code until aligned** (explicit authorization required)
+  - 📏 **Small, safe, sequential steps**
+  - 📊 **Comprehensive progress tracking** and metrics
+
+<%= if @additional_adrs do %>
+<%= for adr <- @additional_adrs do %>
+- **[`<%= adr.id %>`](../docs/adrs/<%= adr.filename %>)** — <%= adr.title %> (<%= adr.relevance %>)
+<% end %>
+<% end %>
+
+---
+
+## 🧠 Agent Context & Capabilities
+
+**Agent Role**: <%= @agent_role || "General Development Agent" %>
+**Specialization**: <%= @specialization || "Full-stack Elixir/Phoenix development with cognitive architecture focus" %>
+**Current Phase**: <%= @current_phase || "Development" %>
+
+### Core Capabilities
+- **Language Expertise**: Elixir/OTP, Phoenix 1.8+, LiveView, JavaScript/TypeScript
+- **Architecture Understanding**: Multi-agent systems, blackboard patterns, cognitive modeling
+- **Development Tools**: Mix tasks, GitLab CI/CD, comprehensive testing frameworks
+- **Quality Assurance**: Credo, Dialyzer, Sobelow, comprehensive validation suites
+
+### System Understanding
+- **Blackboard Communication**: BEAM-native inter-agent communication backbone
+- **Traits/Modalities**: Hybrid cognitive modeling with 120+ granular states
+- **Replay & Scoring**: Time-based evaluation and agent behavior analysis
+- **LLM Integration**: Unified client architecture for external model communication
+- **Environment Management**: direnv-based configuration with security-first practices
+
+---
+
+## 🛠️ Project State & Available Tools
+
+### Current Implementation Status
+- ✅ **Foundation & Tooling**: Production-ready development environment
+- ✅ **Environment Management**: Comprehensive direnv integration
+- ✅ **Mix Tasks**: 25+ specialized development and release automation tasks
+- 🟡 **Blackboard System**: Protocols defined, core implementation in progress
+- 📋 **Cognitive Architecture**: ADR-specified, implementation planned
+
+### Available Mix Tasks
+```bash
+# Environment & Setup
+mix env.check              # Validate environment setup
+mix setup                  # Complete project initialization
+
+# Development Workflow
+mix precommit              # Pre-commit validation suite
+mix check.quick            # Fast development checks
+mix check.all              # Comprehensive quality validation
+
+# Version & Release Management
+mix version                # Display/manage versions
+mix changelog generate     # Generate changelog from commits
+mix release.prepare        # Complete release preparation
+
+# GitLab Integration
+mix gitlab                 # GitLab project management
+mix adr.validate          # ADR compliance checking
+
+# Quality Assurance
+mix credo --strict        # Code analysis and style checking
+mix dialyzer              # Static type analysis
+mix test --cover          # Test execution with coverage
+```
+
+### Environment Variables
+```bash
+# Project Configuration
+PROJECT_NAME="<%= System.get_env("PROJECT_NAME", "sig") %>"
+PROJECT_VERSION="<%= Application.spec(:sig, :vsn) || "0.2.1" %>"
+
+# Database & Services
+DATABASE_URL="<%= System.get_env("DATABASE_URL", "postgresql://sig:sig@localhost:5432/sig_dev") %>"
+MEILISEARCH_URL="<%= System.get_env("MEILISEARCH_URL", "http://localhost:7700") %>"
+KUZU_DB_PATH="<%= System.get_env("KUZU_DB_PATH", "./data/kuzu") %>"
+
+# GitLab Integration
+GITLAB_PROJECT_ID="<%= System.get_env("GITLAB_PROJECT_ID", "73713761") %>"
+GITLAB_BASE_URL="<%= System.get_env("GITLAB_BASE_URL", "https://gitlab.com") %>"
+```
+
+---
+
+## 📋 Task Specification
+
+<%= if @task_description do %>
+**Task Description**: <%= @task_description %>
+<% end %>
+
+<%= if @acceptance_criteria do %>
+**Acceptance Criteria**:
+<%= for criterion <- @acceptance_criteria do %>
+- <%= criterion %>
+<% end %>
+<% end %>
+
+<%= if @constraints do %>
+**Constraints & Requirements**:
+<%= for constraint <- @constraints do %>
+- <%= constraint %>
+<% end %>
+<% end %>
+
+---
+
+## 🏔️ Alpine-Climbing Workflow Requirements
+
+### Mandatory Workflow Sequence
+```mermaid
+graph LR
+    A[Alignment Summary] --> B[Report]
+    B --> C[Implementation]
+    C --> D[Verification]
+    D --> E[Reflection]
+    E --> F[Next Alignment]
+```
+
+### Phase Requirements
+
+**1. Alignment Phase** (Required before any code):
+- 🎯 **Goals**: Clear, measurable objectives
+- 🏛️ **Architecture**: Modules, boundaries, responsibilities
+- 🛠️ **Implementation Steps**: Sequential steps with dependencies
+- 📦 **Integration & Fit**: Changes to existing system
+- 📌 **Prerequisites**: Technical/business preconditions
+
+**2. Report Phase**: Progress tracking and documentation
+- ⏳ **Time Spent**: Approximate time per task
+- 🚧 **Issues Encountered**: Problems and root cause analysis
+- 💡 **Lessons Learned**: Actionable insights gained
+- 📈 **Metrics & KPIs**: Quantitative progress tracking
+- 🧩 **Completeness**: Module/component completion percentages
+
+**3. Implementation Phase**: Execute with small, safe steps
+- 🔍 **Step-by-step execution** following aligned plan
+- ✅ **Validation after each step**
+- 📝 **Documentation of changes**
+- 🧪 **Testing and verification**
+
+**4. Verification Phase**: Comprehensive validation
+- ✅ **Acceptance criteria validation**
+- 🧪 **Test execution and coverage**
+- 📊 **Quality metrics validation**
+- 🔒 **Security and compliance checks**
+
+**5. Reflection Phase**: Analysis and learning
+- 📈 **Outcome analysis** against objectives
+- 🎓 **Lessons learned** documentation
+- 🔄 **Process improvement** identification
+- 📋 **Next steps** preparation
+
+---
+
+## 🔒 Security & Compliance Requirements
+
+### Security Standards
+- 🚫 **No secrets in code** - All sensitive data in `.envrc.local`
+- 🔐 **Input validation** - Validate all user inputs and external data
+- 🛡️ **Security scanning** - Run `mix deps.audit` and Sobelow analysis
+- 🔒 **Access control** - Implement proper authorization patterns
+
+### Code Quality Standards
+- 📝 **Documentation**: Rich `@moduledoc` and `@doc` for all modules
+- 🧪 **Testing**: Unit tests, integration tests, property-based tests
+- 📊 **Coverage**: Maintain high test coverage with meaningful tests
+- 🎨 **Formatting**: Use `mix format` and follow Elixir style guide
+
+### ADR Compliance
+- ✅ **ADR validation** - Run `mix adr.validate` before completion
+- 🔗 **Cross-referencing** - Include relevant ADR references
+- 📋 **Documentation updates** - Update docs to reflect changes
+- 🏛️ **Architectural alignment** - Ensure changes align with decisions
+
+---
+
+## 📊 Success Metrics & Validation
+
+### Quality Gates
+- [ ] All tests pass (`mix test`)
+- [ ] No compilation warnings (`mix compile --warnings-as-errors`)
+- [ ] Code analysis passes (`mix credo --strict`)
+- [ ] Security scan clean (`mix sobelow`)
+- [ ] ADR compliance verified (`mix adr.validate`)
+- [ ] Documentation updated and comprehensive
+
+### Performance Criteria
+- [ ] Response time requirements met
+- [ ] Memory usage within acceptable bounds
+- [ ] Database queries optimized
+- [ ] Asset sizes minimized
+
+### Maintainability Criteria
+- [ ] Code follows DRY principles
+- [ ] Clear separation of concerns
+- [ ] Comprehensive error handling
+- [ ] Proper logging and observability
+
+---
+
+## 🎯 Expected Deliverables
+
+<%= if @deliverables do %>
+<%= for deliverable <- @deliverables do %>
+- <%= deliverable %>
+<% end %>
+<% else %>
+**Standard Deliverables**:
+- Working code implementation following all ADR requirements
+- Comprehensive test suite with high coverage
+- Updated documentation with examples and usage patterns
+- ADR compliance verification and any necessary updates
+- Performance analysis and optimization recommendations
+<% end %>
+
+---
+
+## 🚦 Authorization Checkpoint
+
+⚠️ **IMPORTANT**: This is a **no-code-until-aligned** checkpoint.
+
+**Before proceeding with implementation, you must**:
+1. ✅ Provide comprehensive **Alignment Summary** covering all required phases
+2. 📋 Wait for explicit **authorization** ("Proceed with implementation" or "Start implementation")
+3. 🏔️ Follow **alpine-climbing methodology** with small, safe steps
+4. 📊 Provide regular **progress reports** with metrics and issues
+5. 🔄 Complete **verification and reflection** phases
+
+**Ready for alignment summary and explicit authorization to proceed...**
+
+---
+
+<%= if @additional_context do %>
+## 📎 Additional Context
+
+<%= @additional_context %>
+<% end %>
+
+<%= if @related_files do %>
+## 📁 Related Files & Resources
+
+<%= for file <- @related_files do %>
+- [`<%= file.name %>`](<%= file.path %>) - <%= file.description %>
+<% end %>
+<% end %>
+
+---
+
+*Generated by Prismatic Prompts System v<%= Application.spec(:sig, :vsn) || "0.2.1" %> | Last Updated: <%= DateTime.utc_now() |> DateTime.to_string() %>*

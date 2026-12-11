@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SIG API Documentation - Swagger UI</title>
+    <link
+      rel="stylesheet"
+      type="text/css"
+      href="https://unpkg.com/swagger-ui-dist@5.11.0/swagger-ui.css"
+    />
+    <style>
+      html {
+          box-sizing: border-box;
+          overflow: -moz-scrollbars-vertical;
+          overflow-y: scroll;
+      }
+
+      *, *:before, *:after {
+          box-sizing: inherit;
+      }
+
+      body {
+          margin: 0;
+          background: #fafafa;
+          font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+      }
+
+      .swagger-ui .topbar {
+          background-color: #1f2937;
+          padding: 8px 0;
+      }
+
+      .swagger-ui .topbar .download-url-wrapper input[type=text] {
+          border: 2px solid #62a;
+      }
+
+      .swagger-ui .topbar .download-url-wrapper .download-url-button {
+          background: #62a;
+      }
+
+      /* Custom branding */
+      .swagger-ui .topbar-wrapper::before {
+          content: "🌌 Prismatic Sig API Documentation";
+          color: white;
+          font-weight: bold;
+          font-size: 18px;
+          display: inline-block;
+          margin-right: 20px;
+          padding: 8px 16px;
+          background: linear-gradient(45deg, #6366f1, #8b5cf6);
+          border-radius: 8px;
+          text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+      }
+
+      /* Loading styles */
+      .loading {
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          height: 200px;
+          font-size: 18px;
+          color: #666;
+      }
+
+      .loading::before {
+          content: "🔄 ";
+          font-size: 24px;
+          margin-right: 10px;
+          animation: spin 2s linear infinite;
+      }
+
+      @keyframes spin {
+          0% { transform: rotate(0deg); }
+          100% { transform: rotate(360deg); }
+      }
+
+      /* API Group Styling */
+      .swagger-ui .opblock.opblock-post {
+          border-color: #49cc90;
+          background: rgba(73, 204, 144, 0.1);
+      }
+
+      .swagger-ui .opblock.opblock-get {
+          border-color: #61affe;
+          background: rgba(97, 175, 254, 0.1);
+      }
+
+      .swagger-ui .opblock.opblock-put {
+          border-color: #fca130;
+          background: rgba(252, 161, 48, 0.1);
+      }
+
+      .swagger-ui .opblock.opblock-delete {
+          border-color: #f93e3e;
+          background: rgba(249, 62, 62, 0.1);
+      }
+
+      /* Custom error styling */
+      .error-container {
+          background: #fee;
+          border: 2px solid #fcc;
+          border-radius: 8px;
+          padding: 20px;
+          margin: 20px;
+          text-align: center;
+      }
+
+      .error-container h2 {
+          color: #c33;
+          margin-top: 0;
+      }
+
+      .error-container code {
+          background: #f5f5f5;
+          padding: 2px 6px;
+          border-radius: 4px;
+          font-family: monospace;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div id="swagger-ui"></div>
+    <div id="loading" class="loading">Loading API Documentation...</div>
+    <div id="error" class="error-container" style="display: none;">
+      <h2>⚠️ Error Loading API Documentation</h2>
+      <p>Could not load the OpenAPI specification from <code>/api/openapi.json</code></p>
+      <p>
+        Please ensure the API server is running and the OpenAPI controller is properly configured.
+      </p>
+      <details>
+        <summary>Expected API Endpoints</summary>
+        <ul style="text-align: left; display: inline-block;">
+          <li><strong>OSINT APIs:</strong> /api/osint/* (provider search, entity management)</li>
+          <li><strong>Blackboard APIs:</strong> /api/blackboard/* (messaging, coordination)</li>
+          <li><strong>Search APIs:</strong> /api/search/* (full-text search, suggestions)</li>
+          <li>
+            <strong>Monetization APIs:</strong> /api/revenue/* (training, compliance, licensing)
+          </li>
+          <li><strong>Health APIs:</strong> /api/health/* (system status, readiness)</li>
+        </ul>
+      </details>
+    </div>
+
+    <script src="https://unpkg.com/swagger-ui-dist@5.11.0/swagger-ui-bundle.js">
+    </script>
+    <script src="https://unpkg.com/swagger-ui-dist@5.11.0/swagger-ui-standalone-preset.js">
+    </script>
+    <script>
+      window.onload = function() {
+          const loading = document.getElementById('loading');
+          const errorDiv = document.getElementById('error');
+
+          // Initialize Swagger UI
+          const ui = SwaggerUIBundle({
+              url: '/api/openapi.json',
+              dom_id: '#swagger-ui',
+              deepLinking: true,
+              presets: [
+                  SwaggerUIBundle.presets.apis,
+                  SwaggerUIStandalonePreset
+              ],
+              plugins: [
+                  SwaggerUIBundle.plugins.DownloadUrl
+              ],
+              layout: "StandaloneLayout",
+              requestInterceptor: (request) => {
+                  // Add CSRF token for POST/PUT/PATCH/DELETE requests
+                  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method.toUpperCase())) {
+                      const csrfToken = document.querySelector('meta[name="csrf-token"]');
+                      if (csrfToken) {
+                          request.headers['X-CSRF-Token'] = csrfToken.getAttribute('content');
+                      }
+                  }
+                  return request;
+              },
+              onComplete: () => {
+                  loading.style.display = 'none';
+              },
+              onFailure: (error) => {
+                  console.error('Swagger UI failed to load:', error);
+                  loading.style.display = 'none';
+                  errorDiv.style.display = 'block';
+              }
+          });
+
+          // Set a timeout to show error if loading takes too long
+          setTimeout(() => {
+              if (loading.style.display !== 'none') {
+                  loading.style.display = 'none';
+                  errorDiv.style.display = 'block';
+              }
+          }, 10000);
+      }
+    </script>
+  </body>
+</html>

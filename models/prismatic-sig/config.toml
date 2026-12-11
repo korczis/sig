@@ -1,0 +1,72 @@
+# Prismatic-SIG Model Configuration
+# Runtime tunables and parameters for the primary Sig model
+
+[model]
+name = "prismatic-sig"
+description = "Primary Sig model based on Qwen2.5 Coder 7B with cognitive architecture specialization"
+base_model = "qwen2.5-coder:7b"
+version = "1.0.0"
+
+[parameters]
+# Core model parameters
+temperature = 0.7
+top_p = 0.9
+top_k = 40
+repeat_penalty = 1.1
+seed = -1
+
+# Context and response limits
+num_ctx = 4096
+num_predict = 1024
+num_keep = 128
+
+# Sampling parameters
+tfs_z = 1.0
+typical_p = 1.0
+mirostat = 0
+mirostat_eta = 0.1
+mirostat_tau = 5.0
+
+[stop_tokens]
+# Custom stop tokens for Prismatic interactions
+tokens = [
+    "<|prismatic|>",
+    "<|end_reasoning|>",
+    "<|system|>",
+    "<|user|>",
+    "<|assistant|>"
+]
+
+[behavior]
+# Behavioral configuration
+enable_reasoning_mode = true
+enable_code_analysis = true
+enable_cognitive_modeling = true
+enforce_alpine_methodology = true
+
+[specializations]
+# Domain-specific capabilities
+elixir_phoenix = true
+broadway_streams = true
+blackboard_architecture = true
+agent_coordination = true
+cognitive_frameworks = true
+
+[deployment]
+# Deployment-specific settings
+platform = "ollama"
+environment = "development"
+auto_load = true
+gpu_layers = -1  # Auto-detect GPU usage
+
+[logging]
+# Logging configuration
+log_level = "info"
+log_file = "logs/prismatic-sig.log"
+enable_metrics = true
+
+[security]
+# Security settings
+enable_content_filter = true
+max_memory_mb = 4096
+timeout_seconds = 300

@@ -1,0 +1,48 @@
+// Load dist/sig_core.wasm through its C ABI (sig_alloc, sig_eval, sig_free, sig_contract) and
+// check that it decides as the native core does. Exit 1 on any mismatch.
+import { readFileSync } from "node:fs";
+
+const path = process.argv[2] ?? "dist/sig_core.wasm";
+const { instance } = await WebAssembly.instantiate(readFileSync(path), {});
+const x = instance.exports;
+
+function evaluate(request) {
+  const bytes = new TextEncoder().encode(JSON.stringify(request));
+  const ptr = x.sig_alloc(bytes.length);
+  new Uint8Array(x.memory.buffer, ptr, bytes.length).set(bytes);
+  const out = x.sig_eval(ptr, bytes.length);
+  const view = new DataView(x.memory.buffer);
+  const status = view.getUint8(out);
+  const len = view.getUint32(out + 1, true);
+  const text = new TextDecoder().decode(new Uint8Array(x.memory.buffer, out + 5, len));
+  x.sig_free(ptr, bytes.length);
+  x.sig_free(out, 5 + len);
+  if (status !== 0) throw new Error(text);
+  return JSON.parse(text);
+}
+
+const domains = {
+  public: { flows_to: ["public", "personal", "client"] },
+  personal: { flows_to: ["personal"] },
+  client: { flows_to: ["client"] },
+};
+const cases = [
+  [{ op: "policy.flow", domains, fact_domains: ["client"], output: "personal" }, (r) => r.decision === "deny"],
+  [{ op: "policy.flow", domains, fact_domains: ["public", "client"], output: "client" }, (r) => r.decision === "allow"],
+  [{ op: "policy.read", domains, readable: ["public"], source: "s", domain: "personal" }, (r) => r.decision === "deny"],
+  [{ op: "draft.compose", template: "Hi {{n}}", facts: [{ key: "n", value: "<!channel>Ann", source: "s", domain: "public", obtained: "asserted" }] },
+    (r) => r.ok && r.text === "Hi Ann"],
+  [{ op: "plan.verify", steps: [["a", []], ["b", ["a"]]], order: [1, 0] }, (r) => r.ok === false],
+  [{ op: "dev.envrc", text: "export API_TOKEN=s3cr3t\neval \"$(curl x)\"\n", detectors: [], secret_vars: ["TOKEN"] },
+    (r) => r.lines[0].statement.name === "API_TOKEN" && r.lines[0].statement.secret_like && !JSON.stringify(r).includes("s3cr3t")],
+];
+
+let failed = 0;
+for (const [request, expect] of cases) {
+  const answer = evaluate(request);
+  const ok = expect(answer);
+  if (!ok) failed++;
+  console.log(`${ok ? "ok  " : "FAIL"} ${request.op} ${JSON.stringify(answer)}`);
+}
+console.log(`sig_core.wasm contract ${x.sig_contract()}: ${cases.length - failed}/${cases.length} cases`);
+process.exit(failed ? 1 : 0);
