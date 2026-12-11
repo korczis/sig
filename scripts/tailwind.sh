@@ -2,8 +2,8 @@
 # The tailwind CLI at the version .tailwind-version pins, fetched once from the tailwindcss
 # GitHub release (the standalone binary, which ships the typography plugin the site uses) and
 # checked against the release's sha256sums.txt, then run with the given arguments.
-# `sig site build` compiles the site's stylesheet through it; config/config.exs reads the same
-# pin for the Phoenix app.
+# `sig site build` compiles the site's stylesheet through it. The CLI is kept under target/, which
+# the Pages build caches with the cargo target.
 #   scripts/tailwind.sh --input=assets/css/site.css --output=_site/assets/site.css --minify
 set -eu
 cd "$(dirname "$0")/.."
@@ -15,7 +15,7 @@ case "$(uname -s)-$(uname -m)" in
   Linux-aarch64 | Linux-arm64) target=linux-arm64 ;;
   *) echo "tailwind.sh: no tailwindcss build for $(uname -s)-$(uname -m)" >&2; exit 2 ;;
 esac
-dir="_build/sig-site"
+dir="target/tailwind"
 bin="$dir/tailwindcss-$version-$target"
 if [ ! -x "$bin" ]; then
   command -v curl >/dev/null || { echo "tailwind.sh: curl is not installed" >&2; exit 2; }

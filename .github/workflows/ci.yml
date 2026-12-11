@@ -3,8 +3,8 @@ name: CI
 # The gate in front of a merge and, called by pages.yml (`uses: ./.github/workflows/ci.yml`), the
 # gate in front of a deployment: the same jobs judge a pull request, a branch push and main.
 # Every toolchain comes from its one pin file, the file a developer's asdf reads too:
-# .tool-versions (Erlang, Elixir, Rust) and .node-version (Node.js). `mix node.validate` refuses
-# a workflow that sets a node version of its own, and each job checks the toolchain it got.
+# .tool-versions (Rust) and .node-version (Node.js); each job checks the toolchain it got. The
+# Elixir application is retired (.ai/repo/adrs/0005): no job runs Mix.
 on:
   pull_request:
   push:
@@ -27,99 +27,12 @@ env:
   LC_ALL: C.UTF-8
 
 jobs:
-  # Every Mix gate CLAUDE.md lists, then the whole suite. config/test.exs connects as
-  # postgres/postgres to DATABASE_HOST (default localhost) and names the database
-  # sig_test<MIX_TEST_PARTITION>; the `test` alias creates and migrates it.
-  elixir:
-    name: Elixir (gates and tests)
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    env:
-      MIX_ENV: test
-      MIX_TEST_PARTITION: _ci
-    services:
-      postgres:
-        image: postgres:18
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-    steps:
-      - uses: actions/checkout@v7
-      - uses: erlef/setup-beam@v1
-        id: beam
-        with:
-          version-file: .tool-versions
-          version-type: strict
-      - name: Cache deps and _build
-        uses: actions/cache@v6
-        with:
-          path: |
-            deps
-            _build
-          key: >-
-            mix-${{ runner.os }}-${{ steps.beam.outputs.otp-version }}-${{
-            steps.beam.outputs.elixir-version }}-${{ hashFiles('mix.lock') }}
-          restore-keys: |
-            mix-${{ runner.os }}-${{ steps.beam.outputs.otp-version }}-${{ steps.beam.outputs.elixir-version }}-
-      - name: Dependencies
-        run: mix deps.get
-      - name: Compile (warnings are errors)
-        run: mix compile --warnings-as-errors --force
-      - name: Format
-        run: mix format --check-formatted
-      - name: No unused dependency in mix.lock
-        run: mix deps.unlock --check-unused
-      - name: Dependency audit (advisories, retired packages)
-        run: |
-          mix deps.audit
-          mix hex.audit
-      - name: Credo (warnings and errors, as mix check.quick)
-        run: mix credo --strict --only=warning,error
-      - name: Naming and Mix task dot notation
-        run: |
-          mix naming.validate
-          mix validate.dot.notation --strict
-      - name: Every validation task (mix validate)
-        run: mix validate
-      # The Rust job runs the port of docs.validate and docs.sync (`sig docs check --strict`);
-      # these mix steps stay until the Elixir application retires (port wave 5).
-      - name: Documentation, ADRs and README contents
-        run: |
-          mix docs.validate --strict
-          mix adr.validate --strict
-          mix docs.sync --check
-      - name: OSINT providers (contract, generated stubs current)
-        run: |
-          mix osint.validate_providers --strict
-          mix osint.generate_providers --check
-      - name: Every route has a test
-        run: mix routes.test_coverage --check-coverage
-      - name: Node.js pins
-        run: mix node.validate
-      # mix test through ExCoveralls: the same run, with the coverage threshold of mix.exs and a
-      # Cobertura report (ADR-0052: test results and coverage are CI artifacts, not app pages)
-      - name: Test suite (warnings are errors) with coverage
-        run: mix coveralls.cobertura --warnings-as-errors
-      - name: Upload the coverage report
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: coverage
-          path: cover/cobertura.xml
-          if-no-files-found: warn
-
-  # The Rust workspace (crates/sig-core, crates/sig-cli). The end-to-end tests in
-  # crates/sig-cli/tests/e2e.rs need the majordomus CLI and an AlgoGlyph install, which a hosted
-  # runner has neither of; they skip with the reason printed.
+  # The Rust workspace (crates/*). The end-to-end tests in crates/sig-cli/tests/e2e.rs need the
+  # majordomus CLI and an AlgoGlyph install, which a hosted runner has neither of; they skip with
+  # the reason printed. The suite runs under cargo llvm-cov, whose Cobertura report is the
+  # coverage the Pages site's quality page shows for this commit (pages.yml downloads it).
   rust:
-    name: Rust (fmt, clippy, tests)
+    name: Rust (fmt, clippy, tests with coverage, rustdoc)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -128,7 +41,7 @@ jobs:
         run: |
           rust="$(awk '$1 == "rust" {print $2}' .tool-versions)"
           test -n "$rust" || { echo ".tool-versions pins no rust"; exit 1; }
-          rustup toolchain install "$rust" --profile minimal --component rustfmt,clippy --no-self-update
+          rustup toolchain install "$rust" --profile minimal --component rustfmt,clippy,llvm-tools-preview --no-self-update
           rustup default "$rust"
           test "$(rustc --version | cut -d' ' -f2)" = "$rust"
           echo "RUST_VERSION=$rust" >> "$GITHUB_ENV"
@@ -145,19 +58,29 @@ jobs:
         run: cargo fmt --all -- --check
       - name: Clippy (warnings are errors)
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
-      - name: Tests
-        run: cargo test --workspace --locked
+      - name: cargo-llvm-cov (pinned, checksum verified by the action)
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-llvm-cov@0.9.1
+      # The whole suite, instrumented: a failing test fails the job as `cargo test` would
+      - name: Tests with coverage (cover/cobertura.xml)
+        run: cargo llvm-cov --workspace --locked --cobertura --output-path cover/cobertura.xml
+      - name: Upload the coverage report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: cover/cobertura.xml
+          if-no-files-found: warn
       # The Rust API reference the Pages site serves at docs/api/: a warning fails it here, before
       # the deploy builds the same documentation
       - name: rustdoc (warnings are errors)
         run: cargo doc --no-deps --workspace --locked
         env:
           RUSTDOCFLAGS: -D warnings
-      # The wave-4 ports of the Mix governance tasks (share/port/map.yaml). `mix docs.validate
-      # --strict` and `mix docs.sync --check` stay in the elixir job until Elixir retires
-      # (port wave 5); both must pass meanwhile. A debug build, so it reuses what Tests compiled.
-      # `sig dev doctor --env` (mix env.check) judges a developer's machine, not a hosted runner
-      # (no DATABASE_URL, no Elixir here), so it runs from `just sig-env`, not from CI.
+      # The ports of the Mix governance tasks that still matter (the port record,
+      # share/port/ledger.json). `sig dev doctor --env` judges a developer's machine, not a hosted
+      # runner, so it runs from `just sig-env`, not from CI.
       - name: Markdown links and README contents (sig docs check, ports docs.validate/docs.sync)
         run: cargo run --locked --quiet -p sig-cli -- docs check --strict
       - name: Port ledger (sig port status --check)
@@ -193,57 +116,6 @@ jobs:
           restore-keys: cargo-wasm-${{ runner.os }}-${{ env.RUST_VERSION }}-
       - name: Build and prove the module in Node
         run: ./scripts/wasm.sh
-
-  # The production asset build, as the Dockerfiles' node-deps and assets stages run it: Yarn
-  # installs assets/yarn.lock under the node .node-version pins, then mix runs tailwind, esbuild
-  # and phx.digest in MIX_ENV=prod. The prod compile proves config/prod.exs builds the app.
-  assets:
-    name: Production build (compile, assets)
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    env:
-      MIX_ENV: prod
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .node-version
-      - name: Node is the pinned version
-        run: |
-          test "v$(cat .node-version)" = "$(node --version)" \
-            || { echo "node $(node --version) is not .node-version $(cat .node-version)"; exit 1; }
-      - name: Yarn (the packageManager of assets/package.json)
-        run: |
-          yarn_version="$(node -p 'require("./assets/package.json").packageManager.split("@")[1]')"
-          npm install --global "yarn@$yarn_version"
-          test "$(yarn --version)" = "$yarn_version"
-      - name: JavaScript packages from assets/yarn.lock
-        run: cd assets && yarn install --frozen-lockfile --non-interactive
-      - uses: erlef/setup-beam@v1
-        id: beam
-        with:
-          version-file: .tool-versions
-          version-type: strict
-      - name: Cache deps and _build
-        uses: actions/cache@v6
-        with:
-          path: |
-            deps
-            _build
-          key: >-
-            mix-prod-${{ runner.os }}-${{ steps.beam.outputs.otp-version }}-${{
-            steps.beam.outputs.elixir-version }}-${{ hashFiles('mix.lock') }}
-          restore-keys: |
-            mix-prod-${{ runner.os }}-${{ steps.beam.outputs.otp-version }}-${{ steps.beam.outputs.elixir-version }}-
-      - name: Dependencies (prod only)
-        run: mix deps.get --only prod
-      - name: Compile (prod, warnings are errors)
-        run: mix compile --warnings-as-errors --force
-      - name: Assets (tailwind, esbuild, phx.digest)
-        run: |
-          mix assets.setup
-          mix assets.deploy
-          test -s priv/static/cache_manifest.json
 
   # Rule project.no-private-data-public: no secret in any commit of the public history. gitleaks
   # (version and checksum pinned here) reads every commit the full clone fetched, with the

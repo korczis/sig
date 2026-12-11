@@ -80,7 +80,7 @@ jobs:
         env:
           RUSTDOCFLAGS: -D warnings
       # The quality page (quality/) shows the coverage of this commit: the Cobertura report the
-      # elixir job of the CI above uploaded in this same run (crates/sig-site/src/views/quality.rs)
+      # rust job of the CI above uploaded in this same run (crates/sig-site/src/views/quality.rs)
       - name: The coverage report of this commit's CI
         uses: actions/download-artifact@v8
         with:
