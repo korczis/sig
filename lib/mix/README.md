@@ -74,10 +74,14 @@ lib/mix/
 - `mix docs.sync` ✅ - Check that each README's contents section (between
   `<!-- contents:begin -->` and `<!-- contents:end -->`) lists its directory; `--fix`
   rewrites the sections
+- Both are ported to Rust (port wave 4): `sig docs links`, `sig docs contents` and
+  `sig docs check` (both at once), with the same output; see
+  [crates/README.md](../../crates/README.md). The mix tasks stay until Elixir retires.
 
 ### Development Workflow Tasks
 - `mix archive.changes` ✅ - Generate archived change reports (ADR-0009 compliant)
-- `mix env.check` ✅ - Environment configuration validation
+- `mix env.check` ✅ - Environment configuration validation (ported to Rust:
+  `sig dev doctor --env`, contract in `share/dev/environment.yaml`)
 - `mix precommit` ✅ - Comprehensive pre-commit validation pipeline
 
 ### Quality Assurance Tasks
