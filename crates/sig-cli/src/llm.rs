@@ -130,7 +130,7 @@ pub fn backends(home: &Path, share: &Path) -> Result<BTreeMap<String, Spec>, Str
     Ok(specs)
 }
 
-fn client_config(home: &Path) -> Result<ClientConfig, String> {
+pub(crate) fn client_config(home: &Path) -> Result<ClientConfig, String> {
     let path = home.join("llm/config.yaml");
     match std::fs::read_to_string(&path) {
         Ok(text) => serde_yaml::from_str(&text).map_err(|e| format!("{}: {e}", path.display())),
@@ -142,14 +142,14 @@ fn breakers_path(home: &Path) -> PathBuf {
     home.join("llm/breakers.json")
 }
 
-fn load_breakers(home: &Path) -> Breakers {
+pub(crate) fn load_breakers(home: &Path) -> Breakers {
     std::fs::read_to_string(breakers_path(home))
         .ok()
         .and_then(|t| serde_json::from_str(&t).ok())
         .unwrap_or_default()
 }
 
-fn save_breakers(home: &Path, b: &Breakers) -> Result<(), String> {
+pub(crate) fn save_breakers(home: &Path, b: &Breakers) -> Result<(), String> {
     let path = breakers_path(home);
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
@@ -160,7 +160,7 @@ fn save_breakers(home: &Path, b: &Breakers) -> Result<(), String> {
 }
 
 /// The host's effects.
-struct Cli {
+pub(crate) struct Cli {
     replay: Option<Replay>,
     seed: u64,
 }
@@ -171,7 +171,7 @@ struct Replay {
 }
 
 impl Cli {
-    fn new() -> Result<Cli, String> {
+    pub(crate) fn new() -> Result<Cli, String> {
         let replay = match std::env::var("SIG_LLM_REPLAY") {
             Ok(p) if !p.is_empty() => {
                 let text =
@@ -247,6 +247,62 @@ impl Host for Cli {
     fn sleep(&mut self, ms: u64) {
         std::thread::sleep(Duration::from_millis(ms));
     }
+}
+
+/// The host of this process, made once: `SIG_LLM_REPLAY`'s recorded replies are consumed
+/// in order across every call a long-lived process (`sig mcp`, `sig chat repl`) makes.
+pub(crate) fn with_host<T>(f: impl FnOnce(&mut Cli) -> T) -> Result<T, String> {
+    static HOST: std::sync::Mutex<Option<Cli>> = std::sync::Mutex::new(None);
+    let mut guard = HOST.lock().unwrap_or_else(|p| p.into_inner());
+    if guard.is_none() {
+        *guard = Some(Cli::new()?);
+    }
+    Ok(f(guard.as_mut().expect("the host was just made")))
+}
+
+/// What may leave the machine, judged before anything is sent (`sig chat` and the LLM tools
+/// of `sig mcp`): the in-core test backend sends nothing; a backend with a key is reached
+/// only when its key is in the environment, of the provider's form; a keyless backend only
+/// on the loopback (a local Ollama or LM Studio). A refusal names the variable, never a
+/// value.
+pub(crate) fn guard(client: &Client, backend: Option<&str>, host: &dyn Host) -> Result<(), Error> {
+    let ctx = Context {
+        backend: backend.map(String::from),
+        ..Default::default()
+    };
+    let (spec, cfg) = client.select(&ctx)?;
+    if spec.kind == sig_llm::spec::Kind::Test {
+        return Ok(());
+    }
+    match &spec.auth {
+        Some(auth) => spec.validate_key(host.key(&auth.env).as_deref()),
+        None if loopback(&cfg.base_url) => Ok(()),
+        None => Err(Error::with(
+            "not_local",
+            format!(
+                "{} has no key and {} is not on the loopback",
+                spec.name, cfg.base_url
+            ),
+        )),
+    }
+}
+
+/// The URL's host is `localhost`, `127.0.0.1` or `[::1]` (no user information).
+pub(crate) fn loopback(url: &str) -> bool {
+    let rest = url.split_once("://").map_or("", |(_, r)| r);
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or_default();
+    if authority.contains('@') {
+        return false;
+    }
+    let host = if authority.starts_with('[') {
+        authority.split_inclusive(']').next().unwrap_or_default()
+    } else {
+        authority.split(':').next().unwrap_or_default()
+    };
+    matches!(
+        host.to_ascii_lowercase().as_str(),
+        "localhost" | "127.0.0.1" | "[::1]"
+    )
 }
 
 /// Send one request over HTTP. A secret header is resolved here, from the environment,
@@ -446,7 +502,7 @@ pub fn main(home: &Path, share: &Path, args: &[String]) -> Result<Option<Value>,
 
 /// Post an interaction to the Blackboard (`sig bb put` on the default board, as the owner;
 /// the agent stays the provenance actor).
-fn log_interaction(
+pub(crate) fn log_interaction(
     home: &Path,
     share: &Path,
     i: &sig_llm::client::Interaction,
@@ -691,4 +747,30 @@ fn smoke(client: &Client, host: &mut Cli, home: &Path, a: &Args) -> Result<Optio
         json!({"outcome": if failures == 0 { "ok" } else { "failed" },
         "passed": report.len() - failures, "failed": failures, "results": report, "breakers": state}),
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::loopback;
+
+    #[test]
+    fn only_the_loopback_is_local() {
+        for url in [
+            "http://localhost:11434",
+            "http://127.0.0.1:1234/v1",
+            "http://[::1]:8080",
+            "https://LOCALHOST",
+        ] {
+            assert!(loopback(url), "{url}");
+        }
+        for url in [
+            "https://api.example.com",
+            "http://localhost.example.com:11434",
+            "http://user@localhost:11434",
+            "http://10.0.0.1",
+            "localhost",
+        ] {
+            assert!(!loopback(url), "{url}");
+        }
+    }
 }

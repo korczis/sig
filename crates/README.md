@@ -19,7 +19,7 @@ repository.
 | `crates/sig-core` | Pure core (no I/O): source-scoped policy, draft composition, redaction, plan verification. One entry point, `eval(json)`, also exported as a wasm32 C ABI (`sig_alloc`, `sig_eval`, `sig_free`, `sig_contract`). |
 | `crates/sig-blackboard` | The Blackboard, ported from Elixir (ADR-0010): envelopes, an in-memory store, a bus, policies, a hash-chained WAL with replay, projections; pure, native and wasm32. sig-core's `eval` routes `bb.*` to it. See its README. |
 | `crates/sig-site` | The static GitHub Pages site, ported from `mix site.build` (deleted): derived facts read from files, ADR pages, the port ledger page, a live blackboard on the wasm core, Flowbite Pro templates, the link checker. `sig site build` runs it. See its README. |
-| `crates/sig-cli` | The `sig` host: private config, sources, Majordomus CLI, AlgoGlyph MCP client (stdio), Rhai engine, evidence, OSINT host (coordinated HTTP with retries, rate limit and cache), the repository's Markdown checks (`sig docs`), the stdio MCP server (`sig mcp`) and the static JSON API generator (`sig api`), the LLM host (`sig llm`). |
+| `crates/sig-cli` | The `sig` host: private config, sources, Majordomus CLI, AlgoGlyph MCP client (stdio), Rhai engine, evidence, OSINT host (coordinated HTTP with retries, rate limit and cache), the repository's Markdown checks (`sig docs`), the stdio MCP server (`sig mcp`) and the static JSON API generator (`sig api`), the LLM host (`sig llm`), the chat (`sig chat`). |
 | `crates/sig-osint` | The OSINT core (no I/O, native and wasm32): providers as data, query normalisation (IČO check digit), request plans, response parsing, search strategies and merging, the unified report, registry health and statistics, retry, rate-limit and cache state machines, the provider contract check. Reached from `eval` as the `osint.*` operations. |
 | `share/osint/providers/<id>.yaml` | An OSINT provider as data: metadata, and for a live one its routes, requests and response mapping. Stubs are generated (`sig osint generate`). |
 | `crates/sig-llm` | LLM access, ported from Elixir (`Sig.LLM.*`, `Sig.CircuitBreaker`): a provider-neutral model, backends as data, request building, response parsing, cost, retry policies, circuit breakers and an in-core test backend; pure, native and wasm32. sig-core's `eval` routes `llm.*` to it. See its README. |
@@ -34,7 +34,7 @@ repository.
 | `share/prompts/categories.yaml` | The prompt categories `sig prompts` describes. |
 | `share/dev/federation.yaml` | The SIG Dev Federation as data: file families and how each is read, secret names, providers (detect, probe, resolve), integrations, tenants, capability dependencies. |
 | `share/dev/environment.yaml` | The SIG repository's development environment as data (variables, URL schemes, commands, files, directories), judged by `sig dev doctor --env`. |
-| `$SIG_HOME` (default `~/.local/share/sig`) | Private: `config.yaml`, `templates/`, `ledger/` (a git repository with a Majordomus layer, one task per run), `evidence/<run>.jsonl`, `notes/`, `blackboard/<board>.wal.jsonl` (the Blackboard's WAL; optional private `policy.yaml`, `projections.yaml`), `llm/breakers.json` (the circuit breakers), `agents/engine.json` (the agent pool and coordinations; optional private `agents/agents.yaml` templates), optional `llm/config.yaml` and `llm/backends/*.yaml` (overrides). |
+| `$SIG_HOME` (default `~/.local/share/sig`) | Private: `config.yaml`, `templates/`, `ledger/` (a git repository with a Majordomus layer, one task per run), `evidence/<run>.jsonl`, `notes/`, `blackboard/<board>.wal.jsonl` (the Blackboard's WAL; optional private `policy.yaml`, `projections.yaml`), `llm/breakers.json` (the circuit breakers), `agents/engine.json` (the agent pool and coordinations; optional private `agents/agents.yaml` templates), `chat/chat.json` (the chat's channels, messages and presence), optional `llm/config.yaml` and `llm/backends/*.yaml` (overrides). |
 
 A new intent is a YAML file plus a Rhai file. It needs no Rust change.
 
@@ -253,6 +253,17 @@ Or in a project's `.mcp.json`:
 | `port_status` | `area`, `full` | the port ledger: totals, waves, areas, check (an area's modules, or everything) |
 | `dev_envrc` | **`text`** | the `.envrc` read as data: names and value kinds, never values |
 | `plan_verify` | **`steps`**, **`order`** | `{ok, edges}` or `{ok: false, error}` |
+| `llm_backends` | none | `{backends, default_backend}`: each backend and whether its key is set, never the value |
+| `llm_complete` | **`prompt`** (text or a conversation), `backend`, `model`, `max_tokens`, `temperature`, `system` | `{outcome, request_id, attempts, response}`; a failure is a refusal with its classification |
+| `llm_health` | `backend` | `{health}`: ok, degraded or error per backend |
+| `llm_cost` | **`prompt`**, `backend`, `model`, `max_tokens` | `{estimate}`, no request |
+| `chat_message` | **`channel`**, **`backend`** (claude, chatgpt, ollama, lm-studio, test), **`message`**, `opts` (`max_tokens`, `temperature`, `timeout`, `model`) | `{content, channel, backend, metadata, timestamp}` (port of `POST /api/chat/:channel/message`); a failure is a refusal with the code, HTTP status, breaker state and static fallback |
+| `chat_history` | **`channel`**, `limit` | `{channel, messages}`: what `chat_message` and `sig chat` posted |
+| `agents_list`, `agents_traits` | `category` (traits) | the pool, coordinations and metrics; the trait catalogue |
+| `agents_coordinate` | **`task`**, `strategy`, `max_agents`, `board` | `{coordination, strategy, agents, tasks, work, board}`: the work posted on the WAL as the server's subject |
+| `agents_status` | **`coordination`**, `board` | its tasks and `status` |
+| `prompts_list` | `category`, `search`, `tags` | `{prompts, total_count, categories}` from the repository's `prompts/` |
+| `prompts_show` | **`id`** (`<category>/<name>`) | `{prompt, content}` |
 
 The Blackboard tools go through `sig bb`'s own path (the WAL in `$SIG_HOME/blackboard/`, its
 lock, the policy) and act as the subject the server was started with (`--as`, default `owner`),
@@ -272,6 +283,14 @@ and a unit test checks every answer against them. Resources: `sig://osint/provid
 and error path, malformed JSON-RPC, batches and resources; the OSINT tools go through `sig
 osint`'s host (the coordinator, retries, rate limit and cache) and in the tests ask a recorded
 ARES on loopback (`SIG_SHARE` pointing at a copy of its provider file), never the network.
+
+The LLM and chat tools use `sig llm`'s host with one host per server process, so
+`SIG_LLM_REPLAY`'s recorded replies are consumed in order. Before a request may leave the
+machine it is judged: the in-core `test` backend sends nothing, a backend with a key is asked
+only when its key is in the server's environment (never an argument), a keyless one (Ollama, LM
+Studio) only on the loopback; a refusal posts and sends nothing. `crates/sig-cli/tests/
+mcp_tools.rs` drives these tools over stdio on the test backend and recorded replies, and
+checks every answer against the output schema `tools/list` announced.
 
 ## Static JSON API (`sig api`)
 
@@ -337,6 +356,31 @@ direnv) when the request is sent, and appears in no output, file, evidence or lo
 exits 10 with the error classified as the chat endpoint classified it (`unavailable` and
 `timeout` fall back, `quota_exceeded` and `invalid_request` do not). `SIG_LLM_REPLAY` answers
 from recorded replies; `crates/sig-cli/tests/llm.rs` runs the binary on it.
+
+## Chat (`sig chat`)
+
+The chat of `crates/sig-agents` (`Sig.Chat`) on the owner's machine, the port of the Phoenix
+chat pages (`/chat`, `/dm`, `/llm`): channels with their IRC commands, an LLM answering in its
+channels (`#claude` anthropic, `#chatgpt` openai, `#ollama`, `#lm-studio`), direct messages
+with users and assistants, and the backends' health. The chat is kept in
+`$SIG_HOME/chat/chat.json`, under a lock; `sig mcp`'s `chat_message` posts to the same chat.
+
+```sh
+sig chat channels | agents                       # the channels; who is online
+sig chat history [<channel>] [--limit N]         # the latest messages (#general, 50)
+sig chat send <channel> <text> [--as NICK]       # a message, or /help /join /nick /me /agents /clear /channels
+sig chat ask <channel> <text> --backend anthropic|openai|ollama|lm_studio|test
+sig chat dm [<recipient> [<text>]] [--as NICK]   # conversations; a recipient claude-assistant is an LLM
+sig chat backends [--backend B] [--test]         # health, response time, breaker, a test call
+sig chat repl [--channel C] [--as NICK]          # a line-mode session; its nickname is online while it runs
+```
+
+The nickname is `--as` (default `owner`). A request is judged as `sig mcp` judges it: a key
+from the environment or nothing is sent; a failure is posted as the assistant's apology and
+reported with its classification. Dropped with the Phoenix runtime: the styling, the flash,
+the server push (a `repl` prints what arrived when it reads its next line) and the
+management view's auto-refresh. `crates/sig-cli/tests/chat.rs` runs the binary on the test
+backend and recorded replies.
 
 ## Agents (`sig agents`)
 

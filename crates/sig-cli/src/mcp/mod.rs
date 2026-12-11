@@ -19,10 +19,15 @@
 //! do: `emit` is `bb_put`, `messages` and `entries` are `bb_list` (with `ns`, `topic`, `since`,
 //! `limit`), `health` and `stats` are `bb_stats`, and the SSE subscription is `bb_list` polled
 //! from its `pagination.next_seq` (the bootstrap replay `since_seq` gave, without a held
-//! stream; stdio cannot push to a client that did not ask).
+//! stream; stdio cannot push to a client that did not ask). `SigWeb.ChatController`'s
+//! message endpoint is `chat_message` ([`chat`]); the wave-2 ports are served too: `llm_*`
+//! ([`llm`]), `agents_*` and `prompts_*` ([`agents`]).
 //!
 //! port: SigWeb.BlackboardController, SigWeb.SSE
 
+pub mod agents;
+pub mod chat;
+pub mod llm;
 pub mod osint;
 pub mod schema;
 pub mod tools;
@@ -70,10 +75,13 @@ fn initialize(params: &Value) -> Value {
         },
         "serverInfo": {"name": "sig", "title": "SIG", "version": env!("CARGO_PKG_VERSION")},
         "instructions": "SIG's tools: OSINT over Czech and other public registries \
-            (osint_*), the Blackboard over a WAL in $SIG_HOME (bb_*), the derived Elixir-to-Rust \
-            port ledger (port_status), .envrc analysis without values (dev_envrc) and plan \
-            order verification (plan_verify). Resources: the static JSON API's OpenAPI \
-            document, the provider catalogue and the port ledger.",
+            (osint_*), the Blackboard over a WAL in $SIG_HOME (bb_*), LLM backends with keys \
+            read from the server's environment only (llm_*), the chat and an LLM answering \
+            in it (chat_*), agents and their coordinations on the Blackboard (agents_*), the \
+            prompt library (prompts_*), the derived Elixir-to-Rust port ledger (port_status), \
+            .envrc analysis without values (dev_envrc) and plan order verification \
+            (plan_verify). Resources: the static JSON API's OpenAPI document, the provider \
+            catalogue and the port ledger.",
     })
 }
 

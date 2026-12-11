@@ -148,11 +148,11 @@ fn load_policy(home: &Path, share: &Path) -> Result<Policy, String> {
     Ok(p)
 }
 
-struct Lock(PathBuf);
+pub(crate) struct Lock(PathBuf);
 
 impl Lock {
     /// An exclusive lock file beside the WAL; a lock older than 30 s is taken as stale.
-    fn take(wal: &Path) -> Result<Lock, String> {
+    pub(crate) fn take(wal: &Path) -> Result<Lock, String> {
         let path = wal.with_extension("lock");
         std::fs::create_dir_all(wal.parent().unwrap()).map_err(|e| e.to_string())?;
         for _ in 0..200 {

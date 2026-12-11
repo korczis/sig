@@ -19,13 +19,13 @@ pub struct Tool {
     pub open_world: bool,
 }
 
-fn object(props: Value, required: &[&str]) -> Value {
+pub(crate) fn object(props: Value, required: &[&str]) -> Value {
     json!({"type": "object", "properties": props, "required": required,
            "additionalProperties": false})
 }
 
 /// An output schema: an object with these properties required, others allowed.
-fn shape(props: Value, required: &[&str]) -> Value {
+pub(crate) fn shape(props: Value, required: &[&str]) -> Value {
     json!({"type": "object", "properties": props, "required": required})
 }
 
@@ -523,10 +523,18 @@ pub const TOOLS: &[Tool] = &[
     },
 ];
 
-/// `tools/list`.
-pub fn list() -> Vec<Value> {
+/// Every tool: this table's, then the LLM, chat, agent and prompt tools' own tables.
+pub fn all() -> impl Iterator<Item = &'static Tool> {
     TOOLS
         .iter()
+        .chain(super::llm::TOOLS)
+        .chain(super::chat::TOOLS)
+        .chain(super::agents::TOOLS)
+}
+
+/// `tools/list`.
+pub fn list() -> Vec<Value> {
+    all()
         .map(|t| {
             json!({
                 "name": t.name,
@@ -563,8 +571,7 @@ fn redact(v: &Value) -> Value {
 /// tool's own answer is a result, `isError` when it refused.
 pub fn call(ctx: &Ctx, params: &Value) -> Result<Value, RpcError> {
     let name = params["name"].as_str().unwrap_or_default();
-    let tool = TOOLS
-        .iter()
+    let tool = all()
         .find(|t| t.name == name)
         .ok_or_else(|| invalid_params(format!("unknown tool '{name}'")))?;
     let args = match params.get("arguments") {
@@ -588,6 +595,9 @@ pub fn call(ctx: &Ctx, params: &Value) -> Result<Value, RpcError> {
 fn run(ctx: &Ctx, name: &str, a: &Value) -> Result<Value, Refusal> {
     match name {
         n if n.starts_with("osint_") => super::osint::run(ctx, n, a),
+        n if n.starts_with("llm_") => super::llm::run(ctx, n, a),
+        n if n.starts_with("chat_") => super::chat::run(ctx, n, a),
+        n if n.starts_with("agents_") || n.starts_with("prompts_") => super::agents::run(ctx, n, a),
         "port_status" => port_status(ctx, a),
         "bb_put" | "bb_get" | "bb_list" | "bb_search" | "bb_verify" | "bb_stats" => {
             bb(ctx, name, a)
@@ -815,7 +825,7 @@ mod tests {
     #[test]
     fn every_schema_uses_only_the_checked_subset() {
         let mut names = std::collections::BTreeSet::new();
-        for t in TOOLS {
+        for t in all() {
             assert!(names.insert(t.name), "duplicate tool {}", t.name);
             let mut bad = vec![];
             schema::unsupported(&(t.input)(), t.name, &mut bad);

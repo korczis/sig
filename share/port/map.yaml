@@ -355,8 +355,8 @@ areas:
     wave: 3
     reason: >-
       Pages cannot accept writes or hold streams; emitting to the blackboard, subscribing and
-      asking an LLM become tools of a stdio MCP server, `sig mcp`, whose input and output
-      schemas take the place of the controllers' OpenApiSpex schemas.
+      asking an LLM become tools of a stdio MCP server, `sig mcp` (`bb_*`, `chat_message`),
+      whose input and output schemas take the place of the controllers' OpenApiSpex schemas.
 
   - id: osint-pages
     title: OSINT pages (/osint, /osint/search)
@@ -430,7 +430,11 @@ areas:
     wave: 3
     reason: >-
       A live LLM conversation needs a key and a process; it becomes `sig chat` on the owner's
-      machine rather than a public page.
+      machine rather than a public page: channels with their IRC commands, direct messages
+      with users and assistants, a `repl` session holding its presence, and the backends'
+      health, breakers and test call. Dropped as UI only: the styling (colours, avatars), the
+      flash, the server push of other sessions' messages (a `repl` prints them when it reads
+      its next line) and the five-second auto-refresh of the management view.
 
   - id: node-dashboards
     title: Dashboards of the running BEAM node (/dashboard, /health, /monitoring)

@@ -43,6 +43,21 @@ The Sig MVP demonstrates a **functional multi-agent cognitive architecture** tha
 - [x] `.github/workflows/pages.yml` deploys it on every push to main: CI, build, deploy to
   GitHub Pages, then the production verification (`verify.yml`).
 
+### Chat, LLM and agents in Rust: `sig chat` and the MCP tools (2026-12-11)
+
+- [x] `sig chat` (port area `chat-surfaces`, the `/chat`, `/dm` and `/llm` pages): channels
+  with the IRC commands (`/help`, `/join`, `/nick`, `/me`, `/agents`, `/clear`,
+  `/channels`), an LLM answering in `#claude`, `#chatgpt`, `#ollama` and `#lm-studio` or when
+  asked (`ask --backend`), direct messages with users and `<backend>-assistant`, the
+  backends' health, breakers and test call (`backends --test`), and a `repl` session that
+  holds its nickname's presence; the chat in `$SIG_HOME/chat/chat.json`
+- [x] `sig mcp` serves `chat_message` (the port of `POST /api/chat/:channel/message`, port
+  area `api-live` complete), `chat_history`, `llm_backends|complete|health|cost`,
+  `agents_list|traits|coordinate|status` and `prompts_list|show`
+- [x] No LLM request leaves the machine without the backend's key in the environment (a
+  keyless local backend only on the loopback), refused before anything is sent or posted;
+  tested over stdio and on the binary with the test backend and recorded replies only
+
 ### OSINT in Rust: providers as data (2026-12-11)
 
 - [x] `crates/sig-osint`: the OSINT core without I/O (native and wasm32): request plans,

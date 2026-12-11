@@ -79,7 +79,7 @@ fn parse(args: &[String]) -> Result<Args, String> {
     Ok(a)
 }
 
-fn now_ms() -> i64 {
+pub(crate) fn now_ms() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| d.as_millis() as i64)
@@ -134,6 +134,87 @@ fn json_arg(arg: Option<&String>, what: &str) -> Result<Value, String> {
     serde_json::from_str(&text).map_err(|e| format!("{what}: {e}"))
 }
 
+/// The trait catalogue, or one category of it.
+pub(crate) fn traits(category: Option<&str>) -> Result<Value, String> {
+    let mut req = json!({"op": "agents.traits"});
+    if let Some(c) = category {
+        req["category"] = json!(c);
+    }
+    sig_agents::ops::eval(&req)
+}
+
+/// The pool, the coordinations' ids and the metrics.
+pub(crate) fn list(home: &Path) -> Result<Value, String> {
+    let e = load(home)?;
+    Ok(
+        json!({"agents": e.pool.list(), "coordinations": e.coordinations.keys().collect::<Vec<_>>(),
+               "metrics": e.metrics}),
+    )
+}
+
+/// Where a coordination's tasks live and who writes them.
+pub(crate) struct Place<'a> {
+    pub home: &'a Path,
+    pub share: &'a Path,
+    pub board: &'a str,
+    pub subject: &'a str,
+}
+
+/// Plan a task over the pool and post its work on the board; `outcome: failed` when no
+/// agent fits.
+pub(crate) fn coordinate(
+    at: &Place,
+    task: Value,
+    strategy: Option<&str>,
+    max_agents: Option<usize>,
+    now: i64,
+) -> Result<Value, String> {
+    let task: Task = serde_json::from_value(task).map_err(|e| format!("task: {e}"))?;
+    let strategy: Option<Strategy> = match strategy {
+        Some(s) => {
+            Some(serde_json::from_value(json!(s)).map_err(|_| format!("unknown strategy {s}"))?)
+        }
+        None => None,
+    };
+    let opts = Options {
+        strategy,
+        max_agents,
+        deadline: None,
+    };
+    let tables = Tables::builtin();
+    let id = format!(
+        "coord_{}{}",
+        sig_blackboard::base36(now.max(0) as u64),
+        sig_blackboard::base36(std::process::id() as u64)
+    );
+    let mut e = load(at.home)?;
+    let c = match e.coordinate(&tables, &id, task, &opts, now) {
+        Ok(c) => c.clone(),
+        Err(err) => return Ok(failed(err)),
+    };
+    let tasks = crate::bb::with_board(at.home, at.share, at.board, |b| {
+        lifecycle::start(b, &tables, &c, at.subject, now)
+    })?;
+    save(at.home, &e)?;
+    Ok(
+        json!({"coordination": id, "strategy": c.plan.strategy, "agents": c.agents,
+               "tasks": tasks, "work": c.plan.work_items(), "board": at.board}),
+    )
+}
+
+/// A coordination's tasks on the board and the status they give it.
+pub(crate) fn status(at: &Place, id: &str, now: i64) -> Result<Value, String> {
+    let st = crate::bb::with_board(at.home, at.share, at.board, |b| {
+        Ok(lifecycle::status(b, id, at.subject, now))
+    })?;
+    let mut e = load(at.home)?;
+    if e.status(id).is_some() {
+        e.set_status(id, st["status"].as_str().unwrap_or("executing"))?;
+        save(at.home, &e)?;
+    }
+    Ok(st)
+}
+
 pub fn main(home: &Path, share: &Path, args: &[String]) -> Result<Value, String> {
     if let Some(kind @ ("society" | "osint")) = args.first().map(String::as_str) {
         let search = crate::society::osint_search(share);
@@ -142,7 +223,6 @@ pub fn main(home: &Path, share: &Path, args: &[String]) -> Result<Value, String>
     let a = parse(args)?;
     let cmd = a.positional.first().map(String::as_str).ok_or(USAGE)?;
     let board = a.board.clone().unwrap_or_else(|| "default".into());
-    let tables = Tables::builtin();
     let now = now_ms();
     let arg = |i: usize, what: &str| {
         a.positional
@@ -151,13 +231,7 @@ pub fn main(home: &Path, share: &Path, args: &[String]) -> Result<Value, String>
             .ok_or(format!("{what} needed; {USAGE}"))
     };
     let answer = match cmd {
-        "traits" => {
-            let mut req = json!({"op": "agents.traits"});
-            if let Some(c) = &a.category {
-                req["category"] = json!(c);
-            }
-            sig_agents::ops::eval(&req)?
-        }
+        "traits" => traits(a.category.as_deref())?,
         "templates" => json!({"templates": templates(home)?.templates}),
         "register" => {
             let id = arg(1, "agent id")?;
@@ -186,54 +260,26 @@ pub fn main(home: &Path, share: &Path, args: &[String]) -> Result<Value, String>
             save(home, &e)?;
             json!({"registered": agent})
         }
-        "list" => {
-            let e = load(home)?;
-            json!({"agents": e.pool.list(), "coordinations": e.coordinations.keys().collect::<Vec<_>>(),
-                   "metrics": e.metrics})
-        }
+        "list" => list(home)?,
         "coordinate" => {
-            let task: Task = serde_json::from_value(json_arg(a.positional.get(1), "task")?)
-                .map_err(|e| format!("task: {e}"))?;
-            let strategy: Option<Strategy> = match &a.strategy {
-                Some(s) => Some(
-                    serde_json::from_value(json!(s))
-                        .map_err(|_| format!("unknown strategy {s}"))?,
-                ),
-                None => None,
+            let task = json_arg(a.positional.get(1), "task")?;
+            let at = Place {
+                home,
+                share,
+                board: &board,
+                subject: "owner",
             };
-            let opts = Options {
-                strategy,
-                max_agents: a.max_agents,
-                deadline: None,
-            };
-            let id = format!(
-                "coord_{}{}",
-                sig_blackboard::base36(now.max(0) as u64),
-                sig_blackboard::base36(std::process::id() as u64)
-            );
-            let mut e = load(home)?;
-            let c = match e.coordinate(&tables, &id, task, &opts, now) {
-                Ok(c) => c.clone(),
-                Err(err) => return Ok(failed(err)),
-            };
-            let tasks = crate::bb::with_board(home, share, &board, |b| {
-                lifecycle::start(b, &tables, &c, "owner", now)
-            })?;
-            save(home, &e)?;
-            json!({"coordination": id, "strategy": c.plan.strategy, "agents": c.agents,
-                   "tasks": tasks, "work": c.plan.work_items(), "board": board})
+            coordinate(&at, task, a.strategy.as_deref(), a.max_agents, now)?
         }
         "status" => {
             let id = arg(1, "coordination id")?;
-            let st = crate::bb::with_board(home, share, &board, |b| {
-                Ok(lifecycle::status(b, &id, "owner", now))
-            })?;
-            let mut e = load(home)?;
-            if e.status(&id).is_some() {
-                e.set_status(&id, st["status"].as_str().unwrap_or("executing"))?;
-                save(home, &e)?;
-            }
-            st
+            let at = Place {
+                home,
+                share,
+                board: &board,
+                subject: "owner",
+            };
+            status(&at, &id, now)?
         }
         "claim" | "complete" | "fail" => {
             let task_id = arg(1, "task id")?;

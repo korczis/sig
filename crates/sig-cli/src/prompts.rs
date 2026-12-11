@@ -69,7 +69,7 @@ fn parse(args: &[String]) -> Result<Args, String> {
     Ok(a)
 }
 
-fn categories(share: &Path) -> BTreeMap<String, String> {
+pub(crate) fn categories(share: &Path) -> BTreeMap<String, String> {
     let path = share.join("prompts/categories.yaml");
     std::fs::read_to_string(path)
         .ok()
@@ -293,6 +293,17 @@ fn now_iso() -> String {
     )
 }
 
+/// One prompt by `<category>/<name>`, with its content; only a prompt [`discover`] finds.
+pub fn show(dir: &Path, id: &str) -> Result<Value, String> {
+    let (cat, name) = id.split_once('/').ok_or(USAGE)?;
+    let p = discover(dir, Some(cat))
+        .into_iter()
+        .find(|p| p.name == name)
+        .ok_or_else(|| format!("no prompt {id} under {}", dir.display()))?;
+    let content = std::fs::read_to_string(&p.path).map_err(|e| e.to_string())?;
+    Ok(json!({"prompt": p, "content": content}))
+}
+
 pub fn main(share: &Path, args: &[String]) -> Result<Option<Value>, String> {
     let a = parse(args)?;
     let dir = a.dir.clone().unwrap_or_else(|| PathBuf::from("prompts"));
@@ -322,13 +333,7 @@ pub fn main(share: &Path, args: &[String]) -> Result<Option<Value>, String> {
         }
         Some("show") => {
             let id = a.positional.get(1).ok_or(USAGE)?;
-            let (cat, name) = id.split_once('/').ok_or(USAGE)?;
-            let p = discover(&dir, Some(cat))
-                .into_iter()
-                .find(|p| p.name == name)
-                .ok_or_else(|| format!("no prompt {id} under {}", dir.display()))?;
-            let content = std::fs::read_to_string(&p.path).map_err(|e| e.to_string())?;
-            Ok(Some(json!({"prompt": p, "content": content})))
+            Ok(Some(show(&dir, id)?))
         }
         _ => Err(USAGE.into()),
     }

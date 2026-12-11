@@ -24,6 +24,8 @@
 //! sig llm <backends|complete|test|health|models|cost|benchmark|breakers|build|smoke>
 //!                                   LLM access, keys from the environment (see `llm.rs`)
 //! sig prompts <list|show>           the prompts under prompts/ (see `prompts.rs`)
+//! sig chat <channels|history|send|ask|dm|agents|backends|repl>
+//!                                   the chat, its IRC commands and the LLM in it (`chat.rs`)
 //! sig agents <traits|templates|register|list|coordinate|status|claim|complete|fail|society|osint>
 //!                                   agents and their coordinations on the Blackboard (`agents.rs`)
 //! ```
@@ -31,6 +33,7 @@
 mod agents;
 mod api;
 mod bb;
+mod chat;
 mod config;
 mod dev;
 mod docs;
@@ -65,7 +68,8 @@ const USAGE: &str = "usage:
   sig api build [--out DIR] [--base PATH] [--revision SHA] [--root DIR]
   sig llm <backends|complete|test|health|models|cost|benchmark|breakers|build|smoke>
   sig prompts <list|show> [--dir DIR]
-  sig agents <traits|templates|register|list|coordinate|status|claim|complete|fail|society|osint>";
+  sig agents <traits|templates|register|list|coordinate|status|claim|complete|fail|society|osint>
+  sig chat <channels|history|send|ask|dm|agents|backends|repl> [--as NICK] [--backend B]";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -104,6 +108,11 @@ fn main() -> ExitCode {
             Err(e) => Err(e),
         },
         Some("agents") => agents::main(&home, &share(), &args[1..]),
+        Some("chat") => match chat::main(&home, &share(), &args[1..]) {
+            Ok(None) => return ExitCode::SUCCESS,
+            Ok(Some(v)) => Ok(v),
+            Err(e) => Err(e),
+        },
         Some("prompts") => match prompts::main(&share(), &args[1..]) {
             Ok(None) => return ExitCode::SUCCESS,
             Ok(Some(v)) => Ok(v),
