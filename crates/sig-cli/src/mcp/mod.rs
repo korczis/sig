@@ -21,6 +21,7 @@
 //! from its `pagination.next_seq` (the bootstrap replay `since_seq` gave, without a held
 //! stream; stdio cannot push to a client that did not ask).
 //!
+//! port: SigWeb.BlackboardController, SigWeb.SSE
 
 pub mod schema;
 pub mod tools;

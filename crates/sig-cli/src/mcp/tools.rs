@@ -4,6 +4,7 @@
 
 use super::{invalid_params, resource_not_found, schema, Ctx, RpcError};
 use serde_json::{json, Value};
+use sig_blackboard::doc::Filter;
 
 /// A tool's descriptor: what `tools/list` announces and `tools/call` checks against.
 pub struct Tool {
@@ -13,6 +14,8 @@ pub struct Tool {
     pub input: fn() -> Value,
     pub output: fn() -> Value,
     pub read_only: bool,
+    /// It may replace or remove what is there (`bb_put` replaces a document with its id).
+    pub destructive: bool,
     pub open_world: bool,
 }
 
@@ -45,9 +48,22 @@ macro_rules! entity_tool {
             },
             output: || shape(json!({}), &[]),
             read_only: true,
+            destructive: false,
             open_world: true,
         }
     };
+}
+
+/// The Blackboard tools' common argument: the board (default: the server's `--board`).
+fn board_prop() -> Value {
+    json!({"type": "string", "minLength": 1,
+           "description": "The board: letters, digits, '-' and '_' (default: the server's --board)."})
+}
+
+fn filters_prop() -> Value {
+    json!({"type": "array", "items": {"type": "object"},
+           "description": "Filters, each one key: {\"ns\": s}, {\"kind\": s}, {\"bb_id\": s}, \
+               {\"tags_in\": [s]}, {\"index\": [key, value]}, {\"index_in\": [key, [values]]}."})
 }
 
 pub const TOOLS: &[Tool] = &[
@@ -74,6 +90,7 @@ pub const TOOLS: &[Tool] = &[
             )
         },
         read_only: true,
+        destructive: false,
         open_world: false,
     },
     Tool {
@@ -95,6 +112,7 @@ pub const TOOLS: &[Tool] = &[
             )
         },
         read_only: true,
+        destructive: false,
         open_world: false,
     },
     Tool {
@@ -126,6 +144,7 @@ pub const TOOLS: &[Tool] = &[
             )
         },
         read_only: true,
+        destructive: false,
         open_world: true,
     },
     entity_tool!(
@@ -173,6 +192,128 @@ pub const TOOLS: &[Tool] = &[
             )
         },
         read_only: true,
+        destructive: false,
+        open_world: false,
+    },
+    Tool {
+        name: "bb_put",
+        title: "Blackboard: put a document",
+        description: "Create or replace a document on the Blackboard (sig bb put; the port of \
+            POST /api/blackboard/emit): the policy decides for the server's subject, the write \
+            is appended to the board's hash-chained WAL in $SIG_HOME and fsynced. A document \
+            needs `value`; id (generated when absent), bb_id (the topic), ns, kind, meta \
+            (tags, ttl), indexes and refs are optional. Answers the stored document and its \
+            WAL sequence; a policy denial or a corrupt WAL is a refusal.",
+        input: || {
+            object(
+                json!({"doc": {"type": "object", "required": ["value"],
+                               "description": "The document: {value, id?, bb_id?, ns?, kind?, meta?, indexes?, refs?}."},
+                       "board": board_prop()}),
+                &["doc"],
+            )
+        },
+        output: || {
+            shape(
+                json!({"doc": {"type": "object"}, "wal_seq": {"type": "integer"}}),
+                &["doc", "wal_seq"],
+            )
+        },
+        read_only: false,
+        destructive: true,
+        open_world: false,
+    },
+    Tool {
+        name: "bb_get",
+        title: "Blackboard: get a document",
+        description: "One document by id (sig bb get), as the server's subject may read it; an \
+            unknown or expired id is a not_found refusal.",
+        input: || {
+            object(
+                json!({"id": {"type": "string", "minLength": 1}, "board": board_prop()}),
+                &["id"],
+            )
+        },
+        output: || shape(json!({"doc": {"type": "object"}}), &["doc"]),
+        read_only: true,
+        destructive: false,
+        open_world: false,
+    },
+    Tool {
+        name: "bb_list",
+        title: "Blackboard: list documents",
+        description: "One page of documents, oldest first (sig bb list; the port of GET \
+            /api/blackboard/messages and /entries): ns and topic (bb_id) narrow it, `since` \
+            starts after a sequence number, limit is at most 500 (default 100). Poll from \
+            pagination.next_seq to follow a topic, as the SSE subscription did.",
+        input: || {
+            object(
+                json!({
+                    "ns": {"type": "string", "minLength": 1},
+                    "topic": {"type": "string", "minLength": 1, "description": "The board topic (bb_id)."},
+                    "kind": {"type": "string", "minLength": 1},
+                    "filters": filters_prop(),
+                    "since": {"type": "integer", "minimum": 0, "description": "Only documents with a greater seq."},
+                    "limit": {"type": "integer", "minimum": 1, "maximum": 500},
+                    "board": board_prop(),
+                }),
+                &[],
+            )
+        },
+        output: || {
+            shape(
+                json!({"items": {"type": "array"}, "pagination": {"type": "object"}}),
+                &["items", "pagination"],
+            )
+        },
+        read_only: true,
+        destructive: false,
+        open_world: false,
+    },
+    Tool {
+        name: "bb_search",
+        title: "Blackboard: search documents",
+        description: "Documents whose search text holds every term of the query, most \
+            occurrences first (sig bb search), narrowed by filters.",
+        input: || {
+            object(
+                json!({"query": {"type": "string", "minLength": 1}, "filters": filters_prop(),
+                       "limit": {"type": "integer", "minimum": 1, "maximum": 500},
+                       "board": board_prop()}),
+                &["query"],
+            )
+        },
+        output: || shape(json!({"items": {"type": "array"}}), &["items"]),
+        read_only: true,
+        destructive: false,
+        open_world: false,
+    },
+    Tool {
+        name: "bb_verify",
+        title: "Blackboard: verify the WAL",
+        description: "The integrity of the board's WAL (sig bb verify): the hash chain, the \
+            last sequence and head, and outcome ok or failed with the first broken lines. A \
+            broken WAL is reported, not refused; `sig bb repair` keeps its good prefix.",
+        input: || object(json!({"board": board_prop()}), &[]),
+        output: || {
+            shape(
+                json!({"integrity": {"type": "object"}, "last_seq": {"type": "integer"},
+                       "head": {"type": "string"}, "outcome": {"type": "string", "enum": ["ok", "failed"]}}),
+                &["integrity", "last_seq", "head", "outcome"],
+            )
+        },
+        read_only: true,
+        destructive: false,
+        open_world: false,
+    },
+    Tool {
+        name: "bb_stats",
+        title: "Blackboard: statistics",
+        description: "The board's statistics (sig bb stats; the port of GET \
+            /api/blackboard/health and /stats): documents, engine, topics and the WAL.",
+        input: || object(json!({"board": board_prop()}), &[]),
+        output: || shape(json!({}), &[]),
+        read_only: true,
+        destructive: false,
         open_world: false,
     },
     Tool {
@@ -197,6 +338,7 @@ pub const TOOLS: &[Tool] = &[
             )
         },
         read_only: true,
+        destructive: false,
         open_world: false,
     },
     Tool {
@@ -226,6 +368,7 @@ pub const TOOLS: &[Tool] = &[
             )
         },
         read_only: true,
+        destructive: false,
         open_world: false,
     },
 ];
@@ -244,7 +387,7 @@ pub fn list() -> Vec<Value> {
                 "annotations": {
                     "title": t.title,
                     "readOnlyHint": t.read_only,
-                    "destructiveHint": false,
+                    "destructiveHint": t.destructive,
                     "idempotentHint": t.read_only,
                     "openWorldHint": t.open_world,
                 },
@@ -333,6 +476,9 @@ fn run(ctx: &Ctx, name: &str, a: &Value) -> Result<Value, Refusal> {
             Ok(crate::osint::main(&ctx.share, &args)?)
         }
         "port_status" => port_status(ctx, a),
+        "bb_put" | "bb_get" | "bb_list" | "bb_search" | "bb_verify" | "bb_stats" => {
+            bb(ctx, name, a)
+        }
         "dev_envrc" => {
             let spec = crate::dev::spec::load(&ctx.share, &ctx.home)?;
             let text = a["text"].as_str().unwrap_or_default();
@@ -373,6 +519,42 @@ fn run(ctx: &Ctx, name: &str, a: &Value) -> Result<Value, Refusal> {
         }
         other => Err(format!("unknown tool {other}").into()),
     }
+}
+
+/// A Blackboard tool through `sig bb`'s own path (WAL, lock, policy), as the server's subject.
+fn bb(ctx: &Ctx, name: &str, a: &Value) -> Result<Value, Refusal> {
+    let cmd = name.trim_start_matches("bb_");
+    let operand = match cmd {
+        "put" => vec![a["doc"].to_string()],
+        "get" => vec![str(a, "id")],
+        "search" => vec![str(a, "query")],
+        _ => vec![],
+    };
+    let mut args = crate::bb::Args::new(cmd, &operand);
+    args.subject = ctx.subject.clone();
+    args.board = a["board"].as_str().unwrap_or(&ctx.board).to_string();
+    let mut filters = a["filters"].as_array().cloned().unwrap_or_default();
+    for (k, key) in [("ns", "ns"), ("topic", "bb_id"), ("kind", "kind")] {
+        if let Some(v) = a[k].as_str() {
+            filters.push(json!({key: v}));
+        }
+    }
+    for f in &filters {
+        // the store ignores a filter it does not know; a caller is told instead
+        if matches!(Filter::parse(f), Filter::Unknown) {
+            return Err(format!("unknown_filter: {f}").into());
+        }
+    }
+    args.filters = Filter::parse_all(Some(&Value::Array(filters)));
+    args.since = a["since"].as_u64();
+    args.limit = a["limit"].as_u64().map(|n| n as usize);
+    let v = crate::bb::exec(&ctx.home, &ctx.share, &args)?.unwrap_or(Value::Null);
+    if v["outcome"] == json!("failed") && cmd != "verify" {
+        let mut e = v;
+        e.as_object_mut().map(|o| o.remove("outcome"));
+        return Err(Refusal(e));
+    }
+    Ok(v)
 }
 
 fn str(a: &Value, k: &str) -> String {

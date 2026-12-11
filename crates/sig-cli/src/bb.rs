@@ -39,30 +39,42 @@ const USAGE: &str =
     "usage: sig bb <put|get|update|delete|list|search|project|tail|replay|verify|repair|stats> \
 [--board NAME] [--as SUBJECT] (see `sig bb` in crates/sig-cli/src/bb.rs)";
 
-struct Args {
-    positional: Vec<String>,
-    board: String,
-    subject: String,
-    filters: Vec<Filter>,
-    since: Option<u64>,
-    limit: Option<usize>,
-    rev: Option<u64>,
-    n: usize,
-    follow: bool,
+/// One invocation: the command and its operands (`positional`), and the options. `sig mcp`
+/// builds it directly, so an operand is never read as a flag.
+pub struct Args {
+    pub positional: Vec<String>,
+    pub board: String,
+    pub subject: String,
+    pub filters: Vec<Filter>,
+    pub since: Option<u64>,
+    pub limit: Option<usize>,
+    pub rev: Option<u64>,
+    pub n: usize,
+    pub follow: bool,
+}
+
+impl Args {
+    /// `cmd` with `operands` on the default board, as `owner`, without options.
+    pub fn new(cmd: &str, operands: &[String]) -> Args {
+        let mut positional = vec![cmd.to_string()];
+        positional.extend_from_slice(operands);
+        Args {
+            positional,
+            board: "default".into(),
+            subject: "owner".into(),
+            filters: vec![],
+            since: None,
+            limit: None,
+            rev: None,
+            n: 10,
+            follow: false,
+        }
+    }
 }
 
 fn parse(args: &[String]) -> Result<Args, String> {
-    let mut a = Args {
-        positional: vec![],
-        board: "default".into(),
-        subject: "owner".into(),
-        filters: vec![],
-        since: None,
-        limit: None,
-        rev: None,
-        n: 10,
-        follow: false,
-    };
+    let mut a = Args::new("", &[]);
+    a.positional.clear();
     let mut it = args.iter();
     while let Some(x) = it.next() {
         let mut val = |flag: &str| {
@@ -89,14 +101,6 @@ fn parse(args: &[String]) -> Result<Args, String> {
             "--follow" | "-f" => a.follow = true,
             _ => a.positional.push(x.clone()),
         }
-    }
-    if a.board.is_empty()
-        || !a
-            .board
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
-    {
-        return Err("--board: letters, digits, '-' and '_' only".into());
     }
     Ok(a)
 }
@@ -204,7 +208,20 @@ fn append(path: &Path, wal: &Wal, from: u64) -> Result<(), String> {
 }
 
 pub fn main(home: &Path, share: &Path, args: &[String]) -> Result<Option<Value>, String> {
-    let a = parse(args)?;
+    exec(home, share, &parse(args)?)
+}
+
+/// Run one parsed invocation: replay the board's WAL, apply the operation under the policy,
+/// append what it committed. `None` when the command printed its own output (`tail`).
+pub fn exec(home: &Path, share: &Path, a: &Args) -> Result<Option<Value>, String> {
+    if a.board.is_empty()
+        || !a
+            .board
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+    {
+        return Err("--board: letters, digits, '-' and '_' only".into());
+    }
     let cmd = a.positional.first().map(String::as_str).ok_or(USAGE)?;
     let path = home
         .join("blackboard")

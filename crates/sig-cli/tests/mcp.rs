@@ -105,6 +105,12 @@ fn initialize_negotiates_and_lists_the_tools_with_schemas() {
         "osint_entity",
         "osint_relationships",
         "osint_documents",
+        "bb_put",
+        "bb_get",
+        "bb_list",
+        "bb_search",
+        "bb_verify",
+        "bb_stats",
         "port_status",
         "dev_envrc",
         "plan_verify",
@@ -523,4 +529,142 @@ fn osint_search_and_entity_over_a_recorded_registry() {
         (Some("dic"), Some("00177041"))
     );
     assert_eq!(out[11]["error"]["code"], -32602);
+}
+
+#[test]
+fn the_blackboard_tools_write_the_wal_and_answer_from_it() {
+    let h = home();
+    let task = json!({"id": "t1", "bb_id": "work", "ns": "tasks", "kind": "task",
+                      "value": {"title": "Review the parser", "status": "pending"}});
+    let note = json!({"id": "n1", "bb_id": "chat", "ns": "notes",
+                      "value": {"text": "parser review scheduled"}});
+    let out = session(
+        h.path(),
+        &[
+            call(1, "bb_put", json!({"doc": task})),
+            call(2, "bb_put", json!({"doc": note})),
+            call(3, "bb_get", json!({"id": "t1"})),
+            call(4, "bb_list", json!({"ns": "tasks", "topic": "work"})),
+            call(5, "bb_list", json!({"ns": "notes", "since": 0, "limit": 1})),
+            call(6, "bb_search", json!({"query": "parser", "limit": 10})),
+            call(
+                7,
+                "bb_search",
+                json!({"query": "parser", "filters": [{"ns": "notes"}]}),
+            ),
+            call(8, "bb_verify", json!({})),
+            call(9, "bb_stats", json!({})),
+            call(10, "bb_get", json!({"id": "nope"})),
+            call(11, "bb_put", json!({"doc": {"id": "x"}})),
+            call(12, "bb_list", json!({"filters": [{"colour": "red"}]})),
+            call(13, "bb_list", json!({"board": "../etc"})),
+            call(14, "bb_put", json!({"doc": "not an object"})),
+            call(15, "bb_list", json!({"board": "other"})),
+            call(16, "bb_list", json!({"ns": "notes", "since": 1})),
+        ],
+    );
+    let put = ok(&out[0]);
+    assert_eq!(
+        (put["wal_seq"].as_u64(), put["doc"]["seq"].as_u64()),
+        (Some(1), Some(1))
+    );
+    assert_eq!(ok(&out[1])["wal_seq"], 2);
+    assert_eq!(ok(&out[2])["doc"]["value"]["title"], "Review the parser");
+    let listed = ok(&out[3]);
+    assert_eq!(listed["items"].as_array().unwrap().len(), 1);
+    assert_eq!(listed["items"][0]["id"], "t1");
+    assert_eq!(listed["pagination"]["total_count"], 1);
+    let page = ok(&out[4]);
+    assert_eq!(page["items"][0]["id"], "n1");
+    assert_eq!(page["pagination"]["next_seq"], 2, "{page}");
+    let hits = ok(&out[5])["items"].as_array().unwrap().clone();
+    assert_eq!(hits.len(), 2);
+    let notes = ok(&out[6])["items"].as_array().unwrap().clone();
+    assert_eq!((notes.len(), notes[0]["id"].as_str()), (1, Some("n1")));
+    let verify = ok(&out[7]);
+    assert_eq!(
+        (verify["outcome"].as_str(), verify["last_seq"].as_u64()),
+        (Some("ok"), Some(2))
+    );
+    assert_eq!(ok(&out[8])["docs"], 2, "{}", out[8]);
+    assert_eq!(refused(&out[9])["error"], "not_found");
+    assert_eq!(
+        out[10]["error"]["message"],
+        "arguments.doc: missing required property 'value'"
+    );
+    assert!(refused(&out[11])["error"]
+        .as_str()
+        .unwrap()
+        .starts_with("unknown_filter"));
+    assert!(refused(&out[12])["error"]
+        .as_str()
+        .unwrap()
+        .contains("--board"));
+    assert_eq!(out[13]["error"]["code"], -32602);
+    assert_eq!(ok(&out[14])["items"], json!([]));
+    let after = ok(&out[15]);
+    assert_eq!(
+        (
+            after["items"].clone(),
+            after["pagination"]["next_seq"].as_u64()
+        ),
+        (json!([]), Some(2))
+    );
+
+    // the WAL is sig bb's: a later session (and the CLI) replays it
+    let wal = h.path().join("blackboard/default.wal.jsonl");
+    assert_eq!(std::fs::read_to_string(&wal).unwrap().lines().count(), 2);
+    let again = session(h.path(), &[call(1, "bb_get", json!({"id": "n1"}))]);
+    assert_eq!(
+        ok(&again[0])["doc"]["value"]["text"],
+        "parser review scheduled"
+    );
+}
+
+#[test]
+fn the_server_acts_as_its_subject_under_the_policy() {
+    let h = home();
+    let mine = json!({"id": "s1", "ns": "agent:scout", "value": {"state": "ready"}});
+    let theirs = json!({"id": "s2", "ns": "tasks", "value": {"state": "stolen"}});
+    let lines: Vec<String> = [
+        call(1, "bb_put", json!({"doc": mine})),
+        call(2, "bb_put", json!({"doc": theirs})),
+        call(3, "bb_list", json!({})),
+    ]
+    .iter()
+    .map(Value::to_string)
+    .collect();
+    let out = session_with(
+        h.path(),
+        &[],
+        &["--as", "agent:scout", "--board", "field"],
+        &lines,
+    );
+    assert_eq!(ok(&out[0])["doc"]["id"], "s1");
+    let denied = refused(&out[1]);
+    assert_eq!(denied["error"], "forbidden", "{denied}");
+    assert_eq!(ok(&out[2])["items"].as_array().unwrap().len(), 1);
+    assert!(h.path().join("blackboard/field.wal.jsonl").exists());
+    assert!(!h.path().join("blackboard/default.wal.jsonl").exists());
+}
+
+#[test]
+fn a_tampered_wal_is_reported_and_refuses_writes() {
+    let h = home();
+    let doc = json!({"id": "a", "value": {"n": 1}});
+    ok(&session(h.path(), &[call(1, "bb_put", json!({"doc": doc}))])[0]);
+    let wal = h.path().join("blackboard/default.wal.jsonl");
+    let text = std::fs::read_to_string(&wal).unwrap();
+    std::fs::write(&wal, text.replace("\"n\":1", "\"n\":2")).unwrap();
+    let out = session(
+        h.path(),
+        &[
+            call(1, "bb_verify", json!({})),
+            call(2, "bb_put", json!({"doc": {"id": "b", "value": 1}})),
+        ],
+    );
+    let verify = ok(&out[0]);
+    assert_eq!(verify["outcome"], "failed");
+    assert_eq!(verify["integrity"]["ok"], false);
+    assert_eq!(refused(&out[1])["error"], "wal_corrupt");
 }

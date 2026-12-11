@@ -235,11 +235,20 @@ Or in a project's `.mcp.json`:
 | `osint_search` | **`query`**, `providers`, `max`, `timeout_ms`, `strategy` | the merged search: `results`, `metadata`, per-provider `providers` |
 | `osint_entity` | **`id`**, **`provider`**, `max` | one entity; `not_found` is a refusal |
 | `osint_relationships`, `osint_documents` | **`id`**, **`provider`**, `max` | `{provider, id, count, relationships \| documents}` |
+| `bb_put` | **`doc`** (needs `value`), `board` | `{doc, wal_seq}`: the stored document (port of `POST /api/blackboard/emit`) |
+| `bb_get` | **`id`**, `board` | `{doc}`; `not_found` is a refusal |
+| `bb_list` | `ns`, `topic`, `kind`, `filters`, `since`, `limit` (max 500), `board` | `{items, pagination}` (port of `messages` and `entries`; poll from `next_seq` instead of the SSE `subscribe`) |
+| `bb_search` | **`query`**, `filters`, `limit`, `board` | `{items}`, most matches first |
+| `bb_verify` | `board` | the WAL's integrity, `outcome` ok or failed |
+| `bb_stats` | `board` | documents, engine, topics, WAL (port of `health` and `stats`) |
 | `port_status` | `area`, `full` | the port ledger: totals, waves, areas, check (an area's modules, or everything) |
 | `dev_envrc` | **`text`** | the `.envrc` read as data: names and value kinds, never values |
 | `plan_verify` | **`steps`**, **`order`** | `{ok, edges}` or `{ok: false, error}` |
 
-Every tool's arguments are checked against its input schema before it runs (a failure is
+The Blackboard tools go through `sig bb`'s own path (the WAL in `$SIG_HOME/blackboard/`, its
+lock, the policy) and act as the subject the server was started with (`--as`, default
+`owner`), never one a caller names; a filter the store does not know is refused rather than
+ignored. Every tool's arguments are checked against its input schema before it runs (a failure is
 JSON-RPC `-32602`, as an unknown tool is); its answer is `structuredContent` (with the same
 JSON as text) conforming to its output schema, redacted as `sig dev` redacts; a refusal is a
 result with `isError: true` and `{"error": ...}`. Resources: `sig://osint/providers`,
