@@ -29,6 +29,15 @@ gates:
     job: gates
     runs: node scripts/gates/existence.mjs --self-test
     summary: the existence gate refuses a planted gap, a grown baseline and a stale entry in a temporary copy of the tree
+  # Line coverage per crate may only rise.
+  - id: coverage
+    job: coverage
+    runs: cargo llvm-cov --workspace --locked --json --summary-only --output-path target/coverage.json && bash scripts/gates/coverage.sh target/coverage.json
+    summary: cargo llvm-cov line coverage of each crate is at least its floor in scripts/gates/coverage-baseline.json
+  - id: coverage-self-test
+    job: gates
+    runs: bash scripts/gates/coverage.sh --self-test
+    summary: the coverage gate refuses a crate below its floor and a crate without one, on fake reports
   # Every command is documented and every Markdown link resolves.
   - id: docs
     job: gates
@@ -53,4 +62,4 @@ gates:
 classes:
   - id: everything
     paths: ['**']
-    gates: [rust, wasm, site, privacy, existence, existence-self-test, docs, docs-self-test, published-test]
+    gates: [rust, wasm, site, privacy, existence, existence-self-test, coverage, coverage-self-test, docs, docs-self-test, published-test]
