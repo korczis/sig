@@ -1,9 +1,9 @@
 {
   "name": "sig-e2e",
   "version": "1.0.0",
-  "description": "Production verification of the SIG GitHub Pages site: crawl, wasm demo, API, a11y",
+  "description": "Checks the SIG page in a real browser: locally before a merge, on production after a deploy",
   "private": true,
-  "license": "UNLICENSED",
+  "license": "MIT",
   "packageManager": "yarn@1.22.22",
   "engines": {
     "node": "26.15.0"

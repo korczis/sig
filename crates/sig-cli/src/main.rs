@@ -8,44 +8,12 @@
 //! sig evidence <run>                print a run's evidence
 //! sig dev <scan|list|inspect|doctor|diff|capabilities|activate|verify|rollback>
 //!                                   the SIG Dev Federation (see `dev/mod.rs`)
-//! sig port status [--json] [--check] the derived Elixir-to-Rust port ledger (`port/mod.rs`)
-//! sig docs <check|links|contents>   Markdown links and README contents (`docs/mod.rs`)
-//! sig site build [--out DIR] [--base PATH] [--docs DIR]
-//!                                   the static GitHub Pages site (`site.rs`, crate sig-site)
-//! sig bb <put|get|update|delete|list|search|project|tail|replay|verify|repair|stats>
-//!                                   the Blackboard over a WAL in $SIG_HOME (see `bb.rs`)
-//! sig osint <providers|normalize|search|bulk|report|entity|relationships|documents|health|
-//!            stats|generate|validate>
-//!                                   OSINT providers as data (see `osint/mod.rs`)
-//! sig mcp [--as SUBJECT] [--board NAME]
-//!                                   the MCP server over stdio (see `mcp/mod.rs`)
-//! sig api build [--out DIR] [--base PATH] [--revision SHA]
-//!                                   the static JSON API with OpenAPI 3.1 (see `api/mod.rs`)
-//! sig llm <backends|complete|test|health|models|cost|benchmark|breakers|build|smoke>
-//!                                   LLM access, keys from the environment (see `llm.rs`)
-//! sig prompts <list|show>           the prompts under prompts/ (see `prompts.rs`)
-//! sig chat <channels|history|send|ask|dm|agents|backends|repl>
-//!                                   the chat, its IRC commands and the LLM in it (`chat.rs`)
-//! sig agents <traits|templates|register|list|coordinate|status|claim|complete|fail|society|osint>
-//!                                   agents and their coordinations on the Blackboard (`agents.rs`)
 //! ```
 
-mod agents;
-mod api;
-mod bb;
-mod chat;
 mod config;
 mod dev;
-mod docs;
 mod host;
-mod llm;
-mod mcp;
-mod osint;
-mod port;
-mod prompts;
 mod run;
-mod site;
-mod society;
 
 use serde_json::{json, Value};
 use std::path::Path;
@@ -57,37 +25,10 @@ const USAGE: &str = "usage:
   sig run <kind> --text \"<intent>\"
   sig record <run> <step> <outcome> [key=value ...]
   sig evidence <run>
-  sig dev <scan|list|inspect|doctor|diff|capabilities|activate|verify|rollback>
-  sig port status [--root DIR] [--map FILE] [--json] [--out FILE] [--check]
-  sig docs <check|links|contents> [--strict] [--staged-only] [--root DIR]
-  sig site build [--root DIR] [--out DIR] [--base PATH] [--docs DIR]
-  sig bb <put|get|update|delete|list|search|project|tail|replay|verify|repair|stats>
-  sig osint <providers|normalize|search|bulk|report|entity|relationships|documents|health|
-             stats|generate|validate>
-  sig mcp [--as SUBJECT] [--board NAME]
-  sig api build [--out DIR] [--base PATH] [--revision SHA] [--root DIR]
-  sig llm <backends|complete|test|health|models|cost|benchmark|breakers|build|smoke>
-  sig prompts <list|show> [--dir DIR]
-  sig agents <traits|templates|register|list|coordinate|status|claim|complete|fail|society|osint>
-  sig chat <channels|history|send|ask|dm|agents|backends|repl> [--as NICK] [--backend B]";
+  sig dev <scan|list|inspect|doctor|diff|capabilities|activate|verify|rollback>";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if args.first().map(String::as_str) == Some("port") {
-        return port::main(&args[1..]);
-    }
-    if args.first().map(String::as_str) == Some("docs") {
-        return docs::main(&args[1..]);
-    }
-    if args.first().map(String::as_str) == Some("site") {
-        return site::main(&args[1..]);
-    }
-    if args.first().map(String::as_str) == Some("api") {
-        return api::main(&share(), &args[1..]);
-    }
-    if args.first().map(String::as_str) == Some("mcp") {
-        return mcp::main(config::home(), share(), &args[1..]);
-    }
     let home = config::home();
     let result = match args.first().map(String::as_str) {
         Some("setup") => setup(&home),
@@ -96,28 +37,6 @@ fn main() -> ExitCode {
         Some("record") => record(&home, &args[1..]),
         Some("evidence") => evidence(&home, &args[1..]),
         Some("dev") => dev::main(&home, &share(), &args[1..]),
-        Some("bb") => match bb::main(&home, &share(), &args[1..]) {
-            Ok(None) => return ExitCode::SUCCESS,
-            Ok(Some(v)) => Ok(v),
-            Err(e) => Err(e),
-        },
-        Some("osint") => osint::main(&share(), &args[1..]),
-        Some("llm") => match llm::main(&home, &share(), &args[1..]) {
-            Ok(None) => return ExitCode::SUCCESS,
-            Ok(Some(v)) => Ok(v),
-            Err(e) => Err(e),
-        },
-        Some("agents") => agents::main(&home, &share(), &args[1..]),
-        Some("chat") => match chat::main(&home, &share(), &args[1..]) {
-            Ok(None) => return ExitCode::SUCCESS,
-            Ok(Some(v)) => Ok(v),
-            Err(e) => Err(e),
-        },
-        Some("prompts") => match prompts::main(&share(), &args[1..]) {
-            Ok(None) => return ExitCode::SUCCESS,
-            Ok(Some(v)) => Ok(v),
-            Err(e) => Err(e),
-        },
         _ => Err(USAGE.into()),
     };
     match result {

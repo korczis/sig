@@ -3,8 +3,7 @@ name: CI
 # The gate in front of a merge and, called by pages.yml (`uses: ./.github/workflows/ci.yml`), the
 # gate in front of a deployment: the same jobs judge a pull request, a branch push and main.
 # Every toolchain comes from its one pin file, the file a developer's asdf reads too:
-# .tool-versions (Erlang, Elixir, Rust) and .node-version (Node.js). `mix node.validate` refuses
-# a workflow that sets a node version of its own, and each job checks the toolchain it got.
+# .tool-versions (Rust) and .node-version (Node.js); each job checks the toolchain it got.
 on:
   pull_request:
   push:
@@ -15,9 +14,8 @@ on:
 permissions:
   contents: read
 
-# A newer push to a pull request cancels the run it supersedes. A branch push and the pull
-# request run for the same commit are separate groups, so neither cancels the other (a cancelled
-# required check counts as failed), and a run for main or on demand is never cancelled.
+# A newer push to a pull request cancels the run it supersedes; a run for main or on demand is
+# never cancelled.
 concurrency:
   group: ci-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -27,94 +25,6 @@ env:
   LC_ALL: C.UTF-8
 
 jobs:
-  # Every Mix gate CLAUDE.md lists, then the whole suite. config/test.exs connects as
-  # postgres/postgres to DATABASE_HOST (default localhost) and names the database
-  # sig_test<MIX_TEST_PARTITION>; the `test` alias creates and migrates it.
-  elixir:
-    name: Elixir (gates and tests)
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    env:
-      MIX_ENV: test
-      MIX_TEST_PARTITION: _ci
-    services:
-      postgres:
-        image: postgres:18
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-    steps:
-      - uses: actions/checkout@v7
-      - uses: erlef/setup-beam@v1
-        id: beam
-        with:
-          version-file: .tool-versions
-          version-type: strict
-      - name: Cache deps and _build
-        uses: actions/cache@v6
-        with:
-          path: |
-            deps
-            _build
-          key: >-
-            mix-${{ runner.os }}-${{ steps.beam.outputs.otp-version }}-${{
-            steps.beam.outputs.elixir-version }}-${{ hashFiles('mix.lock') }}
-          restore-keys: |
-            mix-${{ runner.os }}-${{ steps.beam.outputs.otp-version }}-${{ steps.beam.outputs.elixir-version }}-
-      - name: Dependencies
-        run: mix deps.get
-      - name: Compile (warnings are errors)
-        run: mix compile --warnings-as-errors --force
-      - name: Format
-        run: mix format --check-formatted
-      - name: No unused dependency in mix.lock
-        run: mix deps.unlock --check-unused
-      - name: Dependency audit (advisories, retired packages)
-        run: |
-          mix deps.audit
-          mix hex.audit
-      - name: Credo (warnings and errors, as mix check.quick)
-        run: mix credo --strict --only=warning,error
-      - name: Naming and Mix task dot notation
-        run: |
-          mix naming.validate
-          mix validate.dot.notation --strict
-      - name: Every validation task (mix validate)
-        run: mix validate
-      # The Rust job runs the port of docs.validate and docs.sync (`sig docs check --strict`);
-      # these mix steps stay until the Elixir application retires (port wave 5).
-      - name: Documentation, ADRs and README contents
-        run: |
-          mix docs.validate --strict
-          mix adr.validate --strict
-          mix docs.sync --check
-      - name: OSINT providers (contract, generated stubs current)
-        run: |
-          mix osint.validate_providers --strict
-          mix osint.generate_providers --check
-      - name: Every route has a test
-        run: mix routes.test_coverage --check-coverage
-      - name: Node.js pins
-        run: mix node.validate
-      # mix test through ExCoveralls: the same run, with the coverage threshold of mix.exs and a
-      # Cobertura report (ADR-0052: test results and coverage are CI artifacts, not app pages)
-      - name: Test suite (warnings are errors) with coverage
-        run: mix coveralls.cobertura --warnings-as-errors
-      - name: Upload the coverage report
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: coverage
-          path: cover/cobertura.xml
-          if-no-files-found: warn
-
   # The Rust workspace (crates/sig-core, crates/sig-cli). The end-to-end tests in
   # crates/sig-cli/tests/e2e.rs need the majordomus CLI and an AlgoGlyph install, which a hosted
   # runner has neither of; they skip with the reason printed.
@@ -147,15 +57,6 @@ jobs:
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Tests
         run: cargo test --workspace --locked
-      # The wave-4 ports of the Mix governance tasks (share/port/map.yaml). `mix docs.validate
-      # --strict` and `mix docs.sync --check` stay in the elixir job until Elixir retires
-      # (port wave 5); both must pass meanwhile. A debug build, so it reuses what Tests compiled.
-      # `sig dev doctor --env` (mix env.check) judges a developer's machine, not a hosted runner
-      # (no DATABASE_URL, no Elixir here), so it runs from `just sig-env`, not from CI.
-      - name: Markdown links and README contents (sig docs check, ports docs.validate/docs.sync)
-        run: cargo run --locked --quiet -p sig-cli -- docs check --strict
-      - name: Port ledger (sig port status --check)
-        run: cargo run --locked --quiet -p sig-cli -- port status --check
 
   # sig-core as the wasm32 module, proved in Node with the same policy decisions as the native
   # tests (scripts/wasm.sh, scripts/wasm-check.mjs).
@@ -188,15 +89,12 @@ jobs:
       - name: Build and prove the module in Node
         run: ./scripts/wasm.sh
 
-  # The production asset build, as the Dockerfiles' node-deps and assets stages run it: Yarn
-  # installs assets/yarn.lock under the node .node-version pins, then mix runs tailwind, esbuild
-  # and phx.digest in MIX_ENV=prod. The prod compile proves config/prod.exs builds the app.
-  assets:
-    name: Production build (compile, assets)
+  # The SIG page: built by scripts/site.sh exactly as pages.yml builds it, then checked in a real
+  # browser by the same Playwright suite that verify.yml runs against production.
+  site:
+    name: Site (build, Playwright)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    env:
-      MIX_ENV: prod
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -206,38 +104,37 @@ jobs:
         run: |
           test "v$(cat .node-version)" = "$(node --version)" \
             || { echo "node $(node --version) is not .node-version $(cat .node-version)"; exit 1; }
-      - name: Yarn (the packageManager of assets/package.json)
+          command -v yarn >/dev/null || npm install --global yarn@1.22.22
+      - name: Flowbite (site/yarn.lock)
+        run: yarn --cwd site install --frozen-lockfile --non-interactive
+      - name: Build the page
+        run: ./scripts/site.sh _site "$GITHUB_SHA"
+      - name: Playwright suite (e2e/yarn.lock)
+        working-directory: e2e
         run: |
-          yarn_version="$(node -p 'require("./assets/package.json").packageManager.split("@")[1]')"
-          npm install --global "yarn@$yarn_version"
-          test "$(yarn --version)" = "$yarn_version"
-      - name: JavaScript packages from assets/yarn.lock
-        run: cd assets && yarn install --frozen-lockfile --non-interactive
-      - uses: erlef/setup-beam@v1
-        id: beam
+          yarn install --frozen-lockfile --non-interactive
+          yarn typecheck
+          npx playwright install --with-deps chromium
+      - name: The page in a real browser
+        working-directory: e2e
+        env:
+          BASE_URL: http://127.0.0.1:8099/
+          EXPECTED_SHA: ${{ github.sha }}
+          CI: 'true'
+        run: |
+          python3 -m http.server -d ../_site 8099 >/dev/null 2>&1 &
+          for _ in $(seq 1 20); do curl -fsS "$BASE_URL" >/dev/null && break; sleep 0.5; done
+          yarn test
+      - name: Upload the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v7
         with:
-          version-file: .tool-versions
-          version-type: strict
-      - name: Cache deps and _build
-        uses: actions/cache@v6
-        with:
+          name: playwright-report-ci
           path: |
-            deps
-            _build
-          key: >-
-            mix-prod-${{ runner.os }}-${{ steps.beam.outputs.otp-version }}-${{
-            steps.beam.outputs.elixir-version }}-${{ hashFiles('mix.lock') }}
-          restore-keys: |
-            mix-prod-${{ runner.os }}-${{ steps.beam.outputs.otp-version }}-${{ steps.beam.outputs.elixir-version }}-
-      - name: Dependencies (prod only)
-        run: mix deps.get --only prod
-      - name: Compile (prod, warnings are errors)
-        run: mix compile --warnings-as-errors --force
-      - name: Assets (tailwind, esbuild, phx.digest)
-        run: |
-          mix assets.setup
-          mix assets.deploy
-          test -s priv/static/cache_manifest.json
+            e2e/playwright-report/
+            e2e/test-results/
+          retention-days: 14
+          if-no-files-found: ignore
 
   # Rule project.no-private-data-public: no secret in any commit of the public history. gitleaks
   # (version and checksum pinned here) reads every commit the full clone fetched, with the

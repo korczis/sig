@@ -1,9 +1,0 @@
-FROM qwen2.5-coder:7b
-
-# Base Qwen2.5 Coder model without Prismatic customizations
-# Useful for comparison testing and experimentation
-
-# Basic parameters
-PARAMETER temperature 0.7
-PARAMETER top_p 0.9
-PARAMETER top_k 40
