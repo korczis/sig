@@ -21,6 +21,8 @@
 //!                                   the MCP server over stdio (see `mcp/mod.rs`)
 //! sig api build [--out DIR] [--base PATH] [--revision SHA]
 //!                                   the static JSON API with OpenAPI 3.1 (see `api/mod.rs`)
+//! sig llm <backends|complete|test|health|models|cost|benchmark|breakers|build|smoke>
+//!                                   LLM access, keys from the environment (see `llm.rs`)
 //! ```
 
 mod api;
@@ -29,6 +31,7 @@ mod config;
 mod dev;
 mod docs;
 mod host;
+mod llm;
 mod mcp;
 mod osint;
 mod port;
@@ -53,7 +56,8 @@ const USAGE: &str = "usage:
   sig osint <providers|normalize|search|bulk|report|entity|relationships|documents|health|
              stats|generate|validate>
   sig mcp [--as SUBJECT] [--board NAME]
-  sig api build [--out DIR] [--base PATH] [--revision SHA] [--root DIR]";
+  sig api build [--out DIR] [--base PATH] [--revision SHA] [--root DIR]
+  sig llm <backends|complete|test|health|models|cost|benchmark|breakers|build|smoke>";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -86,6 +90,11 @@ fn main() -> ExitCode {
             Err(e) => Err(e),
         },
         Some("osint") => osint::main(&share(), &args[1..]),
+        Some("llm") => match llm::main(&home, &share(), &args[1..]) {
+            Ok(None) => return ExitCode::SUCCESS,
+            Ok(Some(v)) => Ok(v),
+            Err(e) => Err(e),
+        },
         _ => Err(USAGE.into()),
     };
     match result {

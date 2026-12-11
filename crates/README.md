@@ -19,17 +19,19 @@ repository.
 | `crates/sig-core` | Pure core (no I/O): source-scoped policy, draft composition, redaction, plan verification. One entry point, `eval(json)`, also exported as a wasm32 C ABI (`sig_alloc`, `sig_eval`, `sig_free`, `sig_contract`). |
 | `crates/sig-blackboard` | The Blackboard, ported from Elixir (ADR-0010): envelopes, an in-memory store, a bus, policies, a hash-chained WAL with replay, projections; pure, native and wasm32. sig-core's `eval` routes `bb.*` to it. See its README. |
 | `crates/sig-site` | The static GitHub Pages site, ported from `mix site.build` (deleted): derived facts read from files, ADR pages, the port ledger page, a live blackboard on the wasm core, Flowbite Pro templates, the link checker. `sig site build` runs it. See its README. |
-| `crates/sig-cli` | The `sig` host: private config, sources, Majordomus CLI, AlgoGlyph MCP client (stdio), Rhai engine, evidence, OSINT host (coordinated HTTP with retries, rate limit and cache), the repository's Markdown checks (`sig docs`), the stdio MCP server (`sig mcp`) and the static JSON API generator (`sig api`). |
+| `crates/sig-cli` | The `sig` host: private config, sources, Majordomus CLI, AlgoGlyph MCP client (stdio), Rhai engine, evidence, OSINT host (coordinated HTTP with retries, rate limit and cache), the repository's Markdown checks (`sig docs`), the stdio MCP server (`sig mcp`) and the static JSON API generator (`sig api`), the LLM host (`sig llm`). |
 | `crates/sig-osint` | The OSINT core (no I/O, native and wasm32): providers as data, query normalisation (IČO check digit), request plans, response parsing, search strategies and merging, the unified report, registry health and statistics, retry, rate-limit and cache state machines, the provider contract check. Reached from `eval` as the `osint.*` operations. |
 | `share/osint/providers/<id>.yaml` | An OSINT provider as data: metadata, and for a live one its routes, requests and response mapping. Stubs are generated (`sig osint generate`). |
+| `crates/sig-llm` | LLM access, ported from Elixir (`Sig.LLM.*`, `Sig.CircuitBreaker`): a provider-neutral model, backends as data, request building, response parsing, cost, retry policies, circuit breakers and an in-core test backend; pure, native and wasm32. sig-core's `eval` routes `llm.*` to it. See its README. |
 | `share/intents/<kind>.yaml` | An intent as data: requested domains, output, Majordomus task and scope, steps with dependencies. |
 | `share/intents/<kind>.rhai` | The intent's steps as Rhai functions (`majordomus.start` runs `majordomus_start`). |
 | `share/config.example.yaml` | The private configuration's shape, with placeholder values. |
 | `share/port/map.yaml` | The port of the Elixir application to Rust as rules (module globs to a crate, `sig` subcommand, Pages page or drop, with a wave and a reason); `sig port status` derives the ledger from it (`share/port/README.md`, ADR 0004). |
 | `share/blackboard/policy.yaml`, `projections.yaml`, `projections.rhai` | The Blackboard's policy (who may do what on which namespace) and its projections, declared as data and scripted in Rhai. |
+| `share/llm/backends/<name>.yaml`, `share/llm/retry.yaml` | The LLM backends as data (endpoint, auth header and the NAME of the key's environment variable, request template, response paths, error rules, models and prices) and the retry policies. |
 | `share/dev/federation.yaml` | The SIG Dev Federation as data: file families and how each is read, secret names, providers (detect, probe, resolve), integrations, tenants, capability dependencies. |
 | `share/dev/environment.yaml` | The SIG repository's development environment as data (variables, URL schemes, commands, files, directories), judged by `sig dev doctor --env`. |
-| `$SIG_HOME` (default `~/.local/share/sig`) | Private: `config.yaml`, `templates/`, `ledger/` (a git repository with a Majordomus layer, one task per run), `evidence/<run>.jsonl`, `notes/`, `blackboard/<board>.wal.jsonl` (the Blackboard's WAL; optional private `policy.yaml`, `projections.yaml`). |
+| `$SIG_HOME` (default `~/.local/share/sig`) | Private: `config.yaml`, `templates/`, `ledger/` (a git repository with a Majordomus layer, one task per run), `evidence/<run>.jsonl`, `notes/`, `blackboard/<board>.wal.jsonl` (the Blackboard's WAL; optional private `policy.yaml`, `projections.yaml`), `llm/breakers.json` (the circuit breakers), optional `llm/config.yaml` and `llm/backends/*.yaml` (overrides). |
 
 A new intent is a YAML file plus a Rhai file. It needs no Rust change.
 
@@ -288,6 +290,31 @@ writes, and is a library function the site build calls: `api::files(&api::Inputs
 ledger, revision, base })` and `api::write(out, &files)` in `crates/sig-cli/src/api/mod.rs`.
 `tests/api.rs` and the module's unit tests prove the shapes, the schema conformance, that
 every OpenAPI path has its file, determinism and path safety.
+
+## LLM access (`sig llm`)
+
+The Elixir LLM client and its backends, ported into `crates/sig-llm`. A backend is a YAML
+file, not code: a new OpenAI-compatible provider is a file under `share/llm/backends/` (or
+`$SIG_HOME/llm/backends/`), with no Rust change.
+
+sig llm backends                         # the backends, and whether each one's key is set
+sig llm complete [--backend B] [--model M] [--max-tokens N] [--system S] <prompt|->
+                 [--retry POLICY|--no-retry] [--log] [--text]
+sig llm test | health | models [--backend B]
+sig llm cost <prompt>                    # the estimate before a request
+sig llm benchmark [-n N]                 # latency percentiles, throughput, error rate, cost
+sig llm breakers [--reset NAME]          # the persisted circuit breakers
+sig llm build <model> [--dry-run]        # ollama create from models/<model>/Modelfile
+sig llm smoke <model>|--all [--quick]    # smoke prompts against local models
+
+The default backend is `test`, answered in-core with no network. Anthropic's default model is
+`claude-opus-5-5` (with `claude-sonnet-5-5` and `claude-haiku-5-5` priced), sent with
+`anthropic-version: 2026-10-21` and no sampling parameters. A key is read from the variable
+its backend names (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`; locally from the Keychain through
+direnv) when the request is sent, and appears in no output, file, evidence or log. A failure
+exits 10 with the error classified as the chat endpoint classified it (`unavailable` and
+`timeout` fall back, `quota_exceeded` and `invalid_request` do not). `SIG_LLM_REPLAY` answers
+from recorded replies; `crates/sig-cli/tests/llm.rs` runs the binary on it.
 
 ## Setup
 

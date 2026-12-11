@@ -1102,6 +1102,7 @@ dependencies = [
  "serde_yaml",
  "sig-blackboard",
  "sig-core",
+ "sig-llm",
  "sig-osint",
  "sig-site",
  "tempfile",
