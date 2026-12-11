@@ -1,6 +1,8 @@
 //! `sig site build` end to end on a copy of this repository's inputs with stand-ins for the
-//! toolchain (`sig_site::fixture`): the site is written, its `api/port.json` is the ledger
-//! `sig port status --json` derives for the same tree, and usage and build errors exit 2 and 1.
+//! toolchain (`sig_site::fixture`): the site is written, its `api/` is the static JSON API of
+//! `sig api build` for the same tree and commit (health names the commit, every OpenAPI path
+//! is a file, `api/port.json` is the ledger `sig port status --json` derives), and usage and
+//! build errors exit 2 and 1.
 
 use serde_json::Value;
 use std::process::{Command, Output};
@@ -48,6 +50,49 @@ fn site_build_writes_the_site_with_the_ledger_of_the_same_tree() {
         format!("{}\n", sig_site::fixture::REVISION)
     );
 
+    let read = |rel: &str| -> Value {
+        serde_json::from_str(&std::fs::read_to_string(out.join(rel)).unwrap()).unwrap()
+    };
+    assert_eq!(
+        read("api/health.json"),
+        serde_json::json!({"status": "ok", "service": "sig",
+                           "commit": sig_site::fixture::REVISION})
+    );
+    let doc = read("api/openapi.json");
+    assert_eq!(doc["openapi"], "3.1.0");
+    assert_eq!(doc["servers"][0]["url"], "/");
+    assert_eq!(doc["x-revision"], sig_site::fixture::REVISION);
+    // every path of the document is a file the site serves; a templated one, for every id
+    let mut served = 0;
+    for (path, item) in doc["paths"].as_object().unwrap() {
+        let ids: Vec<String> = match item["get"]["parameters"][0]["schema"]["enum"].as_array() {
+            Some(ids) => ids
+                .iter()
+                .map(|i| i.as_str().unwrap().to_string())
+                .collect(),
+            None => vec![String::new()],
+        };
+        for id in ids {
+            let file = path.trim_start_matches('/').replace("{id}", &id);
+            assert!(out.join(&file).is_file(), "{path} -> {file}");
+            served += 1;
+        }
+    }
+    let index = read("api/index.json");
+    let files = index["files"].as_array().unwrap();
+    assert_eq!(
+        files.len(),
+        served,
+        "index.json lists every file the document describes"
+    );
+    assert_eq!(index["revision"], sig_site::fixture::REVISION);
+    assert!(
+        stdout.contains(&format!("API: {served} files, 6 operations")),
+        "{stdout}"
+    );
+    let page = std::fs::read_to_string(out.join("api/index.html")).unwrap();
+    assert!(page.contains("openapi.json (6 paths)"));
+
     let ledger = sig(&["port", "status", "--json", "--root", root.to_str().unwrap()]);
     assert!(ledger.status.success());
     let derived: Value = serde_json::from_slice(&ledger.stdout).unwrap();
@@ -83,4 +128,15 @@ fn site_usage_and_build_errors_exit_2_and_1() {
     ]);
     assert_eq!(o.status.code(), Some(1));
     assert!(String::from_utf8_lossy(&o.stderr).contains("run `mix docs` first"));
+    // the site and its API name one commit; a value that is not one builds neither
+    let o = Command::new(env!("CARGO_BIN_EXE_sig"))
+        .args(["site", "build", "--root", root.to_str().unwrap(), "--out"])
+        .arg(tmp.path().join("out2"))
+        .env("GITHUB_SHA", "main")
+        .env_remove("SIG_ROOT")
+        .output()
+        .unwrap();
+    assert_eq!(o.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&o.stderr).contains("not a commit: main"));
+    assert!(!tmp.path().join("out2").exists());
 }

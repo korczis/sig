@@ -3,6 +3,8 @@
 //! or the wasm32 target. Used by this crate's tests and sig-cli's.
 
 use crate::fsutil;
+use serde_json::{json, Value};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 /// Which files of a directory the fixture copies.
@@ -24,12 +26,11 @@ pub fn repo() -> PathBuf {
 pub fn create(dir: &Path) -> Result<PathBuf, String> {
     let repo = repo();
     let root = dir.join("repo");
-    let copies: [(&str, &Keep); 9] = [
+    let copies: [(&str, &Keep); 8] = [
         ("lib", &|_| true),
         ("test", &|n| n.ends_with("_test.exs")),
         ("crates", &|n| n.ends_with(".rs") || n == "Cargo.toml"),
         ("docs/adrs", &|n| n.ends_with(".md")),
-        ("share/api", &|_| true),
         ("share/dev", &|_| true),
         ("share/osint", &|_| true),
         ("share/port", &|_| true),
@@ -77,4 +78,33 @@ pub fn create(dir: &Path) -> Result<PathBuf, String> {
         r##"<a href="index.html#top">i</a>"##,
     )?;
     Ok(root)
+}
+
+/// A stand-in for the static API `sig api build` generates (crates/sig-cli/src/api): the
+/// files the site's pages link to, an OpenAPI document of two operations, and the ledger as
+/// `api/port.json`. sig-cli's tests build the site with the real one.
+pub fn api(ledger: &Value) -> BTreeMap<String, Value> {
+    let get = |summary: &str| {
+        json!({"get": {"summary": summary,
+                       "responses": {"200": {"description": summary}}}})
+    };
+    [
+        (
+            "api/openapi.json",
+            json!({"openapi": "3.1.0",
+                   "info": {"title": "SIG static JSON API (fixture)", "version": "0"},
+                   "servers": [{"url": "/sig/"}],
+                   "paths": {"/api/health.json": get("health"), "/api/port.json": get("ledger")}}),
+        ),
+        (
+            "api/health.json",
+            json!({"status": "ok", "service": "sig", "commit": REVISION}),
+        ),
+        ("api/index.json", json!({"files": ["api/health.json"]})),
+        ("api/osint/providers.json", json!({"providers": []})),
+        ("api/port.json", ledger.clone()),
+    ]
+    .into_iter()
+    .map(|(k, v)| (k.to_string(), v))
+    .collect()
 }

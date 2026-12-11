@@ -13,6 +13,10 @@ use sha2::{Digest, Sha256};
 use std::path::Path;
 use std::process::Command;
 
+/// Swagger UI, served from the site under `api/swagger-ui/` for the API page
+/// (`templates/api.html.jinja`, `assets/js/site/swagger-init.js`): the Phoenix app's `/swagger`
+/// page, which loaded it from a CDN, over the static API's `api/openapi.json`, with "Try it
+/// out" on its GET operations (every one: a static file answers nothing else).
 const SWAGGER_FILES: [&str; 2] = ["swagger-ui-bundle.js", "swagger-ui.css"];
 
 /// The wasm module the site serves.

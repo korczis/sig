@@ -133,8 +133,10 @@ tailwind CLI is fetched and checksummed by `scripts/tailwind.sh` (pinned by `.ta
 links to a file ExDoc does not publish by its `https://github.com/korczis/sig/blob/main/...`
 URL (and a README contents item may do so too, `mix docs.sync` reads its link text).
 `cargo test -p sig-site` builds the whole site into a tmp dir with stand-ins for the toolchain
-and checks every internal link. The site reads the OpenAPI document from
-`share/api/openapi.json`; after an API change run `scripts/openapi.sh` (CI runs `--check`).
+and checks every internal link. The site's `api/` is the static JSON API that `sig api build`
+(`crates/sig-cli/src/api`) generates in the same build: `api/health.json` names the served
+commit, every file is checked against the OpenAPI 3.1 document it publishes as
+`api/openapi.json`, and the API page renders that document in Swagger UI.
 
 <!-- majordomus:begin 4fe564d9100b f2d9a1017395dba3 -->
 # CLAUDE.md

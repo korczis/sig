@@ -70,6 +70,7 @@ fn built() -> &'static Built {
         opts.base = "sig".into();
         opts.docs = docs.clone();
         opts.revision = Some(fixture::REVISION.into());
+        opts.api = fixture::api(&ledger());
         let summary = sig_site::build(&opts).unwrap();
         Built {
             _tmp: tmp,
@@ -102,6 +103,9 @@ fn writes_every_page_and_data_file() {
         "adrs/index.html",
         "api/index.html",
         "api/openapi.json",
+        "api/health.json",
+        "api/index.json",
+        "api/osint/providers.json",
         "api/providers.json",
         "api/port.json",
         "wasm/index.html",
@@ -146,27 +150,48 @@ fn revision_txt_is_the_40_hex_commit() {
 }
 
 #[test]
-fn openapi_json_is_the_checked_in_document_and_counts_its_operations() {
+fn the_api_files_are_written_as_given_and_the_landing_counts_their_operations() {
+    let b = built();
+    for (path, data) in fixture::api(&ledger()) {
+        let text = read(&path);
+        assert!(text.ends_with("}\n"), "{path}");
+        assert_eq!(
+            serde_json::from_str::<Value>(&text).unwrap(),
+            data,
+            "{path}"
+        );
+    }
     let spec: Value = serde_json::from_str(&read("api/openapi.json")).unwrap();
-    let source = facts::openapi(&built().root).unwrap();
-    assert_eq!(spec, source);
-    assert!(spec["openapi"].as_str().unwrap().starts_with("3."));
-    assert!(spec["paths"].get("/api/osint/providers").is_some());
-    assert!(spec["paths"].get("/api/blackboard/emit").is_some());
     let ops = facts::count_operations(&spec);
-    assert_eq!(ops, built().summary.facts.api_operations);
-    assert!(ops > 10);
-    let servers: Vec<&str> = spec["servers"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|s| s["url"].as_str().unwrap())
-        .collect();
-    assert_eq!(servers, ["/", "http://localhost:4000"]);
-    assert!(read("api/index.html").contains(&format!(
-        "openapi.json ({} paths)",
-        spec["paths"].as_object().unwrap().len()
-    )));
+    assert_eq!((ops, b.summary.facts.api_operations), (2, 2));
+    assert_eq!(b.summary.facts.api_paths, 2);
+    assert!(read("api/index.html").contains("openapi.json (2 paths)"));
+}
+
+#[test]
+fn the_api_must_hold_its_openapi_document_and_stay_under_api() {
+    let b = built();
+    let tmp = tempfile::tempdir().unwrap();
+    let mut opts = sig_site::Options::new(&b.root, Value::Null);
+    opts.out = tmp.path().join("x");
+    opts.docs = b.docs.clone();
+    opts.revision = Some(fixture::REVISION.into());
+    assert!(sig_site::build(&opts)
+        .unwrap_err()
+        .starts_with("no api/openapi.json among the API files"));
+    for bad in [
+        "api/../index.html",
+        "wasm/x.json",
+        "api/x.txt",
+        "api//x.json",
+    ] {
+        opts.api = fixture::api(&Value::Null);
+        opts.api.insert(bad.into(), json!({}));
+        assert_eq!(
+            sig_site::build(&opts).unwrap_err(),
+            format!("API file {bad:?} is not a .json path under api/")
+        );
+    }
 }
 
 #[test]
@@ -288,10 +313,24 @@ fn the_wasm_and_blackboard_pages_name_the_module_they_serve() {
 }
 
 #[test]
-fn the_api_page_says_the_api_has_no_public_host() {
+fn the_api_page_says_the_site_serves_the_api_and_links_its_files() {
     let html = read("api/index.html");
-    assert!(html.contains("Documented here, served only by the Phoenix app."));
+    assert!(html.contains("A static JSON API, served by this site."));
+    assert!(html.contains(&format!(
+        "<code class=\"font-mono\">{}</code>",
+        &fixture::REVISION[..12]
+    )));
     assert!(html.contains(r#"data-spec-url="/sig/api/openapi.json""#));
+    for file in ["index.json", "health.json", "osint/providers.json"] {
+        assert!(
+            html.contains(&format!(r#"href="/sig/api/{file}""#)),
+            "{file}"
+        );
+    }
+    assert!(
+        !html.contains("Phoenix app."),
+        "the page no longer says the API is unserved"
+    );
 }
 
 #[test]
@@ -370,6 +409,7 @@ fn a_broken_link_inside_the_exdoc_output_fails_the_build() {
     opts.out = tmp.path().join("broken-site");
     opts.docs = docs;
     opts.revision = Some(fixture::REVISION.into());
+    opts.api = fixture::api(&Value::Null);
     let e = sig_site::build(&opts).unwrap_err();
     assert_eq!(
         e,
@@ -389,6 +429,7 @@ fn a_revision_that_is_not_a_commit_is_refused() {
     opts.out = tmp.path().join("x");
     opts.docs = b.docs.clone();
     opts.revision = Some("not-a-sha".into());
+    opts.api = fixture::api(&Value::Null);
     assert_eq!(
         sig_site::build(&opts).unwrap_err(),
         "not a commit: not-a-sha"
@@ -424,6 +465,7 @@ fn the_real_build_runs_when_the_toolchain_is_here() {
     let tmp = tempfile::tempdir().unwrap();
     let mut opts = sig_site::Options::new(&repo, ledger());
     opts.out = tmp.path().join("site");
+    opts.api = fixture::api(&ledger());
     let s = sig_site::build(&opts).unwrap();
     assert!(s.wasm.bytes > 100_000);
     assert!(

@@ -305,8 +305,10 @@ pub fn capabilities(ctx: &Ctx) -> Result<Vec<Jv>, String> {
             "Documented API",
             "M14.25 9.75 16.5 12l-2.25 2.25m-4.5 0L7.5 12l2.25-2.25M6 20.25h12A2.25 2.25 0 0 0 20.25 18V6A2.25 2.25 0 0 0 18 3.75H6A2.25 2.25 0 0 0 3.75 6v12A2.25 2.25 0 0 0 6 20.25Z",
             format!(
-                "{} OpenAPI operations (health, OSINT, blackboard, search, chat), rendered \
-                 from SigWeb.ApiSpec, plus the ExDoc reference of every module.",
+                "A static JSON API of {} operations (health with the served commit, the OSINT \
+                 providers, the port ledger) generated with the site by sig api build and \
+                 described by OpenAPI 3.1; searches and Blackboard writes are tools of the \
+                 stdio MCP server sig mcp. Plus the ExDoc reference of every module.",
                 f.api_operations
             ),
             vec![

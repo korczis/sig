@@ -303,8 +303,10 @@ yarn --cwd assets install && mix docs && cargo run -p sig-cli -- site build --ba
 `sig site build` fails on any broken internal link, the ExDoc pages included. A Markdown
 document that links to a file ExDoc does not publish uses its GitHub URL
 (`https://github.com/korczis/sig/blob/main/...`). `cargo test -p sig-site` builds the site into
-a tmp dir and checks every internal link. The OpenAPI document the site publishes is
-`share/api/openapi.json`, written by `scripts/openapi.sh` from `SigWeb.ApiSpec`.
+a tmp dir and checks every internal link. The site's `api/` is the static JSON API that
+`sig api build` (`crates/sig-cli/src/api`) generates in the same build, with its OpenAPI 3.1
+document (`api/openapi.json`, rendered on the API page) and `api/health.json`, which names
+the commit the site serves.
 
 ### Fly.io (dormant)
 

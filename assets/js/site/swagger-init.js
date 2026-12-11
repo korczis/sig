@@ -1,10 +1,10 @@
-// Swagger UI over the spec rendered at build time. There is no API host while Fly.io is
-// dormant, so "Try it out" is switched off: the page documents the API, it cannot call it.
+// Swagger UI over the static API's OpenAPI document (`sig api build`). Every operation is a
+// GET of a file this site serves, so "Try it out" is on for GET and fetches the file itself.
 const root = document.getElementById('swagger-ui');
 
 window.SwaggerUIBundle({
   url: root.dataset.specUrl,
   dom_id: '#swagger-ui',
   deepLinking: true,
-  supportedSubmitMethods: [],
+  supportedSubmitMethods: ['get'],
 });

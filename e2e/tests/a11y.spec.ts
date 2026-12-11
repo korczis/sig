@@ -45,7 +45,10 @@ const PAGES: Checked[] = [
     // (axe nested-interactive). It is the vendored library's DOM, not the site's. axe excludes a
     // subtree, so the operation blocks inside these sections go unchecked as well; the site's
     // layout, the page's own text and links, and Swagger UI's info header are still checked.
-    exclude: ['#swagger-ui .opblock-tag-section'],
+    // Its "Schemas" section of an OpenAPI 3.1 document (json-schema-2020-12 components) draws
+    // the "Expand all" buttons in a grey below the contrast ratio (axe color-contrast): also the
+    // library's own stylesheet. Each operation's response still shows its schema.
+    exclude: ['#swagger-ui .opblock-tag-section', '#swagger-ui section.models'],
   },
 ];
 

@@ -21,8 +21,10 @@
 //! `total_count` and a reader filters the list itself. Everything is derived and
 //! deterministic: no clock, only the revision the caller names.
 //!
-//! The site generator (`sig site build`, crate sig-site) calls [`files`] and [`write`]; the
-//! site's `api/` directory is this module's output. Live and private data (the Blackboard in
+//! `sig site build` ([`crate::site`]) calls [`files`] and [`check`] with the commit it builds
+//! and hands the files to the site generator (crate sig-site), which writes them before its
+//! link check: the site's `api/` directory is this module's output, and the site's API page
+//! renders its `api/openapi.json` in Swagger UI. Live and private data (the Blackboard in
 //! `$SIG_HOME`, searches) never land in a static file: they are `sig mcp`'s tools.
 
 use crate::mcp::schema;
@@ -301,7 +303,6 @@ pub fn openapi(i: &Inputs) -> Value {
     }
     json!({
         "openapi": "3.1.0",
-        "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
         "info": {
             "title": "SIG static JSON API",
             "version": env!("CARGO_PKG_VERSION"),
@@ -478,6 +479,8 @@ mod tests {
         let all = build(&reg);
         let doc = &all["api/openapi.json"];
         assert_eq!(doc["openapi"], "3.1.0");
+        // the OAS 3.1 base dialect (2020-12): Swagger UI renders no other and warns on one
+        assert!(doc.get("jsonSchemaDialect").is_none());
         assert_eq!(doc["servers"][0]["url"], "/sig/");
         let paths = doc["paths"].as_object().unwrap();
         for p in paths.keys() {

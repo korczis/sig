@@ -1,5 +1,7 @@
 //! `sig site build`: the static GitHub Pages site (`crates/sig-site`), with the port ledger
-//! computed in-process from `share/port/map.yaml`.
+//! computed in-process from `share/port/map.yaml` and the static JSON API generated in-process
+//! by [`crate::api`] (`api/`: health with the commit, the OSINT providers, the ledger, the
+//! OpenAPI document), checked against its own OpenAPI schemas before the site is written.
 //!
 //! ```text
 //! sig site build [--root DIR] [--out DIR] [--base PATH] [--docs DIR]
@@ -79,13 +81,25 @@ fn parse(args: &[String]) -> Result<sig_site::Options, String> {
 fn build(mut opts: sig_site::Options) -> Result<String, String> {
     let ledger = crate::port::status(&opts.root, &opts.root.join("share/port/map.yaml"))?;
     opts.ledger = serde_json::to_value(&ledger).map_err(|e| e.to_string())?;
+    // one commit names the site (revision.txt) and the API (health.json, index.json)
+    let revision = sig_site::facts::revision(&opts.root)?;
+    opts.revision = Some(revision.clone());
+    let registry = crate::osint::load(&opts.root.join("share/osint/providers"))?;
+    let api = crate::api::files(&crate::api::Inputs {
+        registry: &registry,
+        ledger: &opts.ledger,
+        revision: &revision,
+        base: &sig_site::normalize_base(&opts.base),
+    })?;
+    crate::api::check(&api)?;
+    opts.api = api;
     let s = sig_site::build(&opts)?;
     let c = s.facts.provider_counts;
     Ok(format!(
         "site: {} (base {}, revision {})\n  pages: {}, ADRs: {}\n  providers: {} ({} live, \
-         {} stub)\n  API operations: {}, sig_core.wasm: {} bytes\n  port: {}% done \
-         (ported or dropped)\n  every internal link of the site resolves, the ExDoc pages \
-         included\n",
+         {} stub)\n  API: {} files, {} operations (api/openapi.json), checked against \
+         their schemas\n  sig_core.wasm: {} bytes\n  port: {}% done (ported or dropped)\n  \
+         every internal link of the site resolves, the ExDoc pages included\n",
         s.out.display(),
         s.base,
         s.facts.revision,
@@ -94,6 +108,7 @@ fn build(mut opts: sig_site::Options) -> Result<String, String> {
         c.total,
         c.live,
         c.stub,
+        opts.api.len(),
         s.facts.api_operations,
         s.wasm.bytes,
         ledger.totals.done_percent,

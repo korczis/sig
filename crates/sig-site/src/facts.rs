@@ -1,7 +1,7 @@
 //! The numbers and catalogues the site shows, derived at build time from the repository's
-//! files, never typed: the OSINT providers ([`crate::providers`]), the API from
-//! `share/api/openapi.json` (written from `SigWeb.ApiSpec` by `scripts/openapi.sh`, checked
-//! in CI), the LiveView routes from `lib/sig_web/router.ex`, the LLM backends from the module
+//! files, never typed: the OSINT providers ([`crate::providers`]), the API from the OpenAPI
+//! document of the static JSON API the host generates ([`Facts::set_openapi`]), the LiveView
+//! routes from `lib/sig_web/router.ex`, the LLM backends from the module
 //! names under `lib/`, the declared tests from the test sources, and the revision from git.
 
 use crate::fsutil;
@@ -46,7 +46,6 @@ pub fn derive(root: &Path) -> Result<Facts, String> {
 /// [`derive`], naming `revision` (checked) instead of deriving it.
 pub fn derive_with(root: &Path, revision: Option<&str>) -> Result<Facts, String> {
     let providers = providers::catalogue(root)?;
-    let openapi = openapi(root)?;
     let lib = root.join("lib");
     Ok(Facts {
         revision: match revision {
@@ -56,9 +55,9 @@ pub fn derive_with(root: &Path, revision: Option<&str>) -> Result<Facts, String>
         repo_url: REPO_URL.into(),
         provider_counts: providers::counts(&providers),
         providers,
-        api_operations: count_operations(&openapi),
-        api_paths: openapi["paths"].as_object().map_or(0, |p| p.len()),
-        openapi,
+        api_operations: 0,
+        api_paths: 0,
+        openapi: Value::Null,
         exunit_tests: count_matches(
             &root.join("test"),
             &|n| n.ends_with("_test.exs"),
@@ -74,11 +73,14 @@ pub fn derive_with(root: &Path, revision: Option<&str>) -> Result<Facts, String>
     })
 }
 
-/// `share/api/openapi.json`.
-pub fn openapi(root: &Path) -> Result<Value, String> {
-    let file = root.join("share/api/openapi.json");
-    let text = fsutil::read(&file).map_err(|e| format!("{e} (scripts/openapi.sh writes it)"))?;
-    serde_json::from_str(&text).map_err(|e| format!("{}: {e}", file.display()))
+impl Facts {
+    /// The API's OpenAPI document (`api/openapi.json` of `sig api build`) and the numbers
+    /// counted from it: operations and paths.
+    pub fn set_openapi(&mut self, openapi: Value) {
+        self.api_operations = count_operations(&openapi);
+        self.api_paths = openapi["paths"].as_object().map_or(0, |p| p.len());
+        self.openapi = openapi;
+    }
 }
 
 /// The number of operations (path and HTTP method pairs) in an OpenAPI document.
@@ -293,10 +295,15 @@ mod tests {
     }
 
     #[test]
-    fn a_missing_openapi_names_its_writer() {
-        let tmp = tempfile::tempdir().unwrap();
-        assert!(openapi(tmp.path())
-            .unwrap_err()
-            .contains("scripts/openapi.sh"));
+    fn the_api_numbers_are_counted_from_the_document_set() {
+        let mut f = derive_with(
+            &Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."),
+            Some("0123456789abcdef0123456789abcdef01234567"),
+        )
+        .unwrap();
+        assert_eq!((f.api_operations, f.api_paths), (0, 0));
+        f.set_openapi(json!({"paths": {"/a.json": {"get": {}}, "/b.json": {"get": {}}}}));
+        assert_eq!((f.api_operations, f.api_paths), (2, 2));
+        assert_eq!(f.openapi["paths"]["/a.json"], json!({"get": {}}));
     }
 }

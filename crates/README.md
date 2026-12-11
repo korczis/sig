@@ -288,11 +288,15 @@ sig api build [--out DIR] [--base PATH] [--revision SHA] [--root DIR]   # defaul
 | `api/openapi.json` | `GET /api/openapi.json` | the OpenAPI 3.1 document of these files |
 
 The revision is `--revision`, else `GITHUB_SHA`, else `git rev-parse HEAD`. The generator is
-deterministic (no clock), checks every file against its OpenAPI component schema before it
-writes, and is a library function the site build calls: `api::files(&api::Inputs { registry,
-ledger, revision, base })` and `api::write(out, &files)` in `crates/sig-cli/src/api/mod.rs`.
-`tests/api.rs` and the module's unit tests prove the shapes, the schema conformance, that
-every OpenAPI path has its file, determinism and path safety.
+deterministic (no clock) and checks every file against its OpenAPI component schema before it
+writes. `sig site build` runs it in the same process: `api::files(&api::Inputs { registry,
+ledger, revision, base })` and `api::check(&files)` with the commit the site is built from,
+then `sig_site::build` writes the files under the site's `api/` before its link check, and the
+site's API page renders `api/openapi.json` in Swagger UI with "Try it out" on every GET.
+`tests/api.rs`, `tests/site.rs` and the module's unit tests prove the shapes, the schema
+conformance, that every OpenAPI path has its file (in the built site too), that
+`api/health.json` names the site's commit, determinism and path safety; the Playwright suite
+proves it on production (`e2e/tests/api-files.spec.ts`).
 
 ## LLM access (`sig llm`)
 

@@ -7,13 +7,15 @@
       </ol>
     </nav>
     <h1 class="mb-2 text-xl font-semibold text-gray-900 sm:text-2xl dark:text-white">API reference</h1>
-    <div class="mb-6 flex rounded-lg border border-yellow-300 bg-yellow-50 p-4 text-sm text-yellow-900 dark:border-yellow-800 dark:bg-gray-800 dark:text-yellow-300" role="alert">
+    <div class="mb-6 flex rounded-lg border border-blue-300 bg-blue-50 p-4 text-sm text-blue-900 dark:border-blue-800 dark:bg-gray-800 dark:text-blue-300" role="alert">
       <svg class="mr-3 mt-0.5 h-5 w-5 shrink-0" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"></path></svg>
-      <div><span class="font-semibold">Documented here, served only by the Phoenix app.</span> The {{ facts.api_operations }} operations below are rendered from <code class="font-mono">SigWeb.ApiSpec</code> at build time. The app that serves them has no public host while Fly.io is dormant (<a href="{{ adr("ai-0003") }}" class="font-medium underline">ADR 0003</a>), so "Try it out" is off; run the app locally and its own Swagger UI at <code class="font-mono">/api/swagger</code> calls it.</div>
+      <div><span class="font-semibold">A static JSON API, served by this site.</span> The {{ facts.api_operations }} operations below are files that <code class="font-mono">sig api build</code> (<a href="{{ tree("crates/sig-cli/src/api") }}" class="font-medium underline">crates/sig-cli/src/api</a>) generates with the site from the repository at commit <code class="font-mono">{{ facts.revision[:12] }}</code>: the read side of the Phoenix app's API, which has no public host (<a href="{{ adr("ai-0003") }}" class="font-medium underline">ADR 0003</a>). "Try it out" fetches them. Searches and Blackboard writes need a process: they are tools of the stdio MCP server <code class="font-mono">sig mcp</code>.</div>
     </div>
     <p class="mb-6 flex flex-wrap gap-4 text-sm font-medium">
       <a href="{{ u("api/openapi.json") }}" class="text-primary-700 hover:underline dark:text-primary-300">openapi.json ({{ facts.api_paths }} paths)</a>
-      <a href="{{ u("api/providers.json") }}" class="text-primary-700 hover:underline dark:text-primary-300">providers.json ({{ facts.provider_counts.total }} providers)</a>
+      <a href="{{ u("api/index.json") }}" class="text-primary-700 hover:underline dark:text-primary-300">index.json (every file)</a>
+      <a href="{{ u("api/health.json") }}" class="text-primary-700 hover:underline dark:text-primary-300">health.json (the served commit)</a>
+      <a href="{{ u("api/osint/providers.json") }}" class="text-primary-700 hover:underline dark:text-primary-300">osint/providers.json ({{ facts.provider_counts.total }} providers)</a>
       <a href="{{ u("docs/api/") }}" class="text-primary-700 hover:underline dark:text-primary-300">ExDoc module reference</a>
     </p>
     <link rel="stylesheet" href="{{ u("api/swagger-ui/swagger-ui.css") }}">

@@ -17,7 +17,7 @@ mix docs                                   # the ExDoc output it copies (while E
 | Fact | Source |
 | --- | --- |
 | Providers | `share/osint/providers/*.yaml`, the providers as data `sig osint` runs (one file per provider, its name the id) |
-| OpenAPI | `share/api/openapi.json`, written from `SigWeb.ApiSpec` by `scripts/openapi.sh`; CI runs `scripts/openapi.sh --check` |
+| Static JSON API | `Options::api`, the files `sig api build` generates (`crates/sig-cli/src/api`), handed in by `sig site build`; written under `api/` before the link check. Its `api/openapi.json` is required: the API page renders it in Swagger UI and the landing counts its operations |
 | LiveView routes | `lib/sig_web/router.ex`: distinct `live` paths under their `scope` prefixes, plus the three `live_dashboard` routes |
 | LLM backends | `Sig.LLM.Impl.*Backend` module names under `lib/`, the test backend aside |
 | Test counts | `test "`/`property "` in `test/**/*_test.exs`, `#[test]` in `crates/**/*.rs` |
@@ -30,11 +30,11 @@ mix docs                                   # the ExDoc output it copies (while E
 
 | Module | Ported from | What it does |
 | --- | --- | --- |
-| `lib` | `Sig.Site`, `Mix.Tasks.Site.Build` | `build`: facts, assets, pages, data files, then the link check |
+| `lib` | `Sig.Site`, `Mix.Tasks.Site.Build` | `build`: facts, assets, pages, the API files and other data files, then the link check |
 | `facts` | `Sig.Site.Facts` | every derived number |
 | `providers` | `Sig.Site.Facts.providers/1` | the catalogue from `share/osint/providers/*.yaml` |
 | `adrs` | `Sig.Site.Adrs` | discovery, title, status, Markdown to HTML with links rewritten |
-| `assets` | `Sig.Site.Assets` | ExDoc copy, stylesheet, scripts, `sig_core.wasm`, federation data |
+| `assets` | `Sig.Site.Assets`, `SigWeb.SwaggerController` | ExDoc copy, stylesheet, scripts, Swagger UI (served from the site, "Try it out" on GET), `sig_core.wasm`, federation data |
 | `pages` | `Sig.Site.Pages` and the EEx templates | minijinja templates in `templates/*.html.jinja` |
 | `link_check` | `Sig.Site.LinkCheck` | every internal `href`/`src` and fragment must resolve under the base |
 | `port` | new | the ledger shaped for `port/` and the landing's "Port to Rust" section |
@@ -45,8 +45,8 @@ mix docs                                   # the ExDoc output it copies (while E
 - `port/`: the port ledger. Totals, one table per wave with an area per row (status,
   modules, lines, a stacked ported/dropped bar), drill-down to the area's modules linked to
   their source, filters (text, status, wave) and the open area in the URL hash, maximizable
-  (Escape restores). `api/port.json` is the ledger JSON it renders. The landing shows the
-  headline and a bar per wave.
+  (Escape restores). `api/port.json` (written by the static API) is the ledger JSON it
+  renders. The landing shows the headline and a bar per wave.
 - `blackboard/`: a live board on the `bb.*` ops of `sig_core.wasm` (put, get, list, search,
   delete, verify, replay, reset) in the browser. The WAL, the search, the open document and the
   maximized view live in the URL hash, so a link restores the board by replay; a WAL that does
