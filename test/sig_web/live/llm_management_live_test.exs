@@ -46,6 +46,10 @@ defmodule SigWeb.LLMManagementLiveTest do
 
     on_exit(fn -> Application.put_env(:sig, Client, original) end)
 
+    # The page shows each backend's breaker, and a breaker another test opened answers
+    # `:circuit_breaker_open` instead of the backend's own error
+    Sig.DataCase.close_circuit_breakers()
+
     stub_providers(openai: 200)
     :ok
   end
