@@ -230,6 +230,20 @@ fn tail_prints_wal_records_and_project_applies_the_shipped_projections() {
         (stats["docs"].as_u64(), stats["wal"]["last_seq"].as_u64()),
         (Some(2), Some(2))
     );
+    // per ns:topic, as Blackboard.ApiService's statistics: both documents on the default topic
+    let topics = stats["topics"].as_object().unwrap();
+    assert_eq!(topics.len(), 1, "{stats}");
+    let (key, t) = topics.iter().next().unwrap();
+    assert!(key.ends_with(":bb~default~board"), "{key}");
+    assert_eq!(
+        (t["count"].as_u64(), t["last_seq"].as_u64()),
+        (Some(2), Some(2))
+    );
+    let bytes = stats["memory_bytes"].as_f64().unwrap();
+    assert_eq!(
+        stats["avg_doc_bytes"].as_f64().unwrap(),
+        (bytes / 2.0 * 100.0).round() / 100.0
+    );
     let (code, _) = sig(&h.path, &["stats", "--board", "../escape"]);
     assert_eq!(code, 2, "a board name cannot leave $SIG_HOME/blackboard");
 }

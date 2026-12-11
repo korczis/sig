@@ -12,7 +12,7 @@
 //! sig bb replay                      rebuild from the WAL: integrity, counts
 //! sig bb verify                      the WAL's integrity report (exit 10 when broken)
 //! sig bb repair                      keep the WAL's good prefix, set the rest aside
-//! sig bb stats
+//! sig bb stats                       documents, bytes, engine, WAL, per-topic counts
 //! common: --board NAME (default `default`), --as SUBJECT (default `owner`)
 //! ```
 //!
@@ -364,12 +364,32 @@ pub fn exec(home: &Path, share: &Path, a: &Args) -> Result<Option<Value>, String
         "stats" => {
             let mut st = board.stats();
             st["wal_path"] = json!(path);
+            st["topics"] = topics(&board.find(&[], Some(sig_blackboard::board::MAX_SCAN), s, now));
+            let (docs, bytes) = (st["docs"].as_u64(), st["memory_bytes"].as_u64());
+            st["avg_doc_bytes"] = json!(match (docs, bytes) {
+                (Some(d), Some(b)) if d > 0 => (b as f64 / d as f64 * 100.0).round() / 100.0,
+                _ => 0.0,
+            });
             st
         }
         _ => return Err(USAGE.into()),
     };
     append(&path, &board.wal, before + 1)?;
     Ok(Some(answer))
+}
+
+/// Documents and the last sequence per `ns:topic` (`Blackboard.ApiService`'s
+/// `build_topic_statistics/0`), over the documents the subject may read.
+fn topics(docs: &[sig_blackboard::doc::Doc]) -> Value {
+    let mut by: std::collections::BTreeMap<String, (u64, u64)> = Default::default();
+    for d in docs {
+        let e = by.entry(format!("{}:{}", d.ns, d.bb_id)).or_default();
+        *e = (e.0 + 1, e.1.max(d.seq));
+    }
+    json!(by
+        .into_iter()
+        .map(|(k, (count, last_seq))| (k, json!({"count": count, "last_seq": last_seq})))
+        .collect::<serde_json::Map<_, _>>())
 }
 
 /// `project(doc)` from the Rhai rules file, when there is one: a row, or `null` when the script
