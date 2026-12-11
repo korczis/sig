@@ -845,11 +845,7 @@ fn osint_report_health_stats_and_validate() {
         call(5, "osint_health", json!({"providers": ["ares"]})),
         call(6, "osint_health", json!({"providers": ["nope"]})),
         call(7, "osint_stats", json!({})),
-        call(
-            8,
-            "osint_validate",
-            json!({"provider": "ares", "strict": true}),
-        ),
+        call(8, "osint_validate", json!({"provider": "ares"})),
         call(9, "osint_validate", json!({"provider": "nope"})),
         call(
             10,

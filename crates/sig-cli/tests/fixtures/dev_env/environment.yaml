@@ -1,0 +1,40 @@
+# The test fixture of `sig dev doctor --env` (crates/sig-cli/tests/dev_env.rs): the contract
+# the retired Elixir application had (it was ported from `mix env.check`), kept because it
+# exercises every kind of check: variables, a URL scheme, tools, files and directories.
+version: 1
+
+checks:
+  - id: variables
+    title: Environment Variables
+    variables:
+      required: [MIX_ENV, DATABASE_URL]
+      # judged only with --strict, as a warning
+      optional: [SECRET_KEY_BASE]
+
+  - id: database
+    title: Database Configuration
+    url:
+      variable: DATABASE_URL
+      schemes: [ecto]
+      format: ecto://user:password@host:port/database
+
+  - id: tools
+    title: Required Tools
+    commands:
+      - {command: elixir, name: Elixir runtime}
+      - {command: mix, name: Elixir build tool}
+      - {command: psql, name: PostgreSQL client}
+      - {command: git, name: Git version control}
+      - {command: cargo, name: Rust build tool}
+
+  - id: files
+    title: Configuration Files
+    files:
+      required: [mix.exs, config/config.exs, Cargo.toml]
+      optional: [.envrc, .envrc.local, config/dev.exs, config/test.exs, config/prod.exs]
+
+  - id: directories
+    title: Directory Structure
+    directories:
+      required: [lib, config, priv, crates, share]
+      optional: [test, assets, deps, _build]

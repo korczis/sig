@@ -138,14 +138,8 @@ pub fn run(ctx: &Ctx, name: &str, a: &Value) -> Result<Value, Refusal> {
             Ok(ProviderRegistry::new(&reg, host::net::now_ms()).statistics())
         }
         "osint_validate" => {
-            let root = ctx
-                .share
-                .parent()
-                .ok_or("share has no parent".to_string())?;
             let only = a["provider"].as_str();
-            let strict = a["strict"] == json!(true);
-            let from = root.join("lib/sig/osint/providers");
-            Ok(host::validate::report(&ctx.share, &from, only, strict)?)
+            Ok(host::validate::report(&ctx.share, only)?)
         }
         other => Err(format!("unknown tool {other}").into()),
     }

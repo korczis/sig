@@ -3,45 +3,39 @@
 # and so does a warning with `--strict`.
 #
 # Names only. A variable is checked in the caller's environment (nothing is sourced, no
-# `.envrc` is read or run); its value is read at most to judge its URL scheme and is never
-# printed. A file or directory is checked for existence and never opened.
+# `.envrc` is read or run); its value is never printed. A file or directory is checked for
+# existence and never opened.
 #
-# The Elixir entries (MIX_ENV, DATABASE_URL, elixir, mix, psql, mix.exs, config/, priv/) go
-# when the Phoenix application retires (port wave 5, share/port/map.yaml).
+# The Rust workspace and the Pages site: the toolchains .tool-versions and .node-version pin,
+# the pins themselves, and the keys of the hosted LLM backends (share/llm/backends), optional
+# because the local backends need none. The Elixir entries left with the Phoenix application
+# (.ai/repo/adrs/0005).
 version: 1
 
 checks:
   - id: variables
     title: Environment Variables
     variables:
-      required: [MIX_ENV, DATABASE_URL]
+      required: []
       # judged only with --strict, as a warning
-      optional: [SECRET_KEY_BASE]
-
-  - id: database
-    title: Database Configuration
-    url:
-      variable: DATABASE_URL
-      schemes: [ecto]
-      format: ecto://user:password@host:port/database
+      optional: [ANTHROPIC_API_KEY, OPENAI_API_KEY]
 
   - id: tools
     title: Required Tools
     commands:
-      - {command: elixir, name: Elixir runtime}
-      - {command: mix, name: Elixir build tool}
-      - {command: psql, name: PostgreSQL client}
-      - {command: git, name: Git version control}
       - {command: cargo, name: Rust build tool}
+      - {command: git, name: Git version control}
+      - {command: node, name: Node.js (the wasm proof and the site's packages)}
+      - {command: yarn, name: Yarn (assets/ and e2e/ packages)}
 
   - id: files
     title: Configuration Files
     files:
-      required: [mix.exs, config/config.exs, Cargo.toml]
-      optional: [.envrc, .envrc.local, config/dev.exs, config/test.exs, config/prod.exs]
+      required: [Cargo.toml, Cargo.lock, .tool-versions, .node-version, .tailwind-version]
+      optional: [.envrc, .envrc.local]
 
   - id: directories
     title: Directory Structure
     directories:
-      required: [lib, config, priv, crates, share]
-      optional: [test, assets, deps, _build]
+      required: [crates, share, scripts, assets, e2e]
+      optional: [target, assets/node_modules, e2e/node_modules]

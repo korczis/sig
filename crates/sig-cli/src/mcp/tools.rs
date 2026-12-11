@@ -282,15 +282,9 @@ pub const TOOLS: &[Tool] = &[
         name: "osint_validate",
         title: "Validate the OSINT providers",
         description: "Every provider file against the provider contract (sig osint validate): \
-            errors, and with strict the warnings (a stale generated stub), outcome completed \
-            or failed. A failed report is an answer, not a refusal.",
-        input: || {
-            object(
-                json!({"provider": {"type": "string", "minLength": 1},
-                       "strict": {"type": "boolean"}}),
-                &[],
-            )
-        },
+            errors and outcome completed or failed. A failed report is an answer, not a \
+            refusal.",
+        input: || object(json!({"provider": {"type": "string", "minLength": 1}}), &[]),
         output: || shape(json!({"outcome": {"type": "string"}}), &["outcome"]),
         read_only: true,
         destructive: false,

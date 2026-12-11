@@ -1,7 +1,7 @@
 //! The provider contract over the provider files (`share/osint/providers/<id>.yaml`), as
 //! `mix osint.validate_providers` checked it over the Elixir modules. The host reads the
-//! files and adds what needs the file system (an unreadable file, a stale generated stub);
-//! `sig osint validate [--strict] [--provider ID]` reports.
+//! files and adds what needs the file system (an unreadable file);
+//! `sig osint validate [--provider ID]` reports.
 //!
 //! Errors, per provider:
 //! * `id_mismatch`: the `id` is not the file name;
@@ -39,7 +39,6 @@ pub struct Report {
     pub providers: usize,
     pub stubs: usize,
     pub errors: Vec<(String, String)>,
-    pub warnings: Vec<(String, String)>,
 }
 
 fn non_empty_string(v: &Value) -> bool {

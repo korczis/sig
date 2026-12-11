@@ -14,8 +14,8 @@
 //! sig osint entity|relationships|documents <id> --provider ID [--max N]
 //! sig osint health [--provider ID]... [--events]
 //! sig osint stats
-//! sig osint generate [--check] [--from DIR] | generate --new '<json>'
-//! sig osint validate [--strict] [--provider ID]
+//! sig osint generate --new '<json>'
+//! sig osint validate [--provider ID]
 //!
 //! search flags: [--provider ID]... [--max N] [--timeout MS] [--type T]
 //!   [--strategy all|any|primary_first|prioritized] [--provider-timeout ID=MS]... [--no-dedup]
@@ -52,8 +52,8 @@ const USAGE: &str = "usage:
   sig osint entity|relationships|documents <id> --provider ID [--max N]
   sig osint health [--provider ID]... [--events]
   sig osint stats
-  sig osint generate [--check] [--from DIR] | generate --new '<json>'
-  sig osint validate [--strict] [--provider ID]
+  sig osint generate --new '<json>'
+  sig osint validate [--provider ID]
 search flags: [--provider ID]... [--max N] [--timeout MS] [--type T]
   [--strategy all|any|primary_first|prioritized] [--provider-timeout ID=MS]... [--no-dedup]";
 
@@ -126,7 +126,7 @@ fn number(args: &[String], name: &str) -> Result<Option<u64>, String> {
 }
 
 /// The switches that take no value.
-const SWITCHES: [&str; 10] = [
+const SWITCHES: [&str; 8] = [
     "--events",
     "--no-dedup",
     "--relationships",
@@ -135,8 +135,6 @@ const SWITCHES: [&str; 10] = [
     "--quick",
     "--investigate",
     "--live",
-    "--strict",
-    "--check",
 ];
 
 /// The positional arguments after the subcommand (flags and their values skipped).

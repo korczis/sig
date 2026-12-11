@@ -1,13 +1,19 @@
-//! `sig dev doctor --env` end to end (the port of `mix env.check`): a fixture repository, a
-//! PATH of fake tools, and an environment built per case from nothing. The verdicts and
-//! messages are those of the Elixir task; a variable's value never reaches the output, and the
-//! fixture's `.envrc` (which would write a canary file) is never run.
+//! `sig dev doctor --env` end to end (the port of `mix env.check`): a fixture repository, the
+//! fixture contract `tests/fixtures/dev_env/environment.yaml` (every kind of check), a PATH of
+//! fake tools, and an environment built per case from nothing. The verdicts and messages are
+//! those of the Elixir task; a variable's value never reaches the output, and the fixture's
+//! `.envrc` (which would write a canary file) is never run. The last test runs the
+//! repository's own contract, `share/dev/environment.yaml`, over this checkout.
 
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
 const CANARY: &str = "s3cr3t-db-password-never-shown";
+const SPEC: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/tests/fixtures/dev_env/environment.yaml"
+);
 const TOOLS: [&str; 5] = ["elixir", "mix", "psql", "git", "cargo"];
 
 struct Fx {
@@ -76,6 +82,11 @@ impl Fx {
         let o = Command::new(env!("CARGO_BIN_EXE_sig"))
             .args(["dev", "doctor", "--env", "--root"])
             .arg(&self.root)
+            .args(if args.contains(&"--spec") {
+                vec![]
+            } else {
+                vec!["--spec", SPEC]
+            })
             .args(args)
             .env_clear()
             // cargo llvm-cov's profile path, so the child's coverage is not lost in the cwd
@@ -310,4 +321,45 @@ fn a_contract_is_refused_when_malformed_and_flags_need_env() {
     let (code, _, err) = f.doctor(&GOOD_ENV, &["--root-dir", "x"]);
     assert_eq!(code, 2);
     assert!(err.contains("unknown option --root-dir"), "{err}");
+}
+
+#[test]
+fn the_repositorys_contract_is_the_rust_workspace() {
+    let tmp = tempfile::tempdir().unwrap();
+    let bin = tmp.path().join("bin");
+    std::fs::create_dir_all(&bin).unwrap();
+    for t in ["cargo", "git", "node", "yarn"] {
+        tool(&bin, t, 0o755);
+    }
+    let repo = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
+    let o = Command::new(env!("CARGO_BIN_EXE_sig"))
+        .args(["dev", "doctor", "--env", "--root", repo])
+        .env_clear()
+        .envs(std::env::var_os("LLVM_PROFILE_FILE").map(|v| ("LLVM_PROFILE_FILE", v)))
+        .env("PATH", &bin)
+        .env("HOME", tmp.path())
+        .env("SIG_HOME", tmp.path().join("sighome"))
+        .output()
+        .unwrap();
+    let v: Value = serde_json::from_slice(&o.stdout)
+        .unwrap_or_else(|e| panic!("{e}: {}", String::from_utf8_lossy(&o.stderr)));
+    let ids: Vec<&str> = v["results"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| r["id"].as_str().unwrap())
+        .collect();
+    assert_eq!(ids, ["variables", "tools", "files", "directories"]);
+    for id in ["variables", "tools"] {
+        assert_eq!(result(&v, id)["status"], "ok", "{id}: {v}");
+    }
+    // A fresh checkout has no .envrc.local, target/ or node_modules yet: warnings at most.
+    for id in ["files", "directories"] {
+        assert_ne!(result(&v, id)["status"], "error", "{id}: {v}");
+    }
+    assert_eq!(o.status.code(), Some(0), "{v}");
+    let text = v.to_string();
+    for gone in ["MIX_ENV", "DATABASE_URL", "mix.exs", "elixir"] {
+        assert!(!text.contains(gone), "{gone} in {text}");
+    }
 }
