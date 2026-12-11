@@ -24,6 +24,9 @@ pub struct LlmRequest {
     pub max_tokens: u64,
     pub temperature: f64,
     pub timeout_ms: u64,
+    /// The model to ask for; the backend's configured model when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -420,6 +423,7 @@ impl Chat {
     ) -> Result<Message, sig_llm::Error> {
         let ctx = Context {
             backend: Some(backend.into()),
+            model: spec.llm_request.model.clone(),
             agent_id: Some(agent_id),
             max_tokens: Some(spec.llm_request.max_tokens),
             temperature: Some(spec.llm_request.temperature),
