@@ -1,0 +1,361 @@
+//! `sig bb`: the Blackboard ([`sig_blackboard`]) over a file-backed WAL.
+//!
+//! ```text
+//! sig bb put <doc-json|->            create or replace a document
+//! sig bb get <id>
+//! sig bb update <id> <patch-json|-> [--rev N]
+//! sig bb delete <id>
+//! sig bb list [--filters <json>] [--since N] [--limit N]
+//! sig bb search <query> [--filters <json>] [--limit N]
+//! sig bb project <id>                its declared projections, search and graph shapes
+//! sig bb tail [-n N] [--follow]      the last WAL records, one JSON line each
+//! sig bb replay                      rebuild from the WAL: integrity, counts
+//! sig bb verify                      the WAL's integrity report (exit 10 when broken)
+//! sig bb repair                      keep the WAL's good prefix, set the rest aside
+//! sig bb stats
+//! common: --board NAME (default `default`), --as SUBJECT (default `owner`)
+//! ```
+//!
+//! The WAL is `$SIG_HOME/blackboard/<board>.wal.jsonl`: every invocation replays it into a
+//! board, runs one operation and appends the records it committed (fsynced, under a lock
+//! file). Nothing is written into the repository. The policy is
+//! `$SIG_HOME/blackboard/policy.yaml` when it exists, `share/blackboard/policy.yaml`
+//! otherwise; projections likewise. A refusal answers `"outcome": "failed"` (exit 10).
+
+use serde_json::{json, Value};
+use sig_blackboard::doc::Filter;
+use sig_blackboard::policy::Policy;
+use sig_blackboard::project::{self, Projection};
+use sig_blackboard::store::{MemoryStore, Store};
+use sig_blackboard::wal::{Integrity, Wal};
+use sig_blackboard::{Board, Error};
+use std::fs::OpenOptions;
+use std::io::{Read, Write};
+use std::path::{Path, PathBuf};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+const USAGE: &str =
+    "usage: sig bb <put|get|update|delete|list|search|project|tail|replay|verify|repair|stats> \
+[--board NAME] [--as SUBJECT] (see `sig bb` in crates/sig-cli/src/bb.rs)";
+
+struct Args {
+    positional: Vec<String>,
+    board: String,
+    subject: String,
+    filters: Vec<Filter>,
+    since: Option<u64>,
+    limit: Option<usize>,
+    rev: Option<u64>,
+    n: usize,
+    follow: bool,
+}
+
+fn parse(args: &[String]) -> Result<Args, String> {
+    let mut a = Args {
+        positional: vec![],
+        board: "default".into(),
+        subject: "owner".into(),
+        filters: vec![],
+        since: None,
+        limit: None,
+        rev: None,
+        n: 10,
+        follow: false,
+    };
+    let mut it = args.iter();
+    while let Some(x) = it.next() {
+        let mut val = |flag: &str| {
+            it.next()
+                .cloned()
+                .ok_or_else(|| format!("{flag} needs a value"))
+        };
+        let num = |s: String, flag: &str| {
+            s.parse::<u64>()
+                .map_err(|_| format!("{flag} needs a number"))
+        };
+        match x.as_str() {
+            "--board" => a.board = val("--board")?,
+            "--as" => a.subject = val("--as")?,
+            "--filters" => {
+                let v: Value = serde_json::from_str(&val("--filters")?)
+                    .map_err(|e| format!("--filters: {e}"))?;
+                a.filters = Filter::parse_all(Some(&v));
+            }
+            "--since" => a.since = Some(num(val("--since")?, "--since")?),
+            "--limit" => a.limit = Some(num(val("--limit")?, "--limit")? as usize),
+            "--rev" => a.rev = Some(num(val("--rev")?, "--rev")?),
+            "-n" => a.n = num(val("-n")?, "-n")? as usize,
+            "--follow" | "-f" => a.follow = true,
+            _ => a.positional.push(x.clone()),
+        }
+    }
+    if a.board.is_empty()
+        || !a
+            .board
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+    {
+        return Err("--board: letters, digits, '-' and '_' only".into());
+    }
+    Ok(a)
+}
+
+fn now_ms() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis() as i64)
+}
+
+fn json_arg(arg: Option<&String>, what: &str) -> Result<Value, String> {
+    let text = match arg.map(String::as_str) {
+        None => return Err(format!("{what} needed (JSON, or - for stdin)")),
+        Some("-") => {
+            let mut s = String::new();
+            std::io::stdin()
+                .read_to_string(&mut s)
+                .map_err(|e| e.to_string())?;
+            s
+        }
+        Some(s) => s.to_string(),
+    };
+    serde_json::from_str(&text).map_err(|e| format!("{what}: {e}"))
+}
+
+fn refused(e: Error) -> Value {
+    json!({"outcome": "failed", "error": e.error, "ctx": e.ctx})
+}
+
+/// Our data file under `$SIG_HOME`, else the repository's `share/` default.
+fn data_file(home: &Path, share: &Path, name: &str) -> PathBuf {
+    let private = home.join("blackboard").join(name);
+    if private.exists() {
+        private
+    } else {
+        share.join("blackboard").join(name)
+    }
+}
+
+fn load_policy(home: &Path, share: &Path) -> Result<Policy, String> {
+    let path = data_file(home, share, "policy.yaml");
+    let text = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let p: Policy = serde_yaml::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
+    p.validate()?;
+    Ok(p)
+}
+
+struct Lock(PathBuf);
+
+impl Lock {
+    /// An exclusive lock file beside the WAL; a lock older than 30 s is taken as stale.
+    fn take(wal: &Path) -> Result<Lock, String> {
+        let path = wal.with_extension("lock");
+        std::fs::create_dir_all(wal.parent().unwrap()).map_err(|e| e.to_string())?;
+        for _ in 0..200 {
+            match OpenOptions::new().write(true).create_new(true).open(&path) {
+                Ok(_) => return Ok(Lock(path)),
+                Err(_) => {
+                    let stale = std::fs::metadata(&path)
+                        .and_then(|m| m.modified())
+                        .ok()
+                        .and_then(|t| t.elapsed().ok())
+                        .is_some_and(|age| age > Duration::from_secs(30));
+                    if stale {
+                        let _ = std::fs::remove_file(&path);
+                    } else {
+                        std::thread::sleep(Duration::from_millis(25));
+                    }
+                }
+            }
+        }
+        Err(format!("wal_locked: {}", path.display()))
+    }
+}
+
+impl Drop for Lock {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
+
+fn read_wal(path: &Path) -> Result<(Wal, Integrity), String> {
+    match std::fs::read_to_string(path) {
+        Ok(text) => Ok(Wal::parse(&text)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Wal::parse("")),
+        Err(e) => Err(format!("{}: {e}", path.display())),
+    }
+}
+
+/// Append the records committed after `from` and fsync.
+fn append(path: &Path, wal: &Wal, from: u64) -> Result<(), String> {
+    let lines = wal.lines_since(from);
+    if lines.is_empty() {
+        return Ok(());
+    }
+    std::fs::create_dir_all(path.parent().unwrap()).map_err(|e| e.to_string())?;
+    let mut f = OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)
+        .map_err(|e| format!("{}: {e}", path.display()))?;
+    let body: String = lines.iter().map(|l| format!("{l}\n")).collect();
+    f.write_all(body.as_bytes()).map_err(|e| e.to_string())?;
+    f.sync_all().map_err(|e| e.to_string())
+}
+
+pub fn main(home: &Path, share: &Path, args: &[String]) -> Result<Option<Value>, String> {
+    let a = parse(args)?;
+    let cmd = a.positional.first().map(String::as_str).ok_or(USAGE)?;
+    let path = home
+        .join("blackboard")
+        .join(format!("{}.wal.jsonl", a.board));
+    let writes = matches!(cmd, "put" | "update" | "delete");
+    let _lock = if writes || cmd == "repair" {
+        Some(Lock::take(&path)?)
+    } else {
+        None
+    };
+    let (wal, integrity) = read_wal(&path)?;
+
+    match cmd {
+        "verify" => {
+            let failed = !integrity.ok;
+            return Ok(Some(
+                json!({"wal": path, "integrity": integrity, "last_seq": wal.last_seq(),
+                "head": wal.head(), "outcome": if failed { "failed" } else { "ok" }}),
+            ));
+        }
+        "repair" => {
+            if integrity.ok {
+                return Ok(Some(
+                    json!({"wal": path, "repaired": false, "last_seq": wal.last_seq()}),
+                ));
+            }
+            let aside = path.with_extension(format!("corrupt-{}", now_ms()));
+            std::fs::rename(&path, &aside).map_err(|e| e.to_string())?;
+            append(&path, &wal, 1)?;
+            return Ok(Some(
+                json!({"wal": path, "repaired": true, "kept": wal.last_seq(),
+                "set_aside": aside, "errors": integrity.errors}),
+            ));
+        }
+        "tail" => return tail(&path, &wal, a.n, a.follow),
+        _ => {}
+    }
+    if writes && !integrity.ok {
+        return Ok(Some(
+            json!({"outcome": "failed", "error": "wal_corrupt", "integrity": integrity,
+            "next": "sig bb verify, then sig bb repair"}),
+        ));
+    }
+
+    let policy = load_policy(home, share)?;
+    let (mut board, replay) = Board::from_wal(MemoryStore::new(), Some(policy), wal);
+    let before = board.wal.last_seq();
+    let now = Some(now_ms());
+    let s = a.subject.as_str();
+    let arg = |i: usize, what: &str| {
+        a.positional
+            .get(i)
+            .cloned()
+            .ok_or_else(|| format!("{what} needed; {USAGE}"))
+    };
+
+    let answer = match cmd {
+        "put" => match board.put(&json_arg(a.positional.get(1), "document")?, s, now) {
+            Ok(w) => json!({"doc": w.doc, "wal_seq": w.wal_seq}),
+            Err(e) => refused(e),
+        },
+        "get" => match board.get(&arg(1, "id")?, s, now) {
+            Ok(Some(d)) => json!({"doc": d}),
+            Ok(None) => refused(Error::not_found(&arg(1, "id")?)),
+            Err(e) => refused(e),
+        },
+        "update" => match board.update(
+            &arg(1, "id")?,
+            &json_arg(a.positional.get(2), "patch")?,
+            a.rev,
+            s,
+            now,
+        ) {
+            Ok(w) => json!({"doc": w.doc, "wal_seq": w.wal_seq}),
+            Err(e) => refused(e),
+        },
+        "delete" => match board.delete(&arg(1, "id")?, s, now) {
+            Ok(Some(w)) => json!({"deleted": w.doc.id, "wal_seq": w.wal_seq}),
+            Ok(None) => refused(Error::not_found(&arg(1, "id")?)),
+            Err(e) => refused(e),
+        },
+        "list" => {
+            let page = board.list(&a.filters, a.since, a.limit, s, now);
+            json!({"items": page.items, "pagination": page.pagination})
+        }
+        "search" => json!({"items": board.search(&arg(1, "query")?, &a.filters, a.limit, s, now)}),
+        "project" => {
+            let doc = match board.get(&arg(1, "id")?, s, now) {
+                Ok(Some(d)) => d,
+                Ok(None) => return Ok(Some(refused(Error::not_found(&arg(1, "id")?)))),
+                Err(e) => return Ok(Some(refused(e))),
+            };
+            let specs_path = data_file(home, share, "projections.yaml");
+            let text = std::fs::read_to_string(&specs_path)
+                .map_err(|e| format!("{}: {e}", specs_path.display()))?;
+            let spec: Value = serde_yaml::from_str(&text)
+                .map_err(|e| format!("{}: {e}", specs_path.display()))?;
+            let specs: Vec<Projection> = serde_json::from_value(spec["projections"].clone())
+                .map_err(|e| format!("{}: {e}", specs_path.display()))?;
+            let rows: Vec<Value> = specs
+                .iter()
+                .filter_map(|p| {
+                    p.apply(&doc)
+                        .map(|row| json!({"projection": p.name, "row": row}))
+                })
+                .collect();
+            json!({"id": doc.id, "rows": rows, "meili": project::to_meili(&doc), "kuzu": project::to_kuzu(&doc)})
+        }
+        "replay" => {
+            json!({"wal": path, "integrity": integrity, "replay": replay, "docs": board.store.len(),
+            "head": board.wal.head(), "outcome": if integrity.ok { "ok" } else { "failed" }})
+        }
+        "stats" => {
+            let mut st = board.stats();
+            st["wal_path"] = json!(path);
+            st
+        }
+        _ => return Err(USAGE.into()),
+    };
+    append(&path, &board.wal, before + 1)?;
+    Ok(Some(answer))
+}
+
+fn tail(path: &Path, wal: &Wal, n: usize, follow: bool) -> Result<Option<Value>, String> {
+    let lines = wal.lines_since(1);
+    for l in &lines[lines.len().saturating_sub(n)..] {
+        println!("{l}");
+    }
+    if !follow {
+        return Ok(None);
+    }
+    let mut seen = std::fs::metadata(path).map_or(0, |m| m.len());
+    let mut partial = String::new();
+    loop {
+        std::thread::sleep(Duration::from_millis(500));
+        let len = std::fs::metadata(path).map_or(0, |m| m.len());
+        if len < seen {
+            seen = 0; // rewritten (repair): start again from its beginning
+        }
+        if len > seen {
+            let mut f = std::fs::File::open(path).map_err(|e| e.to_string())?;
+            std::io::Seek::seek(&mut f, std::io::SeekFrom::Start(seen))
+                .map_err(|e| e.to_string())?;
+            let mut chunk = String::new();
+            f.read_to_string(&mut chunk).map_err(|e| e.to_string())?;
+            seen = len;
+            partial.push_str(&chunk);
+            while let Some(i) = partial.find('\n') {
+                let line: String = partial.drain(..=i).collect();
+                println!("{}", line.trim_end());
+            }
+            std::io::stdout().flush().ok();
+        }
+    }
+}

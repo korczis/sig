@@ -478,6 +478,7 @@ dependencies = [
  "serde",
  "serde_json",
  "serde_yaml",
+ "sig-blackboard",
  "sig-core",
  "tempfile",
 ]

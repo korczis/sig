@@ -23,8 +23,9 @@ repository.
 | `share/intents/<kind>.rhai` | The intent's steps as Rhai functions (`majordomus.start` runs `majordomus_start`). |
 | `share/config.example.yaml` | The private configuration's shape, with placeholder values. |
 | `share/port/map.yaml` | The port of the Elixir application to Rust as rules (module globs to a crate, `sig` subcommand, Pages page or drop, with a wave and a reason); `sig port status` derives the ledger from it (`share/port/README.md`, ADR 0004). |
+| `share/blackboard/policy.yaml`, `projections.yaml` | The Blackboard's policy (who may do what on which namespace) and its declared projections, as data. |
 | `share/dev/federation.yaml` | The SIG Dev Federation as data: file families and how each is read, secret names, providers (detect, probe, resolve), integrations, tenants, capability dependencies. |
-| `$SIG_HOME` (default `~/.local/share/sig`) | Private: `config.yaml`, `templates/`, `ledger/` (a git repository with a Majordomus layer, one task per run), `evidence/<run>.jsonl`, `notes/`. |
+| `$SIG_HOME` (default `~/.local/share/sig`) | Private: `config.yaml`, `templates/`, `ledger/` (a git repository with a Majordomus layer, one task per run), `evidence/<run>.jsonl`, `notes/`, `blackboard/<board>.wal.jsonl` (the Blackboard's WAL; optional private `policy.yaml`, `projections.yaml`). |
 
 A new intent is a YAML file plus a Rhai file. It needs no Rust change.
 
@@ -114,6 +115,30 @@ sig port status --check    # exit 10 on an unmapped module or a port claim witho
 
 `crates/sig-cli/tests/port.rs` proves it on a fixture application and runs the check on this
 repository, so `cargo test` fails when a new Elixir module matches no area.
+
+## Blackboard (`sig bb`)
+
+SIG's multi-agent Blackboard (ADR-0010), ported from the Elixir application into
+`crates/sig-blackboard` and reachable three ways: the Rust API, the core's `bb.*` operations
+(natively and in wasm32, a live board in a browser tab), and the host:
+
+```sh
+sig bb put '<doc-json>' | -          # create or replace (policy, WAL, store, bus)
+sig bb get <id>
+sig bb update <id> '<patch-json>' [--rev N]   # CAS on the revision
+sig bb delete <id>
+sig bb list [--filters '<json>'] [--since N] [--limit N]
+sig bb search <query> [--filters '<json>']
+sig bb project <id>                  # declared projections, search and graph shapes
+sig bb tail [-n N] [--follow]        # WAL records, one JSON line each
+sig bb replay | verify | repair | stats
+# common: --board NAME (default `default`), --as SUBJECT (default `owner`)
+```
+
+Every invocation replays `$SIG_HOME/blackboard/<board>.wal.jsonl` (a SHA-256 hash chain,
+one canonical JSON record per line), runs one operation and appends what it committed,
+fsynced under a lock file. A tampered or torn WAL refuses writes until `sig bb repair` keeps
+its good prefix and sets the rest aside. A refusal (policy, CAS conflict, not found) exits 10.
 
 ## Setup
 

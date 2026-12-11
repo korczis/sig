@@ -26,7 +26,8 @@ A board without a policy is open, as the application's `policy: nil` is.
 Behaviour as data, under `share/blackboard/`:
 
 - `policy.yaml`: the example policy (owner does everything, an agent writes only its own
-  namespace and claims tasks, everyone reads).
+  namespace and claims tasks, everyone reads), applied by `sig bb` unless
+  `$SIG_HOME/blackboard/policy.yaml` replaces it.
 - `projections.yaml`: projections declared as filters plus field paths (a task board, agent
   status, a timeline).
 
@@ -45,6 +46,13 @@ list is `OPS` in `src/ops.rs`; it is not repeated here.
 Filters are one-key objects: `{"ns": "chat"}`, `{"kind": "task"}`, `{"bb_id": "b"}` (alias
 `topic`), `{"tags_in": ["a"]}`, `{"index": ["author", "alice"]}`,
 `{"index_in": ["status", ["a", "b"]]}`, `{"since_seq": 2}`. Unknown filters are ignored.
+
+## The host: `sig bb`
+
+`crates/sig-cli/src/bb.rs` runs the blackboard over a file-backed WAL,
+`$SIG_HOME/blackboard/<board>.wal.jsonl`: `put`, `get`, `update`, `delete`, `list`,
+`search`, `project`, `tail` (`--follow`), `replay`, `verify`, `repair`, `stats`. See
+`crates/README.md`; `crates/sig-cli/tests/bb.rs` proves it on the real binary.
 
 ## Parity
 
