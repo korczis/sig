@@ -22,5 +22,8 @@ The gate `published` (`scripts/gates/published.sh`, issue I002) is how
 `finish --outcome completed` refuses work that is not on main, not served by
 https://korczis.github.io/sig/ or not verified there (rule
 `fleet.done-means-deployed-and-verified`, `publication_current` in `../policy.yaml`);
-`scripts/gates/published.test.sh` proves its answers against local fakes. A job renamed in
-`ci.yml` is renamed here in the same commit.
+`scripts/gates/published.test.sh` proves its answers against local fakes. The gates
+`existence`, `coverage` and `docs` are ratchets whose baselines live beside their scripts in
+`scripts/gates/`; each has a self-test that plants the defect it must refuse. `README.md`
+(section Gates) and `just gates` name every one. A job renamed in `ci.yml` is renamed here in
+the same commit.
