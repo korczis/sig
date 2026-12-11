@@ -316,12 +316,24 @@ areas:
       Providers stay generated from one source and checked against one contract;
       `sig osint providers [--check]` replaces both tasks.
 
+  - id: docs-generate
+    title: ExDoc wrapper (`mix docs.generate`)
+    modules: [Mix.Tasks.Docs.Generate]
+    target: { kind: drop }
+    wave: 4
+    reason: >-
+      It runs ExDoc (Elixir API documentation) and copies Markdown verbatim into `<pre>`
+      placeholder pages; no gate, recipe or workflow calls it, and the Pages site renders the
+      documentation (area docs-pages, sig-site), so nothing is left to port.
+
   - id: docs-tasks
-    title: Markdown checks (docs.validate links, docs.sync contents, docs.generate)
+    title: Markdown checks (docs.validate links, docs.sync contents)
     modules: [Mix.Tasks.Docs.**]
     target: { kind: cli, command: sig docs check }
     wave: 4
-    reason: Relative links and README contents sections are checked whatever language the code is in.
+    reason: >-
+      Relative links and README contents sections are checked whatever language the code is
+      in; `sig docs check` runs both (`sig docs links`, `sig docs contents`).
 
   - id: env-tasks
     title: Environment check (`mix env.check`)
