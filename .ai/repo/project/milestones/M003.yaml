@@ -1,0 +1,17 @@
+id: "M003"
+title: "SIG answers with evidence"
+slug: "sig-answers-with-evidence"
+order: 3
+priority: "p1"
+problem: "A question about the owner or a project has no answer that names where it comes from."
+outcome: "`sig ask` answers a question from the index with every fact citing its file, limited to what the audience's domain may see, and the receptionist.answer intent drafts the reply under a Majordomus task."
+acceptance_criteria:
+  - "I007 is done: on main, deployed and verified"
+  - "I008 is done: on main, deployed and verified"
+  - "I009 is done: on main, deployed and verified"
+validation:
+  - "majordomus plan status --milestone M003"
+evidence_required:
+  - "milestone_verified"
+depends_on: ["M002"]
+created_at: "2026-12-11"

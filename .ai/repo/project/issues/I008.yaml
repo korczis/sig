@@ -1,0 +1,19 @@
+id: "I008"
+milestone: "M003"
+title: "sig ask answers with citations, bounded by the audience"
+slug: "sig-ask-answers-with-citations-bounded-by-the-audience"
+priority: "p1"
+profile: "implementation"
+objective: "`sig ask <question> --audience <domain>` returns the top facts with the file each comes from, reading only records whose domain flows to the audience; a refused domain is reported, never silently dropped."
+why: "ADR 0006: SIG is the owner's receptionist answering from the .ai layers; what is not tested, deployed and verified does not exist."
+scope:
+  - "crates/sig-cli/src/know"
+  - "crates/sig-cli/tests/know.rs"
+depends_on: ["I006", "I007"]
+acceptance_criteria:
+  - "Tests: a personal record never reaches a public audience, a client record reaches only its client, every fact names its path"
+validation:
+  - "just verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-11"

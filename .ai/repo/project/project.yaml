@@ -1,0 +1,8 @@
+# The SIG plan (ADR 0006): SIG is the owner's private receptionist, answering from the Majordomus
+# .ai/ layers of the owner's repositories. Milestones are outcomes, issues are execution
+# contracts, and the dependency graph between issues decides what runs next. No status is
+# stored: `majordomus plan` derives it from what each issue records.
+schema_version: 1
+name: SIG
+repository: korczis/sig
+default_branch: main

@@ -1,0 +1,19 @@
+id: "I005"
+milestone: "M002"
+title: "sig know scan builds the private index from the .ai layers"
+slug: "sig-know-scan-builds-the-private-index-from-the-ai-layers"
+priority: "p1"
+profile: "implementation"
+objective: "Walk the configured roots, find each repository's .ai/repo through git ls-files (tracked files only, never .ai/local, never a secret by name), parse with sig-core, and write a deterministic index (sorted, no clock in the body, sha256) to $SIG_HOME/know/."
+why: "ADR 0006: SIG is the owner's receptionist answering from the .ai layers; what is not tested, deployed and verified does not exist."
+scope:
+  - "crates/sig-cli/src/know"
+  - "crates/sig-cli/tests/know.rs"
+depends_on: ["I004"]
+acceptance_criteria:
+  - "Fixture tests: nested repositories, worktrees skipped, .ai/local never read, untracked files ignored, deterministic output, idempotent rescan"
+validation:
+  - "just verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-11"

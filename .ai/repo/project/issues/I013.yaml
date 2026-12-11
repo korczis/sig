@@ -1,0 +1,20 @@
+id: "I013"
+milestone: "M005"
+title: "A derived existence matrix with a ratchet gate"
+slug: "a-derived-existence-matrix-with-a-ratchet-gate"
+priority: "p1"
+profile: "implementation"
+objective: "Feature records under .ai/repo/features/ for every SIG capability, and scripts/gates/existence.mjs deriving per feature whether it is tested, documented, deployed, explained on the page, and served by API and MCP, failing CI on a new gap; the baseline may only shrink."
+why: "ADR 0006: SIG is the owner's receptionist answering from the .ai layers; what is not tested, deployed and verified does not exist."
+scope:
+  - ".ai/repo/features"
+  - "scripts/gates"
+  - ".github/workflows/ci.yml"
+depends_on: ["I001"]
+acceptance_criteria:
+  - "The gate fails on a planted gap (--self-test) and passes on the tree"
+validation:
+  - "node scripts/gates/existence.mjs --self-test && node scripts/gates/existence.mjs"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-11"
