@@ -285,7 +285,56 @@ pub fn generate(root: &Path, from: &Path) -> Result<BTreeMap<String, String>, St
     Ok(files)
 }
 
+/// The header of a stub `--new` creates: data from the start, with no Elixir source, so
+/// `generate` never rewrites it.
+pub const NEW_HEADER: &str =
+    "# Created by `sig osint generate --new`: a stub without a live data source.";
+
+/// `generate --new '<json>'`: the stub of a new provider ([`sig_osint::stub::new_stub`])
+/// written as `<id>.yaml`; an existing file, stub or not, is left alone.
+pub fn new(share: &Path, info: &str) -> Result<Value, String> {
+    let info: Value = serde_json::from_str(info).map_err(|e| format!("--new: {e}"))?;
+    let pairs = sig_osint::stub::new_stub(&info)
+        .map_err(|missing| format!("missing_fields: {}", missing.join(", ")))?;
+    let id = info["id"]
+        .as_str()
+        .filter(|s| !s.is_empty())
+        .ok_or("id must be a string")?;
+    if !id
+        .chars()
+        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
+    {
+        return Err(format!(
+            "id {id:?}: lower-case letters, digits and underscores only"
+        ));
+    }
+    let dir = share.join("osint/providers");
+    let path = dir.join(format!("{id}.yaml"));
+    if path.exists() {
+        return Err(format!("exists: {}", path.display()));
+    }
+    let mut m = Mapping::new();
+    for (k, v) in pairs {
+        m.insert(
+            Yaml::String(k),
+            serde_yaml::to_value(v).map_err(|e| e.to_string())?,
+        );
+    }
+    let body = serde_yaml::to_string(&Yaml::Mapping(m)).map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    std::fs::write(&path, format!("{NEW_HEADER}\n{body}"))
+        .map_err(|e| format!("{}: {e}", path.display()))?;
+    Ok(json!({"created": path.strip_prefix(share).unwrap_or(&path), "id": id}))
+}
+
 pub fn main(share: &Path, args: &[String]) -> Result<Value, String> {
+    if let Some(info) = args
+        .iter()
+        .position(|a| a == "--new")
+        .and_then(|i| args.get(i + 1))
+    {
+        return new(share, info);
+    }
     let root = share.parent().ok_or("share has no parent")?.to_path_buf();
     let from = args
         .iter()
@@ -397,6 +446,45 @@ end
         let share = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../share"));
         let out = main(&share, &["generate".into(), "--check".into()]).unwrap();
         assert!(out["stubs"].as_u64().unwrap() > 0, "{out}");
+    }
+
+    #[test]
+    fn creates_a_new_stub_once() {
+        let tmp = tempfile::tempdir().unwrap();
+        let share = tmp.path().join("share");
+        let a = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+        let info = r#"{"id": "fake_registry", "name": "Fake Trade Registry", "country": "CZ",
+            "primary": false, "priority": 5, "reliability": 0.7, "features": ["entity_search"]}"#;
+        let out = main(&share, &a(&["generate", "--new", info])).unwrap();
+        assert_eq!(out["id"], "fake_registry");
+        let path = share.join("osint/providers/fake_registry.yaml");
+        let text = std::fs::read_to_string(&path).unwrap();
+        assert!(text.starts_with(NEW_HEADER) && !text.starts_with(MARKER));
+        let v: Value = serde_yaml::from_str(&text).unwrap();
+        assert_eq!(v["live"], false);
+        assert!(v["doc"]
+            .as_str()
+            .unwrap()
+            .contains("Provider for accessing Fake Trade Registry data."));
+        let p: sig_osint::Provider = serde_json::from_value(v).unwrap();
+        assert!(!p.live && p.search.is_none());
+        let again = main(&share, &a(&["generate", "--new", info])).unwrap_err();
+        assert!(again.starts_with("exists"), "{again}");
+        let missing = main(
+            &share,
+            &a(&["generate", "--new", r#"{"id": "x", "name": "X"}"#]),
+        );
+        assert_eq!(
+            missing.unwrap_err(),
+            "missing_fields: country, primary, priority, reliability, features"
+        );
+        let bad = r#"{"id": "../x", "name": "X", "country": "CZ", "primary": false,
+            "priority": 5, "reliability": 0.5, "features": []}"#;
+        assert!(main(&share, &a(&["generate", "--new", bad])).is_err());
+        assert!(main(&share, &a(&["generate", "--new", "{"])).is_err());
+        // the validator accepts it
+        let report = super::super::validate::main(&share, &a(&["validate", "--strict"])).unwrap();
+        assert_eq!(report["outcome"], "completed", "{report}");
     }
 
     #[test]

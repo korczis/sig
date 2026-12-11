@@ -18,8 +18,8 @@ repository.
 | --- | --- |
 | `crates/sig-core` | Pure core (no I/O): source-scoped policy, draft composition, redaction, plan verification. One entry point, `eval(json)`, also exported as a wasm32 C ABI (`sig_alloc`, `sig_eval`, `sig_free`, `sig_contract`). |
 | `crates/sig-blackboard` | The Blackboard, ported from Elixir (ADR-0010): envelopes, an in-memory store, a bus, policies, a hash-chained WAL with replay, projections; pure, native and wasm32. sig-core's `eval` routes `bb.*` to it. See its README. |
-| `crates/sig-cli` | The `sig` host: private config, sources, Majordomus CLI, AlgoGlyph MCP client (stdio), Rhai engine, evidence, OSINT HTTP fan-out, the repository's Markdown checks (`sig docs`). |
-| `crates/sig-osint` | The OSINT core (no I/O, native and wasm32): providers as data, query normalisation (IČO check digit), request plans, response parsing, result merging. Reached from `eval` as the `osint.*` operations. |
+| `crates/sig-cli` | The `sig` host: private config, sources, Majordomus CLI, AlgoGlyph MCP client (stdio), Rhai engine, evidence, OSINT host (coordinated HTTP with retries, rate limit and cache), the repository's Markdown checks (`sig docs`). |
+| `crates/sig-osint` | The OSINT core (no I/O, native and wasm32): providers as data, query normalisation (IČO check digit), request plans, response parsing, search strategies and merging, the unified report, registry health and statistics, retry, rate-limit and cache state machines, the provider contract check. Reached from `eval` as the `osint.*` operations. |
 | `share/osint/providers/<id>.yaml` | An OSINT provider as data: metadata, and for a live one its routes, requests and response mapping. Stubs are generated (`sig osint generate`). |
 | `share/intents/<kind>.yaml` | An intent as data: requested domains, output, Majordomus task and scope, steps with dependencies. |
 | `share/intents/<kind>.rhai` | The intent's steps as Rhai functions (`majordomus.start` runs `majordomus_start`). |
@@ -180,22 +180,34 @@ its good prefix and sets the rest aside. A refusal (policy, CAS conflict, not fo
 ## OSINT (`sig osint`)
 
 The OSINT layer that the Elixir application held (`lib/sig/osint/`), as data plus a pure core.
-The core (`crates/sig-osint`) plans each request and parses each response; the host makes
-the HTTP exchanges in parallel with timeouts and merges the answers as the Elixir
-`Coordinator` did.
+The core (`crates/sig-osint`) decides: which providers a search asks, the strategy's phases,
+each request, each response's entities, the merged answer, the unified report, the health and
+statistics of the registry. The host makes the HTTP exchanges in parallel with per-provider
+and global timeouts, retries with backoff, a per-domain token bucket and a GET cache, as the
+Elixir `Coordinator`, `HTTPClient`, `ProviderRegistry` and `UnifiedSearch` did.
 
 ```sh
-sig osint providers [--live] [--country CC] [--feature F]
+sig osint providers [--live] [--country CC] [--feature F] [--region R] [--category C]
 sig osint normalize <query>
-sig osint search <query> [--provider ID]... [--max N] [--timeout MS] [--strategy all|any]
+sig osint search <query> [--provider ID]... [--max N] [--timeout MS] [--type T]
+  [--strategy all|any|primary_first|prioritized] [--provider-timeout ID=MS]... [--no-dedup]
+  [--events]
+sig osint bulk <query>... [--batch-size N] [--max-concurrency N] [search flags]
+sig osint report <input|json> [--relationships] [--financial] [--documents]
+  [--quick | --investigate] [--max N] [--timeout MS] [--events]
 sig osint entity|relationships|documents <id> --provider ID [--max N]
-sig osint generate [--check] [--from DIR]
+sig osint health [--provider ID]... [--events]
+sig osint stats
+sig osint generate [--check] [--from DIR] | generate --new '<json>'
+sig osint validate [--strict] [--provider ID]
 ```
 
-Without `--provider`, a search asks every live provider; a stub answers only when named. In
-wasm32 the same core is `eval`'s `osint.providers`, `osint.normalize`, `osint.plan`,
-`osint.parse` and `osint.merge` (contract 2). See `crates/sig-osint/README.md` and
-`share/osint/README.md`.
+Without `--provider`, a search asks every live provider; a stub answers only when named.
+`--events` adds the registry's activities (what the application broadcast on PubSub).
+`validate` fails (exit 10) on a contract error, and with `--strict` on a stale generated stub.
+In wasm32 the same core is `eval`'s `osint.providers`, `osint.normalize`, `osint.plan`,
+`osint.parse`, `osint.merge`, `osint.select`, `osint.input` and `osint.validate`
+(contract 2). See `crates/sig-osint/README.md` and `share/osint/README.md`.
 
 ## Setup
 

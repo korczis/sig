@@ -12,7 +12,8 @@
 //! sig docs <check|links|contents>   Markdown links and README contents (`docs/mod.rs`)
 //! sig bb <put|get|update|delete|list|search|project|tail|replay|verify|repair|stats>
 //!                                   the Blackboard over a WAL in $SIG_HOME (see `bb.rs`)
-//! sig osint <providers|normalize|search|generate>
+//! sig osint <providers|normalize|search|bulk|report|entity|relationships|documents|health|
+//!            stats|generate|validate>
 //!                                   OSINT providers as data (see `osint/mod.rs`)
 //! ```
 
@@ -39,7 +40,8 @@ const USAGE: &str = "usage:
   sig port status [--root DIR] [--map FILE] [--json] [--out FILE] [--check]
   sig docs <check|links|contents> [--strict] [--staged-only] [--root DIR]
   sig bb <put|get|update|delete|list|search|project|tail|replay|verify|repair|stats>
-  sig osint <providers|normalize|search|generate>";
+  sig osint <providers|normalize|search|bulk|report|entity|relationships|documents|health|
+             stats|generate|validate>";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();

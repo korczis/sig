@@ -413,11 +413,12 @@ areas:
   - id: osint-tasks
     title: OSINT provider generator and contract check
     modules: [Mix.Tasks.Osint.**]
-    target: { kind: cli, command: sig osint providers }
+    target: { kind: cli, command: sig osint generate|validate }
     wave: 4
     reason: >-
       Providers stay generated from one source and checked against one contract;
-      `sig osint providers [--check]` replaces both tasks.
+      `sig osint generate [--check]` and `sig osint validate [--strict]` replace the two
+      tasks.
 
   - id: docs-generate
     title: ExDoc wrapper (`mix docs.generate`)
