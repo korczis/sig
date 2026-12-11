@@ -86,7 +86,9 @@ defmodule Sig.Deploy.Validator.BlackboardTest do
   test "reports a response slower than the threshold" do
     url = serve(%{}, 30)
 
-    assert {:error, %{data: data}} = validate(url, threshold: 1, timeout: 2_000)
+    # Any answer takes 30ms and exceeds the 1ms threshold; only a request that fails has no
+    # `threshold_exceeded`, and under the full suite's load a 2s timeout once failed one
+    assert {:error, %{data: data}} = validate(url, threshold: 1, timeout: 15_000)
     assert Enum.all?(data.results, &(&1.threshold_exceeded and &1.error =~ "exceeded threshold"))
   end
 
