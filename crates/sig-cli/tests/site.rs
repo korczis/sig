@@ -127,7 +127,9 @@ fn site_usage_and_build_errors_exit_2_and_1() {
         tmp.path().join("nowhere").to_str().unwrap(),
     ]);
     assert_eq!(o.status.code(), Some(1));
-    assert!(String::from_utf8_lossy(&o.stderr).contains("run `cargo doc --no-deps --workspace` first"));
+    assert!(
+        String::from_utf8_lossy(&o.stderr).contains("run `cargo doc --no-deps --workspace` first")
+    );
     // the site and its API name one commit; a value that is not one builds neither
     let o = Command::new(env!("CARGO_BIN_EXE_sig"))
         .args(["site", "build", "--root", root.to_str().unwrap(), "--out"])

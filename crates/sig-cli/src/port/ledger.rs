@@ -2,6 +2,7 @@
 //! whose glob matches it, with its reachability and its Rust evidence, summed per area, per
 //! wave and in total. Deterministic: sorted, no clock, so the same tree gives the same bytes.
 
+use super::markers::{self, rel, walk, Marker};
 use super::{elixir, glob, map};
 use regex::Regex;
 use serde::Serialize;
@@ -10,13 +11,6 @@ use std::path::{Path, PathBuf};
 
 pub const SCHEMA: &str = "sig.port.ledger/v1";
 
-/// A port marker: `//! port: Sig.OSINT.ProviderRegistry` (or `/// port: ...`) in a Rust
-/// source under `<rust>/<crate>/src/`. The value is one or more module globs, separated by
-/// commas or spaces.
-const MARKER: &str = r"^\s*//[/!]\s*port:\s*(.+?)\s*$";
-/// A Rust item outside comments: what makes a file evidence rather than a claim.
-const ITEM: &str = r"^\s*(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?(?:fn|struct|enum|trait|impl|mod|type|const|static)\b";
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Status {
@@ -24,20 +18,8 @@ pub enum Status {
     InProgress,
     Ported,
     Dropped,
-    /// An area whose globs match no scanned module.
+    /// An area whose globs match no scanned module: a rule to delete (`--check` fails).
     Empty,
-}
-
-impl Status {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Status::Todo => "todo",
-            Status::InProgress => "in-progress",
-            Status::Ported => "ported",
-            Status::Dropped => "dropped",
-            Status::Empty => "empty",
-        }
-    }
 }
 
 #[derive(Debug, Serialize)]
@@ -142,18 +124,6 @@ pub struct WaveRow {
 }
 
 #[derive(Debug, Serialize)]
-pub struct Marker {
-    pub file: String,
-    pub line: usize,
-    #[serde(rename = "crate")]
-    pub krate: String,
-    pub glob: String,
-    /// Modules the glob matches among the scanned ones.
-    pub matches: usize,
-    pub has_code: bool,
-}
-
-#[derive(Debug, Serialize)]
 pub struct Check {
     pub ok: bool,
     pub failures: Vec<String>,
@@ -179,31 +149,6 @@ pub struct Ledger {
     pub markers: Vec<Marker>,
     pub modules: Vec<ModuleRow>,
     pub check: Check,
-}
-
-/// Every regular file under `dir` (sorted, symbolic links not followed), relative to `root`.
-fn walk(root: &Path, dir: &Path, out: &mut Vec<PathBuf>) {
-    let Ok(rd) = std::fs::read_dir(dir) else {
-        return;
-    };
-    let mut entries: Vec<_> = rd.flatten().collect();
-    entries.sort_by_key(|e| e.file_name());
-    for e in entries {
-        let Ok(ft) = e.file_type() else { continue };
-        let p = e.path();
-        if ft.is_dir() {
-            walk(root, &p, out);
-        } else if ft.is_file() {
-            out.push(p.strip_prefix(root).unwrap_or(&p).to_path_buf());
-        }
-    }
-}
-
-fn rel(p: &Path) -> String {
-    p.components()
-        .map(|c| c.as_os_str().to_string_lossy())
-        .collect::<Vec<_>>()
-        .join("/")
 }
 
 fn read(root: &Path, p: &Path) -> String {
@@ -326,44 +271,8 @@ pub fn build(root: &Path, m: &map::Map) -> Ledger {
     }
 
     // Rust markers.
-    let marker_re = Regex::new(MARKER).unwrap();
-    let item_re = Regex::new(ITEM).unwrap();
-    let rust_dir = root.join(&m.sources.rust);
-    let mut rs = vec![];
-    walk(&rust_dir, &rust_dir, &mut rs);
-    let rust_prefix = m.sources.rust.trim_end_matches('/');
-    let mut markers: Vec<Marker> = vec![];
-    for inside in rs.iter().map(|p| rel(p)) {
-        let p = format!("{rust_prefix}/{inside}");
-        let mut parts = inside.splitn(3, '/');
-        let (Some(krate), Some("src"), Some(_)) = (parts.next(), parts.next(), parts.next()) else {
-            continue;
-        };
-        if !p.ends_with(".rs") {
-            continue;
-        }
-        let text = read(root, Path::new(&p));
-        let has_code = text
-            .lines()
-            .any(|l| !l.trim_start().starts_with("//") && item_re.is_match(l));
-        for (n, l) in text.lines().enumerate() {
-            if let Some(c) = marker_re.captures(l) {
-                for g in c[1].split(|ch: char| ch == ',' || ch.is_whitespace()) {
-                    if g.is_empty() {
-                        continue;
-                    }
-                    markers.push(Marker {
-                        file: p.clone(),
-                        line: n + 1,
-                        krate: krate.to_string(),
-                        glob: g.to_string(),
-                        matches: mods.iter().filter(|x| glob::module(g, &x.name)).count(),
-                        has_code,
-                    });
-                }
-            }
-        }
-    }
+    let names: Vec<&str> = mods.iter().map(|x| x.name.as_str()).collect();
+    let markers: Vec<Marker> = markers::scan(root, &m.sources.rust, &names);
 
     // Started: the target crate exists and, when the target names a module, so does its
     // file (`src/<module>.rs` or `src/<module>/mod.rs`).
@@ -491,7 +400,11 @@ pub fn build(root: &Path, m: &map::Map) -> Ledger {
         c.finish(files.len());
         let exists = started(&a.target);
         let status = if c.modules == 0 {
-            warnings.push(format!("area {}: its globs match no module", a.id));
+            failures.push(format!(
+                "area {}: its globs match no module; a rule that matches nothing is deleted \
+                 (ADR 0004)",
+                a.id
+            ));
             Status::Empty
         } else if a.target.kind == map::Kind::Drop {
             Status::Dropped
@@ -616,6 +529,5 @@ mod tests {
         c.ported.lines = 1;
         c.finish(1);
         assert_eq!(c.ported_percent, 33.3);
-        assert_eq!(Status::Empty.as_str(), "empty");
     }
 }

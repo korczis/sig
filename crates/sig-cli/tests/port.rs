@@ -372,7 +372,7 @@ fn sig_root_and_a_relative_out_path_are_honoured() {
 }
 
 #[test]
-fn an_area_matching_nothing_is_empty_and_warned() {
+fn an_area_matching_nothing_is_empty_and_fails_the_check() {
     let fx = Fx::new();
     let map = std::fs::read_to_string(fx.root.join("share/port/map.yaml")).unwrap();
     fx.write(
@@ -388,13 +388,13 @@ fn an_area_matching_nothing_is_empty_and_warned() {
     assert_eq!(area(&l, "gone")["status"], "empty");
     let text = String::from_utf8(fx.sig(&[]).stdout).unwrap();
     assert!(
-        text.contains("warning: area gone: its globs match no module"),
+        text.contains("failure: area gone: its globs match no module"),
         "{text}"
     );
-    assert!(l["check"]["warnings"]
-        .to_string()
-        .contains("area gone: its globs match no module"));
-    assert_eq!(l["check"]["ok"], true);
+    assert_eq!(l["check"]["ok"], false);
+    let o = fx.sig(&["--check"]);
+    assert_eq!(o.status.code(), Some(10));
+    assert!(stderr(&o).contains("a rule that matches nothing is deleted"));
 }
 
 #[test]
@@ -441,4 +441,220 @@ fn the_repository_map_covers_every_elixir_module() {
     // The derived default root is this repository.
     let d = sig(&["port", "status", "--json"]);
     assert_eq!(d.stdout, o.stdout);
+}
+
+/// The fixture with every area ported or dropped, the router where `sig port freeze` reads it,
+/// committed to a git repository: the state the repository was in before the retirement.
+fn done_fixture() -> (Fx, String) {
+    let fx = Fx::new();
+    let map = std::fs::read_to_string(fx.root.join("share/port/map.yaml")).unwrap();
+    fx.write(
+        "share/port/map.yaml",
+        &map.replace(
+            "{ kind: crate, crate: app-plugins, module: registry }",
+            "{ kind: drop }",
+        )
+        .replace(
+            "{ kind: static-site, crate: app-site, page: / }",
+            "{ kind: drop }",
+        )
+        .replace("{ kind: cli, command: sig hello }", "{ kind: drop }"),
+    );
+    let router = std::fs::read_to_string(fx.root.join("lib/app/web/router.ex")).unwrap();
+    fx.write(
+        "lib/sig_web/router.ex",
+        &router.replace("defmodule App.Web.Router", "defmodule SigWeb.Router"),
+    );
+    let git = |args: &[&str]| {
+        let o = Command::new("git")
+            .args(["-c", "user.name=t", "-c", "user.email=t@example.invalid"])
+            .args(args)
+            .current_dir(&fx.root)
+            .output()
+            .unwrap();
+        assert!(o.status.success(), "git {args:?}: {}", stderr(&o));
+        String::from_utf8(o.stdout).unwrap().trim().to_string()
+    };
+    git(&["init", "-q"]);
+    git(&["add", "."]);
+    git(&["commit", "-q", "-m", "fixture"]);
+    let head = git(&["rev-parse", "HEAD"]);
+    (fx, head)
+}
+
+fn freeze(fx: &Fx, args: &[&str]) -> Output {
+    let mut a = vec!["port", "freeze", "--root", fx.root.to_str().unwrap()];
+    a.extend_from_slice(args);
+    sig(&a)
+}
+
+#[test]
+fn freeze_refuses_a_ledger_that_is_not_done_or_a_commit_that_is_not_its_tree() {
+    let fx = Fx::new();
+    let o = freeze(&fx, &["--commit", &"a".repeat(40)]);
+    assert_eq!(o.status.code(), Some(2));
+    assert!(
+        stderr(&o).contains("only a done ledger is frozen"),
+        "{}",
+        stderr(&o)
+    );
+    let o = freeze(&fx, &[]);
+    assert_eq!(o.status.code(), Some(2));
+    assert!(
+        stderr(&o).contains("freeze needs --commit SHA"),
+        "{}",
+        stderr(&o)
+    );
+
+    let (fx, head) = done_fixture();
+    let o = freeze(&fx, &["--commit", "not-a-sha"]);
+    assert_eq!(o.status.code(), Some(2), "{}", stderr(&o));
+    fx.write("lib/app/worker.ex", "defmodule App.Worker do\nend\n");
+    let o = freeze(&fx, &["--commit", &head]);
+    assert_eq!(o.status.code(), Some(2));
+    assert!(
+        stderr(&o).contains("is not the tree the ledger counted"),
+        "{}",
+        stderr(&o)
+    );
+}
+
+#[test]
+fn the_frozen_record_is_judged_again_after_the_elixir_tree_is_gone() {
+    let (fx, head) = done_fixture();
+    let o = freeze(&fx, &["--commit", &head]);
+    assert!(o.status.success(), "{}", stderr(&o));
+    assert!(String::from_utf8_lossy(&o.stdout).contains("100"));
+    let record: Value =
+        serde_json::from_slice(&std::fs::read(fx.root.join("share/port/ledger.json")).unwrap())
+            .unwrap();
+    assert_eq!(record["retired"]["elixir_commit"], head.as_str());
+    assert_eq!(record["routes"][0]["path"], "/");
+    assert_eq!(record["routes"][0]["module"], "App.Web.PageLive");
+    let derived = fx.ledger();
+
+    // The retirement: lib/ and the map go; the record is what status reads.
+    std::fs::remove_dir_all(fx.root.join("lib")).unwrap();
+    std::fs::remove_file(fx.root.join("share/port/map.yaml")).unwrap();
+    let o = fx.sig(&["--check", "--json"]);
+    assert!(o.status.success(), "{}", stderr(&o));
+    let l: Value = serde_json::from_slice(&o.stdout).unwrap();
+    assert_eq!(l["check"]["ok"], true);
+    assert_eq!(l["totals"], derived["totals"]);
+    assert_eq!(l["sources"]["record"], "share/port/ledger.json");
+    assert_eq!(
+        module(&l, "App.Worker")["evidence"],
+        "crates/app-core/src/lib.rs"
+    );
+    let text = String::from_utf8(fx.sig(&[]).stdout).unwrap();
+    assert!(
+        text.starts_with(&format!(
+            "retired: the record share/port/ledger.json of the Elixir tree at {head}"
+        )),
+        "{text}"
+    );
+    assert!(text.contains("done (ported or dropped): 100.0%"), "{text}");
+
+    // Deleting the Rust port fails the check.
+    let lib = std::fs::read_to_string(fx.root.join("crates/app-core/src/lib.rs")).unwrap();
+    fx.write(
+        "crates/app-core/src/lib.rs",
+        &lib.replace("//! port: App.Worker\n", ""),
+    );
+    let o = fx.sig(&["--check", "--json"]);
+    assert_eq!(o.status.code(), Some(10));
+    assert!(
+        stderr(&o).contains("App.Worker: ported by the record (area core), but no marker over Rust code in crate app-core claims it"),
+        "{}",
+        stderr(&o)
+    );
+    let l: Value = serde_json::from_slice(&o.stdout).unwrap();
+    assert!(module(&l, "App.Worker").get("evidence").is_none());
+    fx.write("crates/app-core/src/lib.rs", &lib);
+
+    // Elixir coming back, a marker claiming a dropped module, a marker in another crate, a
+    // marker without code, and a typo.
+    fx.write("lib/app/new.ex", "defmodule App.New do\nend\n");
+    fx.write("mix.exs", "defmodule App.MixProject do\nend\n");
+    fx.write(
+        "crates/app-core/src/plan.rs",
+        "//! port: App.Plan\npub fn p() {}\n",
+    );
+    fx.write(
+        "crates/other/src/lib.rs",
+        "//! port: App.Worker\npub fn w() {}\n",
+    );
+    fx.write("crates/app-core/src/empty.rs", "//! port: App.Helpers.**\n");
+    fx.write(
+        "crates/app-core/src/typo.rs",
+        "//! port: App.Wroker\npub fn t() {}\n",
+    );
+    let o = fx.sig(&["--check", "--json"]);
+    assert_eq!(o.status.code(), Some(10));
+    let l: Value = serde_json::from_slice(&o.stdout).unwrap();
+    let failures = l["check"]["failures"].to_string();
+    for want in [
+        "lib/app/new.ex: Elixir source after the retirement",
+        "mix.exs: Elixir source after the retirement",
+        "crates/app-core/src/plan.rs:1: marks App.Plan as ported, but area plan drops it",
+        "crates/other/src/lib.rs:1: ports App.Worker into crate other, but area core targets crate app-core",
+        "crates/app-core/src/empty.rs:1: claims `port: App.Helpers.**` but the file holds no Rust item",
+    ] {
+        assert!(failures.contains(want), "{want} in {failures}");
+    }
+    assert!(l["check"]["warnings"].to_string().contains(
+        "crates/app-core/src/typo.rs:1: `port: App.Wroker` matches no module of the record"
+    ));
+}
+
+#[test]
+fn a_record_that_does_not_add_up_or_is_not_frozen_fails() {
+    let (fx, head) = done_fixture();
+    assert!(freeze(&fx, &["--commit", &head]).status.success());
+    std::fs::remove_file(fx.root.join("share/port/map.yaml")).unwrap();
+    std::fs::remove_dir_all(fx.root.join("lib")).unwrap();
+    let file = fx.root.join("share/port/ledger.json");
+    let record: Value = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
+
+    let mut r = record.clone();
+    r["totals"]["done_percent"] = serde_json::json!(99.9);
+    r["totals"]["modules"] = serde_json::json!(1);
+    r["areas"][0]["counts"]["modules"] = serde_json::json!(0);
+    r["modules"][0]["area"] = serde_json::json!("nowhere");
+    std::fs::write(&file, r.to_string()).unwrap();
+    let o = fx.sig(&["--check", "--json"]);
+    assert_eq!(o.status.code(), Some(10));
+    let failures = String::from_utf8_lossy(&o.stdout).to_string();
+    for want in [
+        "the record's totals are not its modules'",
+        "the record is 99.9% done",
+        "is not in the record",
+        "the record's counts are not its modules'",
+    ] {
+        assert!(failures.contains(want), "{want} in {failures}");
+    }
+
+    let mut r = record.clone();
+    r["retired"] = Value::Null;
+    std::fs::write(&file, r.to_string()).unwrap();
+    let o = fx.sig(&[]);
+    assert_eq!(o.status.code(), Some(2));
+    assert!(stderr(&o).contains("not a frozen record"), "{}", stderr(&o));
+    let mut r = record;
+    r["schema"] = serde_json::json!("other");
+    std::fs::write(&file, r.to_string()).unwrap();
+    assert!(stderr(&fx.sig(&[])).contains("expected \"sig.port.ledger/v1\""));
+    std::fs::write(&file, "{").unwrap();
+    assert_eq!(fx.sig(&[]).status.code(), Some(2));
+    std::fs::remove_file(&file).unwrap();
+    let o = fx.sig(&[]);
+    assert_eq!(o.status.code(), Some(2));
+    assert!(
+        stderr(&o).contains("share/port/ledger.json"),
+        "{}",
+        stderr(&o)
+    );
+    // --record names another file.
+    let o = fx.sig(&["--record", "/nonexistent/ledger.json"]);
+    assert!(stderr(&o).contains("/nonexistent/ledger.json"));
 }

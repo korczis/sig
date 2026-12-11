@@ -68,8 +68,12 @@ pub struct Data {
     pub labs: Vec<labs::Category>,
 }
 
-/// Reads the repository under `root` for these pages; `ledger` is the port ledger.
-pub fn derive(root: &Path, ledger: &Value) -> Result<Data, String> {
+/// The former routes: the ledger's `routes` (a frozen record holds them), else the router's.
+fn routes(root: &Path, ledger: &Value) -> Result<Vec<redirects::Route>, String> {
+    if ledger["routes"].is_array() {
+        return serde_json::from_value(ledger["routes"].clone())
+            .map_err(|e| format!("the port ledger's routes: {e}"));
+    }
     let router = fsutil::read(&root.join("lib/sig_web/router.ex"))?;
     let redirector = root.join("lib/sig_web/controllers/redirect_controller.ex");
     let redirector = if redirector.is_file() {
@@ -77,11 +81,16 @@ pub fn derive(root: &Path, ledger: &Value) -> Result<Data, String> {
     } else {
         String::new()
     };
-    let routes = redirects::resolve(
+    Ok(redirects::resolve(
         redirects::routes(&router),
         "SigWeb.RedirectController",
         &redirector,
-    );
+    ))
+}
+
+/// Reads the repository under `root` for these pages; `ledger` is the port ledger.
+pub fn derive(root: &Path, ledger: &Value) -> Result<Data, String> {
+    let routes = routes(root, ledger)?;
     Ok(Data {
         redirects: redirects::rules(&routes, ledger, &module_pages()),
         collections: docs::discover(root)?,

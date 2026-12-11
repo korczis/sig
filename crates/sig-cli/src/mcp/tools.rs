@@ -299,13 +299,14 @@ pub const TOOLS: &[Tool] = &[
     Tool {
         name: "port_status",
         title: "Port ledger",
-        description: "The derived ledger of SIG's port from Elixir to Rust (sig port status, \
-            schema sig.port.ledger/v1): totals, waves, areas and the check. With `area`, that \
-            area's modules too; with `full`, every module and marker.",
+        description: "The ledger of SIG's port from Elixir to Rust (sig port status, schema \
+            sig.port.ledger/v1; after the retirement, the frozen record with its evidence judged \
+            again): totals, waves, areas and the check. With `area`, that area's modules too; \
+            with `full`, every module, marker and former route.",
         input: || {
             object(
                 json!({
-                    "area": {"type": "string", "minLength": 1, "description": "An area id of share/port/map.yaml (osint, api-live)."},
+                    "area": {"type": "string", "minLength": 1, "description": "An area id of the ledger (osint, api-live)."},
                     "full": {"type": "boolean", "description": "The whole ledger, modules and markers included."},
                 }),
                 &[],
@@ -729,8 +730,7 @@ fn str(a: &Value, k: &str) -> String {
 }
 
 fn port_status(ctx: &Ctx, a: &Value) -> Result<Value, Refusal> {
-    let ledger = crate::port::status(&ctx.root, &ctx.root.join("share/port/map.yaml"))?;
-    let mut v = serde_json::to_value(&ledger).map_err(|e| e.to_string())?;
+    let mut v = crate::port::ledger(&ctx.root)?;
     if a["full"] == json!(true) {
         return Ok(v);
     }
@@ -738,6 +738,7 @@ fn port_status(ctx: &Ctx, a: &Value) -> Result<Value, Refusal> {
     let o = v.as_object_mut().unwrap();
     o.remove("markers");
     o.remove("modules");
+    o.remove("routes");
     if let Some(area) = a["area"].as_str() {
         if !v["areas"]
             .as_array()

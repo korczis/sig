@@ -1,6 +1,7 @@
 //! The Phoenix app's former URLs, each led to where its page lives now. Nothing is listed by
-//! hand: the routes come from `lib/sig_web/router.ex` (`live` and `get` lines under their
-//! `scope` prefixes and aliases), the module a route names leads to its area in the port
+//! hand: the routes are the port ledger's `routes`, read from `lib/sig_web/router.ex` (`live`
+//! and `get` lines under their `scope` prefixes and aliases) when the ledger was frozen, or
+//! from the router itself while it exists; the module a route names leads to its area in the
 //! ledger, and the area's target says where the page went.
 //!
 //! * A route without parameters whose area moved to another page of this site gets a static
@@ -14,12 +15,12 @@
 
 use crate::pages::escape;
 use regex::Regex;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// A route of the Phoenix router: its path (with `:param` segments) and the module it names.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Route {
     pub path: String,
     pub module: String,

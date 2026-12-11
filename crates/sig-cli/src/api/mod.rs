@@ -401,8 +401,7 @@ pub fn main(share: &Path, args: &[String]) -> ExitCode {
             }
         }
         let registry = crate::osint::load(&share.join("osint/providers"))?;
-        let ledger = crate::port::status(&root, &root.join("share/port/map.yaml"))?;
-        let ledger = serde_json::to_value(&ledger).map_err(|e| e.to_string())?;
+        let ledger = crate::port::ledger(&root)?;
         let revision = rev.unwrap_or_else(|| revision(&root));
         let all = files(&Inputs {
             registry: &registry,

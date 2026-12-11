@@ -78,6 +78,8 @@ impl Fx {
             .arg(&self.root)
             .args(args)
             .env_clear()
+            // cargo llvm-cov's profile path, so the child's coverage is not lost in the cwd
+            .envs(std::env::var_os("LLVM_PROFILE_FILE").map(|v| ("LLVM_PROFILE_FILE", v)))
             .env("PATH", &self.bin)
             .env("HOME", &self.base)
             .env("SIG_HOME", self.base.join("sighome"))

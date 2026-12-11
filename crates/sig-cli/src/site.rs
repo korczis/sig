@@ -1,5 +1,5 @@
 //! `sig site build`: the static GitHub Pages site (`crates/sig-site`), with the port ledger
-//! computed in-process from `share/port/map.yaml` and the static JSON API generated in-process
+//! computed in-process (`crate::port::ledger`) and the static JSON API generated in-process
 //! by [`crate::api`] (`api/`: health with the commit, the OSINT providers, the ledger, the
 //! OpenAPI document), checked against its own OpenAPI schemas before the site is written.
 //!
@@ -80,8 +80,7 @@ fn parse(args: &[String]) -> Result<sig_site::Options, String> {
 }
 
 fn build(mut opts: sig_site::Options) -> Result<String, String> {
-    let ledger = crate::port::status(&opts.root, &opts.root.join("share/port/map.yaml"))?;
-    opts.ledger = serde_json::to_value(&ledger).map_err(|e| e.to_string())?;
+    opts.ledger = crate::port::ledger(&opts.root)?;
     // one commit names the site (revision.txt) and the API (health.json, index.json)
     let revision = sig_site::facts::revision(&opts.root)?;
     opts.revision = Some(revision.clone());
@@ -112,6 +111,8 @@ fn build(mut opts: sig_site::Options) -> Result<String, String> {
         opts.api.len(),
         s.facts.api_operations,
         s.wasm.bytes,
-        ledger.totals.done_percent,
+        opts.ledger["totals"]["done_percent"]
+            .as_f64()
+            .unwrap_or(0.0),
     ))
 }
