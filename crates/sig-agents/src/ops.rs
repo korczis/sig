@@ -48,6 +48,15 @@ pub const OPS: &[(&str, &str)] = &[
         "agents.chat",
         "a chat driven through send, join, status, session_end and dm steps",
     ),
+    (
+        "agents.prompt",
+        "a library prompt: kind agent, osint, search, analysis, scenario, coordination, \
+contextual or analytics",
+    ),
+    (
+        "agents.prompt_quality",
+        "a prompt's length, clarity, specificity and actionability checks",
+    ),
 ];
 
 fn parse<T: serde::de::DeserializeOwned>(v: &Value, what: &str) -> Result<T, String> {
@@ -191,8 +200,43 @@ pub fn eval(req: &Value) -> Result<Value, String> {
         }
         "agents.run" => run(req, &tables, &templates),
         "agents.chat" => chat_steps(req),
+        "agents.prompt" => prompt(req),
+        "agents.prompt_quality" => {
+            let content = req
+                .get("content")
+                .and_then(Value::as_str)
+                .ok_or("content needed")?;
+            Ok(crate::prompts::Library::builtin().validate_quality(content))
+        }
         _ => Err(format!("unknown op {op}")),
     }
+}
+
+/// `agents.prompt`: one of the prompt library's answers, with `context` and `now`.
+fn prompt(req: &Value) -> Result<Value, String> {
+    let lib = crate::prompts::Library::builtin();
+    let ctx = req.get("context").cloned().unwrap_or_else(|| json!({}));
+    let t = now(req);
+    let s = |k: &str| {
+        req.get(k)
+            .and_then(Value::as_str)
+            .ok_or(format!("{k} needed"))
+    };
+    let kind = s("kind")?;
+    Ok(match kind {
+        "agent" => lib.agent_prompts(s("agent_type")?, &ctx, t),
+        "osint" => lib.osint_agent_prompt(s("role")?, &ctx, t),
+        "search" => lib.search_prompt(s("role")?, &ctx, t),
+        "analysis" => lib.analysis_prompt(s("role")?, s("analysis_type")?, &ctx, t),
+        "scenario" => lib.scenario_prompts(s("scenario")?, t),
+        "coordination" => {
+            let pattern = req.get("pattern").and_then(Value::as_str);
+            lib.coordination_prompts(pattern.unwrap_or("collaborative"), t)
+        }
+        "contextual" => lib.contextual_prompt(s("agent_type")?, &ctx, t),
+        "analytics" => lib.analytics(t),
+        k => return Err(format!("unknown prompt kind {k}")),
+    })
 }
 
 /// Plan, start on an in-memory board, then apply the events in order.

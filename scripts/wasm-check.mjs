@@ -157,6 +157,14 @@ const agents = [
       { op: "dm", sender: "amy", recipient: "zed", content: "yo" }] },
     (r) => r.steps[0].llm === "anthropic" && r.channels.includes("#ops") && r.steps[3].events.length === 2
       && r.online.length === 1 && r.dm_conversations[0].channel === "dm:amy:zed"],
+  [{ op: "agents.prompt", kind: "contextual", agent_type: "coordinator", now: 7,
+      context: { investigation_query: "Acme", coordination_pattern: "parallel" } },
+    (r) => r.system_prompt.includes("Coordination Approach:") && r.metadata.coordination_pattern === "parallel"
+      && r.metadata.context_hash.length === 16],
+  [{ op: "agents.prompt", kind: "search", role: "intelligence_gatherer", context: { query: "Acme" } },
+    (r) => r.search_prompt.startsWith("Execute systematic intelligence gathering on target: Acme")],
+  [{ op: "agents.prompt_quality", content: "maybe possibly" },
+    (r) => r.is_valid === false && r.recommendations.length === 3],
 ];
 cases.push(...agents);
 

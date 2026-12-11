@@ -16,5 +16,6 @@ pub mod chat;
 pub mod engine;
 pub mod lifecycle;
 pub mod ops;
+pub mod prompts;
 pub mod registry;
 pub mod traits;
