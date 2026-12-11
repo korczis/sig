@@ -29,6 +29,15 @@ gates:
     job: gates
     runs: node scripts/gates/existence.mjs --self-test
     summary: the existence gate refuses a planted gap, a grown baseline and a stale entry in a temporary copy of the tree
+  # Every command is documented and every Markdown link resolves.
+  - id: docs
+    job: gates
+    runs: bash scripts/gates/docs.sh
+    summary: every sig subcommand dispatched in crates/sig-cli/src/main.rs is named in README.md and every relative Markdown link resolves
+  - id: docs-self-test
+    job: gates
+    runs: bash scripts/gates/docs.sh --self-test
+    summary: the docs gate refuses a planted undocumented command and a planted broken link
   - id: published-test
     job: gates
     runs: bash scripts/gates/published.test.sh
@@ -44,4 +53,4 @@ gates:
 classes:
   - id: everything
     paths: ['**']
-    gates: [rust, wasm, site, privacy, existence, existence-self-test, published-test]
+    gates: [rust, wasm, site, privacy, existence, existence-self-test, docs, docs-self-test, published-test]
