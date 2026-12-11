@@ -130,6 +130,36 @@ const llm = [
 ];
 cases.push(...llm);
 
+// Agents (agents.*): traits, requirements, plans, a coordination run on an in-memory
+// Blackboard and the chat, the same answers as crates/sig-agents/tests/parity.rs.
+const pool = [{ id: "ann", template: "analyst" }, { id: "bob", template: "coordinator" }];
+const agents = [
+  [{ op: "agents.contract" }, (r) => r.contract === "sig.agents/1" && r.ops.some((o) => o.op === "agents.run")],
+  [{ op: "agents.traits", category: "social" }, (r) => r.count === 22 && r.traits.charisma.default === 0.4],
+  [{ op: "agents.profile", evolve: [{ kind: "social_success" }], set: { charisma: 0.95, nope: 0.5 } },
+    (r) => r.profile.trait_scores.charisma === 0.95 && r.refused.length === 1 && r.emergent.primary_traits[0][0] === "charisma"],
+  [{ op: "agents.requirements", task: { type: "research", description: "search the web" } },
+    (r) => r.requirements.capabilities[0] === "information_gathering" && r.requirements.complexity === "simple"],
+  [{ op: "agents.assign", pool, task: { type: "analysis", description: "x", agents: ["bob", "ann"] } },
+    (r) => r.ok && r.agents.join() === "bob,ann" && r.plan.task_decomposition.coordination_pattern === "peer_to_peer"],
+  [{ op: "agents.assign", pool, task: { description: "x", agents: ["ghost"] } },
+    (r) => !r.ok && r.error === "Agents not registered with the coordination engine: ghost"],
+  [{ op: "agents.announce", id: "c1", pool, task: { description: "x", agents: ["ann"] }, options: { strategy: "hierarchical" } },
+    (r) => r.ok && r.messages[0].text.includes("HIERARCHICAL") && r.posts[0].key === "active_coordinations:c1"],
+  [{ op: "agents.run", id: "c2", pool, task: { description: "x", agents: ["ann"] }, options: { strategy: "swarm" },
+     events: [{ op: "claim", item: "swarm_task_0", agent: "ann" }, { op: "complete", item: "swarm_task_0", agent: "ann" }] },
+    (r) => r.ok && r.steps[0].status === "active" && r.final.status === "completed" && r.wal_records > 3],
+  [{ op: "agents.chat", user: "amy", steps: [
+      { op: "send", sender: "alice", content: "hi", channel: "#claude" },
+      { op: "join", user: "alice", channel: "#ops" },
+      { op: "status", name: "a1", status: "online", session: "s1" },
+      { op: "status", name: "a2", status: "online", session: "s1" },
+      { op: "dm", sender: "amy", recipient: "zed", content: "yo" }] },
+    (r) => r.steps[0].llm === "anthropic" && r.channels.includes("#ops") && r.steps[3].events.length === 2
+      && r.online.length === 1 && r.dm_conversations[0].channel === "dm:amy:zed"],
+];
+cases.push(...agents);
+
 let failed = 0;
 for (const [make, expect] of cases) {
   const request = typeof make === "function" ? make() : make;

@@ -1,0 +1,21 @@
+# Agent templates: an agent is composed of traits (values over the catalogue's defaults and
+# the personality traits the coordination engine reads) and the capabilities it offers.
+# `sig agents register <id> --template <name>` registers one; `--trait k=v` and
+# `--capability c` adjust it. $SIG_HOME/agents/agents.yaml adds or replaces templates.
+schema: sig.agents.templates/v1
+templates:
+  analyst:
+    capabilities: [analytical_thinking, data_processing, report_generation, data_analysis]
+    traits: {analytical_rigor: 0.9, systematic_thinking: 0.8, persistence: 0.7, efficiency: 0.6}
+  researcher:
+    capabilities: [information_gathering, source_validation, synthesis, communication]
+    traits: {curiosity_intensity: 0.9, analytical_rigor: 0.7, intellectual_humility: 0.7}
+  coordinator:
+    capabilities: [planning, communication, monitoring, general_reasoning]
+    traits: {leadership: 0.9, strategic_thinking: 0.8, cooperation_tendency: 0.8, efficiency: 0.7}
+  designer:
+    capabilities: [idea_generation, creative_thinking, design, creativity]
+    traits: {cognitive_flexibility: 0.8, curiosity_intensity: 0.8, efficiency: 0.5}
+  engineer:
+    capabilities: [programming, system_design, debugging]
+    traits: {systematic_thinking: 0.9, persistence: 0.8, logical_consistency: 0.8, efficiency: 0.7}

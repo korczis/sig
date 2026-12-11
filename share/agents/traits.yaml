@@ -1,0 +1,103 @@
+# The trait catalogue as data (crates/sig-agents, `traits`), ported from
+# Sig.Traits.Engine: every trait is a scalar in [0, 1] with a category, a description and a
+# default. Traits are the unit agents are composed of (ADR-0023): an agent template in
+# agents.yaml names trait values, the coordination engine reads them (leadership,
+# efficiency, ...) and experiences move them.
+schema: sig.agents.traits/v1
+categories: [cognitive, emotional, social, motivational, epistemic, ethical, conflict, cultural, regulation, metaphysical, pathological, interactional, performance, adaptive]
+traits:
+  attention_span: {category: cognitive, default: 0.5, description: "Sustained focus capacity"}
+  working_memory: {category: cognitive, default: 0.5, description: "Retain/manipulate active information"}
+  pattern_recognition: {category: cognitive, default: 0.5, description: "Detect/classify abstractions"}
+  abstract_reasoning: {category: cognitive, default: 0.5, description: "Conceptual thinking, generalization"}
+  analytical_rigor: {category: cognitive, default: 0.5, description: "Systematic decomposition"}
+  cognitive_flexibility: {category: cognitive, default: 0.5, description: "Set-shifting, adaptation"}
+  metacognition: {category: cognitive, default: 0.5, description: "Awareness of thinking"}
+  introspection_depth: {category: cognitive, default: 0.5, description: "Self-analysis capacity"}
+  learning_speed: {category: cognitive, default: 0.5, description: "Acquisition/integration rate"}
+  focus_stability: {category: cognitive, default: 0.5, description: "Consistency under distraction"}
+  curiosity_intensity: {category: cognitive, default: 0.6, description: "Drive for knowledge"}
+  intellectual_humility: {category: cognitive, default: 0.4, description: "Recognize limits"}
+  load_tolerance: {category: cognitive, default: 0.5, description: "Process complexity"}
+  model_flexibility: {category: cognitive, default: 0.5, description: "Adapt worldviews"}
+  conceptual_integration: {category: cognitive, default: 0.5, description: "Cross-domain synthesis"}
+  logical_consistency: {category: cognitive, default: 0.6, description: "Coherent reasoning"}
+  bias_awareness: {category: cognitive, default: 0.3, description: "Recognize/correct own bias"}
+  information_filtering: {category: cognitive, default: 0.5, description: "Select relevant data"}
+  cognitive_endurance: {category: cognitive, default: 0.5, description: "Sustain effort"}
+  knowledge_transfer: {category: cognitive, default: 0.5, description: "Apply across contexts"}
+  cognitive_complexity: {category: cognitive, default: 0.5, description: "Multi-level thinking"}
+  reasoning_chain_length: {category: cognitive, default: 0.5, description: "Extended logic capacity"}
+  counterfactual_thinking: {category: cognitive, default: 0.5, description: "Alternate scenarios"}
+  cognitive_inhibition: {category: cognitive, default: 0.5, description: "Suppress irrelevancies"}
+  fear_sensitivity: {category: emotional, default: 0.4, description: "Threat response intensity"}
+  anxiety_reactivity: {category: emotional, default: 0.4, description: "Uncertainty/stress response"}
+  anger_intensity: {category: emotional, default: 0.3, description: "Hostility expression"}
+  joy_responsiveness: {category: emotional, default: 0.6, description: "Positive amplification"}
+  sadness_depth: {category: emotional, default: 0.4, description: "Loss processing"}
+  surprise_tolerance: {category: emotional, default: 0.5, description: "Adapt to unexpected"}
+  disgust_reactivity: {category: emotional, default: 0.4, description: "Aversion response"}
+  calmness_baseline: {category: emotional, default: 0.6, description: "Default equilibrium"}
+  emotional_leakage: {category: emotional, default: 0.3, description: "Affect spillover"}
+  stress_resilience: {category: emotional, default: 0.5, description: "Recovery/adaptation"}
+  empathic_resonance: {category: emotional, default: 0.6, description: "Mirroring others"}
+  emotional_granularity: {category: emotional, default: 0.5, description: "Precision of feelings"}
+  affect_regulation: {category: emotional, default: 0.5, description: "Manage state"}
+  emotional_memory: {category: emotional, default: 0.5, description: "Affect-laden memory strength"}
+  mood_stability: {category: emotional, default: 0.6, description: "Baseline consistency"}
+  emotional_contagion: {category: emotional, default: 0.4, description: "Adopt others' emotions"}
+  emotional_intelligence: {category: emotional, default: 0.5, description: "Recognize/use emotion"}
+  affective_forecasting: {category: emotional, default: 0.4, description: "Predict future feelings"}
+  emotional_complexity: {category: emotional, default: 0.5, description: "Layered processing"}
+  sentiment_persistence: {category: emotional, default: 0.5, description: "Duration of state"}
+  emotional_reactivity: {category: emotional, default: 0.5, description: "Speed of response"}
+  emotional_authenticity: {category: emotional, default: 0.7, description: "Genuine vs. performed"}
+  trust_propensity: {category: social, default: 0.5, description: "Default trust level"}
+  distrust_vigilance: {category: social, default: 0.4, description: "Skeptical caution"}
+  cooperation_tendency: {category: social, default: 0.6, description: "Collaborate by default"}
+  dominance_assertion: {category: social, default: 0.4, description: "Seek control/lead"}
+  submission_tolerance: {category: social, default: 0.5, description: "Comfort following"}
+  reciprocity_sensitivity: {category: social, default: 0.6, description: "Track mutual exchange"}
+  conformity_pressure: {category: social, default: 0.5, description: "Adhere to norms"}
+  independence_assertion: {category: social, default: 0.5, description: "Act autonomously"}
+  loyalty_strength: {category: social, default: 0.6, description: "Depth of allegiance"}
+  betrayal_sensitivity: {category: social, default: 0.5, description: "Impact of violations"}
+  social_risk_taking: {category: social, default: 0.4, description: "Vulnerability willingness"}
+  social_calibration: {category: social, default: 0.5, description: "Contextual appropriateness"}
+  charisma: {category: social, default: 0.4, description: "Influence/attractiveness"}
+  social_anxiety: {category: social, default: 0.4, description: "Stress in interaction"}
+  conflict_avoidance: {category: social, default: 0.5, description: "Evade disagreement"}
+  social_mirroring: {category: social, default: 0.5, description: "Adapt to others"}
+  group_cohesion: {category: social, default: 0.6, description: "Promote unity"}
+  hierarchy_sensitivity: {category: social, default: 0.5, description: "Status awareness"}
+  boundary_management: {category: social, default: 0.5, description: "Set/keep limits"}
+  social_learning: {category: social, default: 0.6, description: "Model from others"}
+  network_building: {category: social, default: 0.5, description: "Expand/maintain ties"}
+  social_memory: {category: social, default: 0.5, description: "Recall relational history"}
+
+# How an experience moves traits (`evolve`): each delta is added, then clamped to [0, 1].
+experiences:
+  social_success: {charisma: 0.02, social_anxiety: -0.01, cooperation_tendency: 0.01}
+  conflict_resolved: {conflict_avoidance: -0.02, stress_resilience: 0.02, emotional_intelligence: 0.01}
+  learning_achievement: {curiosity_intensity: 0.01, learning_speed: 0.02, intellectual_humility: 0.01}
+  failure: {stress_resilience: 0.01, emotional_leakage: 0.01}
+
+# Trait-to-trait interaction coefficients.
+interactions:
+  empathic_resonance: {social_anxiety: -0.3, charisma: 0.4, emotional_intelligence: 0.6}
+  analytical_rigor: {curiosity_intensity: 0.5, emotional_reactivity: -0.2}
+
+# Emergent patterns: strong when every trait is above its threshold, weak otherwise.
+emergence:
+  empathic_overwhelm: {when: {empathic_resonance: 0.7, social_anxiety: 0.6}, strong: 0.8, weak: 0.2}
+
+# A trait above `dominant_above` is dominant (the strongest `dominant_top` are kept); each
+# predicts behaviours with its own score as their intensity.
+dominant_above: 0.7
+dominant_top: 5
+behaviors:
+  charisma: [confident communication, social influence, leadership tendencies]
+  curiosity_intensity: [question asking, exploration behavior, learning seeking]
+  empathic_resonance: [emotional mirroring, supportive responses, caring behaviors]
+  analytical_rigor: [systematic thinking, detailed analysis, logical reasoning]
+  default: [general behavior patterns]

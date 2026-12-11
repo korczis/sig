@@ -25,3 +25,6 @@ sig-blackboard = { path = "../sig-blackboard" }
 # LLM access: `llm.*` operations route to it (request building, response parsing, breakers,
 # retry decisions, the test backend), never a network or a key.
 sig-llm = { path = "../sig-llm" }
+# Agents: `agents.*` operations route to it (traits, plans, a coordination run on an
+# in-memory Blackboard, the chat).
+sig-agents = { path = "../sig-agents" }

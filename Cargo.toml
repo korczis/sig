@@ -10,6 +10,7 @@ members = [
     "crates/sig-blackboard",
     "crates/sig-site",
     "crates/sig-llm",
+    "crates/sig-agents",
 ]
 
 [workspace.package]

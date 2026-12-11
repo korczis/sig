@@ -10,6 +10,8 @@
 //!   request plans, response parsing and result merging.
 //! * `llm.*` operations: LLM access ([`sig_llm::ops`]): requests, responses, breakers, retry
 //!   decisions and the test backend; no network, no key.
+//! * `agents.*` operations: the agents ([`sig_agents::ops`]): traits, requirements, plans,
+//!   a coordination run on an in-memory Blackboard, the chat.
 
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -311,6 +313,9 @@ pub fn eval(request: &str) -> Result<String, String> {
     if let Some(answer) = route_prefix(request, "llm.", sig_llm::ops::eval) {
         return answer;
     }
+    if let Some(answer) = route_prefix(request, "agents.", sig_agents::ops::eval) {
+        return answer;
+    }
     let req: Request = serde_json::from_str(request).map_err(|e| format!("bad_request: {e}"))?;
     let answer: Value = match req {
         Request::Read {
@@ -544,5 +549,8 @@ mod tests {
         let done = call(json!({"op": "llm.complete", "prompt": "hello"}));
         assert_eq!(done["response"]["content"], "Hi there!");
         assert!(eval("{\"op\":\"llm.nope\"}").is_err());
+        let plan = call(json!({"op": "agents.assign", "task": {"agents": ["a"]},
+                               "pool": [{"id": "a", "template": "analyst"}]}));
+        assert_eq!(plan["agents"], json!(["a"]));
     }
 }
