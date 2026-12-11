@@ -1,5 +1,6 @@
-//! The subset of JSON Schema the tools' input schemas use, checked before a tool runs: `type`
-//! (`object`, `array`, `string`, `integer`, `number`, `boolean`), `required`, `properties`,
+//! The subset of JSON Schema the tools' input schemas and the static API's OpenAPI document
+//! use, checked before a tool runs and against every generated API file: `type` (`object`,
+//! `array`, `string`, `integer`, `number`, `boolean`, `null`, or a list of them), `required`, `properties`,
 //! `additionalProperties: false`, `items`, `enum`, `minimum`, `maximum`, `minLength`,
 //! `minItems`. A schema keyword outside the subset is a defect of the tool table, caught by
 //! the unit test that walks every schema; an argument that fails is the caller's error.
@@ -24,19 +25,13 @@ const KEYWORDS: &[&str] = &[
 
 /// The first violation of `schema` by `v`, with the JSON path that holds it.
 pub fn check(schema: &Value, v: &Value, path: &str) -> Result<(), String> {
-    if let Some(t) = schema.get("type").and_then(Value::as_str) {
-        let ok = match t {
-            "object" => v.is_object(),
-            "array" => v.is_array(),
-            "string" => v.is_string(),
-            "integer" => v.is_i64() || v.is_u64(),
-            "number" => v.is_number(),
-            "boolean" => v.is_boolean(),
-            _ => false,
-        };
-        if !ok {
-            return Err(format!("{path}: expected {t}"));
-        }
+    let types: Vec<&str> = match schema.get("type") {
+        Some(Value::String(t)) => vec![t.as_str()],
+        Some(Value::Array(ts)) => ts.iter().filter_map(Value::as_str).collect(),
+        _ => vec![],
+    };
+    if !types.is_empty() && !types.iter().any(|t| is_type(t, v)) {
+        return Err(format!("{path}: expected {}", types.join(" or ")));
     }
     if let Some(allowed) = schema.get("enum").and_then(Value::as_array) {
         if !allowed.contains(v) {
@@ -99,6 +94,19 @@ pub fn check(schema: &Value, v: &Value, path: &str) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+fn is_type(t: &str, v: &Value) -> bool {
+    match t {
+        "object" => v.is_object(),
+        "array" => v.is_array(),
+        "string" => v.is_string(),
+        "integer" => v.is_i64() || v.is_u64(),
+        "number" => v.is_number(),
+        "boolean" => v.is_boolean(),
+        "null" => v.is_null(),
+        _ => false,
+    }
 }
 
 /// Keywords a schema uses that [`check`] does not understand (it would ignore them).
@@ -168,6 +176,12 @@ mod tests {
         );
         let open = json!({"type": "object", "properties": {}});
         assert!(check(&open, &json!({"any": 1}), "$").is_ok());
+        let nullable = json!({"type": ["string", "null"]});
+        assert!(check(&nullable, &Value::Null, "$").is_ok());
+        assert_eq!(
+            check(&nullable, &json!(1), "$").unwrap_err(),
+            "$: expected string or null"
+        );
     }
 
     #[test]

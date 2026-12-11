@@ -557,6 +557,17 @@ fn bb(ctx: &Ctx, name: &str, a: &Value) -> Result<Value, Refusal> {
     Ok(v)
 }
 
+fn api_openapi(ctx: &Ctx) -> Result<Value, Refusal> {
+    let registry = crate::osint::load(&ctx.share.join("osint/providers"))?;
+    let ledger = json!({});
+    Ok(crate::api::openapi(&crate::api::Inputs {
+        registry: &registry,
+        ledger: &ledger,
+        revision: "unknown",
+        base: "/sig/",
+    }))
+}
+
 fn str(a: &Value, k: &str) -> String {
     a[k].as_str().unwrap_or_default().to_string()
 }
@@ -598,6 +609,11 @@ const RESOURCES: &[(&str, &str, &str)] = &[
         "Every provider of share/osint/providers, as osint_providers lists them.",
     ),
     (
+        "sig://api/openapi.json",
+        "Static JSON API (OpenAPI 3.1)",
+        "The OpenAPI document of the JSON API the Pages site serves (sig api build).",
+    ),
+    (
         "sig://port/ledger",
         "Port ledger",
         "The whole derived Elixir-to-Rust port ledger (sig.port.ledger/v1).",
@@ -623,6 +639,7 @@ pub fn read_resource(ctx: &Ctx, params: &Value) -> Result<Value, RpcError> {
     let body = match uri {
         "sig://osint/providers" => run(ctx, "osint_providers", &json!({})),
         "sig://port/ledger" => run(ctx, "port_status", &json!({"full": true})),
+        "sig://api/openapi.json" => api_openapi(ctx),
         _ => return Err(resource_not_found(uri)),
     }
     .map_err(|Refusal(e)| (-32603, "resource failed".to_string(), e))?;

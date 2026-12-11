@@ -19,7 +19,7 @@ repository.
 | `crates/sig-core` | Pure core (no I/O): source-scoped policy, draft composition, redaction, plan verification. One entry point, `eval(json)`, also exported as a wasm32 C ABI (`sig_alloc`, `sig_eval`, `sig_free`, `sig_contract`). |
 | `crates/sig-blackboard` | The Blackboard, ported from Elixir (ADR-0010): envelopes, an in-memory store, a bus, policies, a hash-chained WAL with replay, projections; pure, native and wasm32. sig-core's `eval` routes `bb.*` to it. See its README. |
 | `crates/sig-site` | The static GitHub Pages site, ported from `mix site.build` (deleted): derived facts read from files, ADR pages, the port ledger page, a live blackboard on the wasm core, Flowbite Pro templates, the link checker. `sig site build` runs it. See its README. |
-| `crates/sig-cli` | The `sig` host: private config, sources, Majordomus CLI, AlgoGlyph MCP client (stdio), Rhai engine, evidence, OSINT host (coordinated HTTP with retries, rate limit and cache), the repository's Markdown checks (`sig docs`). |
+| `crates/sig-cli` | The `sig` host: private config, sources, Majordomus CLI, AlgoGlyph MCP client (stdio), Rhai engine, evidence, OSINT host (coordinated HTTP with retries, rate limit and cache), the repository's Markdown checks (`sig docs`), the stdio MCP server (`sig mcp`) and the static JSON API generator (`sig api`). |
 | `crates/sig-osint` | The OSINT core (no I/O, native and wasm32): providers as data, query normalisation (IČO check digit), request plans, response parsing, search strategies and merging, the unified report, registry health and statistics, retry, rate-limit and cache state machines, the provider contract check. Reached from `eval` as the `osint.*` operations. |
 | `share/osint/providers/<id>.yaml` | An OSINT provider as data: metadata, and for a live one its routes, requests and response mapping. Stubs are generated (`sig osint generate`). |
 | `share/intents/<kind>.yaml` | An intent as data: requested domains, output, Majordomus task and scope, steps with dependencies. |
@@ -256,6 +256,33 @@ result with `isError: true` and `{"error": ...}`. Resources: `sig://osint/provid
 handshake, every tool's happy and error path, malformed JSON-RPC, batches and resources; the
 OSINT tools ask a recorded ARES on loopback (`SIG_SHARE` pointing at a copy of its provider
 file), never the network.
+
+## Static JSON API (`sig api`)
+
+The read side of the Phoenix application's HTTP API (port area `api-read`), as files the
+Pages site serves, with an OpenAPI 3.1 document that describes exactly those files. Pages has
+no server, so nothing is computed per request: searches, writes and the Blackboard are
+`sig mcp`'s tools, and nothing from `$SIG_HOME` is ever written.
+
+```sh
+sig api build [--out DIR] [--base PATH] [--revision SHA] [--root DIR]   # default _site, /sig/
+```
+
+| File | Was | Body |
+| --- | --- | --- |
+| `api/index.json` | (new) | name, revision, every file |
+| `api/health.json` | `GET /api/health` | `{status, service, commit}`: the commit production serves |
+| `api/osint/providers.json` | `GET /api/osint/providers` | `{providers, total_count, filtered_count, regions}` |
+| `api/osint/providers/<id>.json` | `GET /api/osint/providers/:provider_id` | one provider, with `last_updated`, `terms_url`, `example_queries` |
+| `api/port.json` | (new) | the port ledger (`sig port status --json`) |
+| `api/openapi.json` | `GET /api/openapi.json` | the OpenAPI 3.1 document of these files |
+
+The revision is `--revision`, else `GITHUB_SHA`, else `git rev-parse HEAD`. The generator is
+deterministic (no clock), checks every file against its OpenAPI component schema before it
+writes, and is a library function the site build calls: `api::files(&api::Inputs { registry,
+ledger, revision, base })` and `api::write(out, &files)` in `crates/sig-cli/src/api/mod.rs`.
+`tests/api.rs` and the module's unit tests prove the shapes, the schema conformance, that
+every OpenAPI path has its file, determinism and path safety.
 
 ## Setup
 

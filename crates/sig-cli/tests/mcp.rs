@@ -342,6 +342,8 @@ fn resources_list_and_read() {
             json!({"jsonrpc": "2.0", "id": 4, "method": "resources/read",
                    "params": {"uri": "sig://nope"}}),
             json!({"jsonrpc": "2.0", "id": 5, "method": "resources/read", "params": {}}),
+            json!({"jsonrpc": "2.0", "id": 6, "method": "resources/read",
+                   "params": {"uri": "sig://api/openapi.json"}}),
         ],
     );
     let uris: Vec<&str> = out[0]["result"]["resources"]
@@ -360,6 +362,9 @@ fn resources_list_and_read() {
     assert_eq!(read(&out[2])["schema"], "sig.port.ledger/v1");
     assert_eq!(out[3]["error"]["code"], -32002);
     assert_eq!(out[4]["error"]["code"], -32602);
+    let api = read(&out[5]);
+    assert_eq!(api["openapi"], "3.1.0");
+    assert!(api["paths"]["/api/osint/providers.json"].is_object());
 }
 
 #[test]
