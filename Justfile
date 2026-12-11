@@ -800,6 +800,14 @@ sig-install:
 sig-port *args:
     cargo run --quiet -p sig-cli -- port status --check {{args}}
 
+# SIG: Markdown relative links and README contents sections (crates/README.md, `sig docs`)
+sig-docs *args:
+    cargo run --quiet -p sig-cli -- docs check {{args}}
+
+# SIG: this repository's environment against share/dev/environment.yaml (names only, no values)
+sig-env *args:
+    cargo run --quiet -p sig-cli -- dev doctor --env {{args}}
+
 # SIG: configuration, capability integrity and every intent's step graph
 sig-check:
     cargo run --quiet -p sig-cli -- check
@@ -825,7 +833,7 @@ help command="":
         echo "  🚀 Services:    services-start, services-stop, services-restart"
         echo "  📊 Monitor:     monitor, diagnose"
         echo "  🛠️  Utility:    version, env, health, report"
-        echo "  🦀 SIG agent:   sig-test, sig-wasm, sig-verify, sig-install, sig-check, sig-port, sig-dev-scan"
+        echo "  🦀 SIG agent:   sig-test, sig-wasm, sig-verify, sig-install, sig-check, sig-port, sig-docs, sig-env, sig-dev-scan"
         echo ""
         echo "Use 'just help <command>' for detailed help on specific commands."
         echo "Use 'just --list' to see all available commands."

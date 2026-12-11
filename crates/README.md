@@ -27,6 +27,7 @@ repository.
 | `share/port/map.yaml` | The port of the Elixir application to Rust as rules (module globs to a crate, `sig` subcommand, Pages page or drop, with a wave and a reason); `sig port status` derives the ledger from it (`share/port/README.md`, ADR 0004). |
 | `share/blackboard/policy.yaml`, `projections.yaml`, `projections.rhai` | The Blackboard's policy (who may do what on which namespace) and its projections, declared as data and scripted in Rhai. |
 | `share/dev/federation.yaml` | The SIG Dev Federation as data: file families and how each is read, secret names, providers (detect, probe, resolve), integrations, tenants, capability dependencies. |
+| `share/dev/environment.yaml` | The SIG repository's development environment as data (variables, URL schemes, commands, files, directories), judged by `sig dev doctor --env`. |
 | `$SIG_HOME` (default `~/.local/share/sig`) | Private: `config.yaml`, `templates/`, `ledger/` (a git repository with a Majordomus layer, one task per run), `evidence/<run>.jsonl`, `notes/`, `blackboard/<board>.wal.jsonl` (the Blackboard's WAL; optional private `policy.yaml`, `projections.yaml`). |
 
 A new intent is a YAML file plus a Rhai file. It needs no Rust change.
@@ -66,6 +67,7 @@ sig dev scan [--root DIR]          # inventory -> $SIG_HOME/dev/registry.{json,m
 sig dev list                       # repositories
 sig dev inspect <repo>             # files, toolchains, envrc statements, providers, findings, plan
 sig dev doctor                     # commands, findings, missing dependencies (exit 10 on high)
+sig dev doctor --env [--strict] [--root DIR] [--spec FILE]   # one repository's environment
 sig dev diff <repo-a> <repo-b>     # declarations that differ (names, never values)
 sig dev capabilities [--status S]  # discovered|available|configured|verified|unavailable|conflict|requires-approval
 sig dev activate <repo> [-- cmd]   # the layered plan, or run cmd inside it
@@ -100,6 +102,15 @@ of its right-hand side (literal, reference, command, empty), a remote URL loses 
 
 The private overlay `$SIG_HOME/dev/federation.yaml` adds tenants and grants; lists are
 prepended, so its tenant rules win.
+
+`sig dev doctor --env` (the port of `mix env.check`) judges one repository, by default this
+one (`$SIG_ROOT`), against the contract in `share/dev/environment.yaml`: required and optional
+variables, a URL variable's scheme (`DATABASE_URL` is `ecto://`), commands on PATH (present and
+executable), files and directories. Each check is ok, warning or error; an error exits 10, and
+with `--strict` so does a warning. Variables come from the caller's environment (nothing is
+sourced), a value is read at most to judge its scheme and never printed, and files are checked
+for existence without being opened. `crates/sig-cli/tests/dev_env.rs` proves the verdicts and
+messages of the Elixir task on a fixture whose `.envrc` is never run.
 
 ## Port ledger (`sig port`)
 

@@ -16,7 +16,8 @@ is the full agent rulebook and `docs/adrs/` holds the decisions it enforces.
 - PostgreSQL is required even for tests: the `test` alias runs `ecto.create` and
   `ecto.migrate` first, and `test/test_helper.exs` puts `Sig.Repo` in sandbox `:manual` mode.
 - Environment comes from direnv: `.envrc`, plus a gitignored `.envrc.local` started from
-  `.envrc.example`. `mix env.check` and `scripts/setup-env.sh` validate it.
+  `.envrc.example`. `mix env.check`, its Rust port `sig dev doctor --env` (`just sig-env`)
+  and `scripts/setup-env.sh` validate it.
 - `mix setup` (deps, database, seeds, assets), then `mix phx.server` on port 4000.
 - `just` lists the Justfile recipes; `docker-compose.yml` runs the stack in containers.
 
