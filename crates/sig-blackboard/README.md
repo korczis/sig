@@ -23,6 +23,13 @@ replay.
 
 A board without a policy is open, as the application's `policy: nil` is.
 
+Behaviour as data, under `share/blackboard/`:
+
+- `policy.yaml`: the example policy (owner does everything, an agent writes only its own
+  namespace and claims tasks, everyone reads).
+- `projections.yaml`: projections declared as filters plus field paths (a task board, agent
+  status, a timeline).
+
 ## The `bb.*` operations
 
 sig-core's `eval(json)` routes every `bb.*` request here, natively and through the wasm32 C
@@ -45,7 +52,10 @@ Filters are one-key objects: `{"ns": "chat"}`, `{"kind": "task"}`, `{"bb_id": "b
 `test/blackboard/integration_test.exs`, `test/sig/blackboard_keyed_api_test.exs`,
 `test/sig/blackboard_property_test.exs`, `test/sig/blackboard/message_log_test.exs`,
 `test/blackboard_regression_test.exs`): same inputs, same observable results. Count them with
-`cargo test -p sig-blackboard --test parity`.
+`cargo test -p sig-blackboard --test parity`. `tests/behaviour.rs` covers what Elixir declared
+and never built, or what the port adds: the shipped policy and projections, policy shaping,
+bus scoping and inbox bounds, TTL expiry events, search ranking, projections, id forms and a
+WAL replay that reproduces a board exactly.
 
 Left out, being Elixir plumbing: GenServer start and restart (a restart is a WAL replay
 here), ETS table types, telemetry events, keyword-list versus map options
