@@ -3,8 +3,8 @@
 //! fragment must name an element of the page it points to.
 //!
 //! A root-relative link must start with the base and name a file below it; a relative link
-//! must not climb above the site root. A directory link resolves to its `index.html`. A
-//! fragment (`page.html#section`, or `#section` on the same page) must equal the `id` (or the
+//! must not climb above the site root. A directory link resolves to its `index.html`. A path
+//! must spell each file's name in its exact case, as GitHub Pages serves it. A fragment (`page.html#section`, or `#section` on the same page) must equal the `id` (or the
 //! `name` of an `<a>`) of an element of the target HTML page; `#` and `#top` mean the top of
 //! the page, and a fragment holding `=` is page state a script reads (`providers/#status=live`),
 //! not an element. Links with a scheme (`https:`, `mailto:`, `data:`) and protocol-relative
@@ -56,10 +56,16 @@ pub fn run(out: &Path, base: &str) -> Result<Vec<Broken>, String> {
         );
         pages.insert(fsutil::rel(&file, out), Page { links, ids });
     }
+    // Every file by its exact name: a lookup on a case-insensitive file system (the macOS
+    // default) would accept `Foo.html` for `foo.html`, which GitHub Pages serves as a 404
+    let files: BTreeSet<String> = fsutil::all_files(out, &|_| true)
+        .iter()
+        .map(|f| fsutil::rel(f, out))
+        .collect();
     let mut broken = vec![];
     for (rel, page) in &pages {
         for link in &page.links {
-            if !resolves(link, rel, out, base, &pages) {
+            if !resolves(link, rel, &files, base, &pages) {
                 broken.push(Broken {
                     page: rel.clone(),
                     link: link.clone(),
@@ -103,11 +109,12 @@ fn has_scheme(link: &str) -> bool {
     false
 }
 
-/// `page` is the linking page relative to `out`; `pages` maps every HTML page to its ids.
+/// `page` is the linking page relative to the site root, `files` holds every file; `pages`
+/// maps every HTML page to its ids.
 fn resolves(
     link: &str,
     page: &str,
-    out: &Path,
+    files: &BTreeSet<String>,
     base: &str,
     pages: &BTreeMap<String, Page>,
 ) -> bool {
@@ -121,7 +128,7 @@ fn resolves(
     } else if let Some(rest) = path.strip_prefix('/') {
         let below = format!("/{rest}");
         match below.strip_prefix(base) {
-            Some(inside) => target_ok(out, segments(inside), &fragment, pages),
+            Some(inside) => target_ok(files, segments(inside), &fragment, pages),
             None => false,
         }
     } else {
@@ -131,7 +138,7 @@ fn resolves(
             .unwrap_or_default();
         let mut segs = segments(&dir);
         segs.extend(segments(&path));
-        target_ok(out, segs, &fragment, pages)
+        target_ok(files, segs, &fragment, pages)
     }
 }
 
@@ -168,7 +175,7 @@ fn external_ok(link: &str) -> bool {
 
 /// The segments of a path below the site root; a `..` above the root resolves to nothing.
 fn target_ok(
-    out: &Path,
+    files: &BTreeSet<String>,
     segments: Vec<String>,
     fragment: &str,
     pages: &BTreeMap<String, Page>,
@@ -186,7 +193,7 @@ fn target_ok(
         }
     }
     let joined = parts.join("/");
-    let rel = if !parts.is_empty() && out.join(&joined).is_file() {
+    let rel = if !parts.is_empty() && files.contains(&joined) {
         joined
     } else {
         let index = if joined.is_empty() {
@@ -194,7 +201,7 @@ fn target_ok(
         } else {
             format!("{joined}/index.html")
         };
-        if out.join(&index).is_file() {
+        if files.contains(&index) {
             index
         } else {
             return false;
@@ -235,7 +242,8 @@ mod tests {
 <a href="../x.css">above the root</a> <img src="nope.png"> <a href="a/../x.css">ok</a>
 <h1 id="here">h</h1> <a href="#here">ok</a> <a href="#">ok</a> <a href="#gone">gone</a>
 <a href="a/index.html#old">ok</a> <a href="/b/a/#f">ok</a> <a href="a/#nope">no id</a>
-<a href="x.css#any">not HTML</a> <a href="a/#status=live">page state</a> <a href="http://localhost:4000%22">unparseable</a>
+<a href="x.css#any">not HTML</a> <a href="a/#status=live">page state</a>
+<a href="X.css">wrong case</a> <a href="A/">wrong case</a> <a href="/b/a/INDEX.html">case</a> <a href="http://localhost:4000%22">unparseable</a>
 <a href="/b/">root</a> <a href="./a/index.html">dot</a> <a href="data:text/plain,x">data</a>
 "##,
         )
@@ -252,7 +260,10 @@ mod tests {
                 "#gone",
                 "../x.css",
                 "/a/",
+                "/b/a/INDEX.html",
                 "/b/missing.html",
+                "A/",
+                "X.css",
                 "a/#nope",
                 "http://localhost:4000%22",
                 "nope.png"
