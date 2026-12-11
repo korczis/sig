@@ -96,6 +96,13 @@ jobs:
         run: mix deps.get
       - name: ExDoc (priv/static/docs/api)
         run: mix docs
+      # The quality page (quality/) shows the coverage of this commit: the Cobertura report the
+      # elixir job of the CI above uploaded in this same run (crates/sig-site/src/views/quality.rs)
+      - name: The coverage report of this commit's CI
+        uses: actions/download-artifact@v8
+        with:
+          name: coverage
+          path: cover
       - name: Build the site (base /sig/)
         run: ./target/release/sig site build --out _site --base /sig/ --docs priv/static/docs/api
       - name: The site names the commit it was built from
