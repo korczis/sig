@@ -5,6 +5,8 @@
 //! with `live: false` and no `search`. `--check` writes nothing and fails on any stub file
 //! that differs from its regeneration, is missing, or has no source left. Hand-written
 //! provider files (no marker) are never touched.
+//!
+//! port: Mix.Tasks.Osint.GenerateProviders
 
 use serde_json::{json, Value};
 use serde_yaml::{Mapping, Value as Yaml};

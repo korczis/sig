@@ -1,5 +1,9 @@
 //! A provider as data: its metadata (what the Elixir `provider_info/0` said) and, for a live
 //! provider, how a query becomes requests and how a response becomes entities.
+//!
+//! It replaces the provider contract (`Sig.OSINT.Behaviour`, `Sig.OSINT.Provider`) and the
+//! provider catalogue (`Sig.OSINT.Providers`: list, live, by country, feature, priority).
+//! port: Sig.OSINT.Behaviour, Sig.OSINT.Provider, Sig.OSINT.Providers
 
 use crate::expr::Expr;
 use indexmap::IndexMap;

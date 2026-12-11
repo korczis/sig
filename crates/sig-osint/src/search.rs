@@ -1,6 +1,10 @@
 //! A search without I/O, in two halves the host joins with one HTTP exchange:
 //! [`plan`] turns a provider and a query into a request (or an answer that needs none), and
 //! [`parse`] turns the response into normalised entities.
+//!
+//! With the provider files it replaces every provider module: the nine live ones, ČNB, the
+//! query helpers and the generated stubs (`share/osint/providers/<id>.yaml`).
+//! port: Sig.OSINT.Providers.**
 
 use crate::expr::{self, Scope};
 use crate::markup;
