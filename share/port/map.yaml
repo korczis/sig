@@ -363,7 +363,14 @@ areas:
     modules: [SigWeb.OsintLive.**, SigWeb.OSINTLive.**]
     target: { kind: static-site, crate: sig-site, page: /osint/ }
     wave: 3
-    reason: The unified registry search becomes a wasm page over sig-osint compiled to wasm32.
+    reason: >-
+      The unified registry search becomes a wasm page over sig-osint compiled to wasm32: the
+      browser asks the registries itself (osint.input, select, plan, parse, merge), with the
+      provider catalogue, its region and category filters, the entity lookup and the JSON and
+      CSV export. Not carried over: the health check (it probed providers from the node;
+      production health is the Playwright check), semantic and hybrid search (an embedding
+      model the static site does not have), the PDF export (server rendering), and providers
+      that need an API key, as no key belongs in a public page (`sig osint` has them).
 
   - id: labs-pages
     title: Labs, demo and traits pages (/labs, /demo, /traits)
@@ -372,7 +379,11 @@ areas:
     wave: 3
     reason: >-
       The labs demonstrate scenarios the user drives; they become simulators (parameters,
-      state in the URL) running the Rust agents and blackboard in wasm32.
+      state in the URL) running the Rust agents and blackboard in wasm32. The catalogue is
+      data (share/labs/labs.yaml); a started lab is its context and an agent per role on the
+      board, and executes nothing, as the Phoenix placeholders did not. The demo (/demo) is
+      the blackboard page's messages and persistence test; the traits (/traits) are
+      labs/traits/ on sig-agents' agents.profile.
 
   - id: blackboard-page
     title: Blackboard page (/blackboard)
@@ -397,7 +408,10 @@ areas:
     wave: 3
     reason: >-
       Browsing Markdown records needs no server: the site renders ADRs, requirements, ideas,
-      the garden and the licence at build time, interlinked.
+      the garden and the licence at build time, interlinked, with filters, a licence reader
+      and boards for ideas and the garden on the wasm blackboard (state in the URL). Not
+      carried over: Sig.Documentation's self-healing and monitoring of docs at runtime, which
+      `sig docs check --strict` and the site's link check do at build time.
 
   - id: landing
     title: Landing page, layouts and shared components
@@ -414,14 +428,19 @@ areas:
     wave: 3
     reason: >-
       The landing shows every capability (owner rule); its layout and components become the
-      site's Flowbite templates, and old URLs become static redirects.
+      site's Flowbite templates, and old URLs become static redirects (generated from the
+      router and this ledger) or the 404 page's explanation of where a route went.
 
   - id: quality-page
     title: Test coverage dashboard (/coverage)
     modules: [SigWeb.CoverageLive]
     target: { kind: static-site, crate: sig-site, page: /quality/ }
     wave: 3
-    reason: Coverage, the existence matrix and this port ledger are build-time facts the site renders.
+    reason: >-
+      Coverage, the tests declared and this port ledger are build-time facts the site
+      renders; the coverage is the Cobertura report CI wrote for the same commit. Not carried
+      over: the dashboard's function counts, recent tests and history, which were generated
+      rather than measured, and its button that ran mix test on the server.
 
   - id: chat-surfaces
     title: Chat, direct messages and LLM management (/chat, /dm, /llm)
@@ -459,7 +478,11 @@ areas:
     modules: [Sig.MeiliSearch, Sig.MeiliSearch.**]
     target: { kind: static-site, crate: sig-site, page: /search/ }
     wave: 3
-    reason: A hosted search server is replaced by a static search index built with the site.
+    reason: >-
+      A hosted search server is replaced by a static search index built with the site
+      (api/search.json), searched in the browser on the wasm blackboard's bb.search. Not
+      carried over: the runtime indexes of agents, societies, messages and logs, which the
+      static site does not hold.
 
   # --- Wave 4: Mix tasks.
   - id: osint-tasks
