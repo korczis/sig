@@ -101,6 +101,10 @@ jobs:
           mix osint.generate_providers --check
       - name: Every route has a test
         run: mix routes.test_coverage --check-coverage
+      # share/api/openapi.json is what `sig site build` publishes as api/openapi.json: it must be
+      # what SigWeb.ApiSpec declares (scripts/openapi.sh writes it; deleted with the Phoenix API)
+      - name: The checked-in OpenAPI document is current
+        run: scripts/openapi.sh --check
       - name: Node.js pins
         run: mix node.validate
       # test/sig/site_test.exs builds the whole Pages site into a tmp dir: the yarn packages

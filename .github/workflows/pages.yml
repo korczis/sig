@@ -29,9 +29,11 @@ jobs:
     permissions:
       contents: read
 
-  # `mix site.build` (lib/mix/tasks/site.build.ex) in MIX_ENV=dev, where ExDoc lives: the
-  # ExDoc output, tailwind with the Flowbite plugin, the yarn packages (Flowbite, Swagger UI),
-  # sig_core.wasm from scripts/wasm.sh, and every internal link checked under /sig/.
+  # `sig site build` (crates/sig-site): the pages, the ledger of `sig port status`, tailwind with
+  # the Flowbite plugin (scripts/tailwind.sh, pinned by .tailwind-version), the yarn packages
+  # (Flowbite, Swagger UI), sig_core.wasm from scripts/wasm.sh, and every internal link checked
+  # under /sig/. Elixir is left only for ExDoc (`mix docs`, MIX_ENV=dev, where ExDoc lives),
+  # whose output the site serves at docs/api/; the Mix cache keeps the tailwind CLI too.
   build:
     name: Build the site
     needs: ci
@@ -70,8 +72,10 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: cargo-wasm-${{ runner.os }}-${{ env.RUST_VERSION }}-${{ hashFiles('Cargo.lock') }}
-          restore-keys: cargo-wasm-${{ runner.os }}-${{ env.RUST_VERSION }}-
+          key: cargo-site-${{ runner.os }}-${{ env.RUST_VERSION }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: cargo-site-${{ runner.os }}-${{ env.RUST_VERSION }}-
+      - name: The sig CLI (release)
+        run: cargo build --release --locked -p sig-cli
       - uses: erlef/setup-beam@v1
         id: beam
         with:
@@ -93,9 +97,11 @@ jobs:
       - name: ExDoc (priv/static/docs/api)
         run: mix docs
       - name: Build the site (base /sig/)
-        run: mix site.build
+        run: ./target/release/sig site build --out _site --base /sig/ --docs priv/static/docs/api
       - name: The site names the commit it was built from
         run: test "$(cat _site/revision.txt)" = "$GITHUB_SHA"
+      - name: The built sig_core.wasm answers every function of sig-core.mjs
+        run: node crates/sig-site/tests/sig_core_harness.mjs _site/wasm/sig_core.wasm _site/wasm/federation.json
       - name: Upload the site
         uses: actions/upload-artifact@v7
         with:
