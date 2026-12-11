@@ -17,7 +17,8 @@ test('every page reachable from the landing loads cleanly and every internal lin
   const summary =
     `crawled ${result.pages.length} pages, ${result.resources.length} assets/files under ` +
     `${base}, ${result.outside.length} same-origin URLs outside it, ${result.external} ` +
-    `external links not followed; ${result.problems.length} problems`;
+    `external links not followed; ${result.problems.length} problems` +
+    (result.retried.length ? `; loaded after a retry: ${result.retried.join(', ')}` : '');
   console.log(summary);
   // The whole result as a file next to the trace (uploaded with test-results/ on failure).
   const file = testInfo.outputPath('crawl.json');

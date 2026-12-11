@@ -18,6 +18,8 @@ export interface CrawlResult {
   outside: string[];
   external: number;
   problems: Problem[];
+  /** URLs that answered 5xx or failed at the network and loaded on a later attempt. */
+  retried: string[];
 }
 
 interface Visit {
@@ -47,6 +49,14 @@ const NO_FETCH_RELS = new Set(['preconnect', 'dns-prefetch', 'canonical', 'alter
 // Fragments that are application state or browser built-ins, not element ids.
 const STATE_FRAGMENT = /^(?:$|top$|[/!]|.*[=&])/;
 const MAX_URLS = 20_000;
+/**
+ * A 5xx or a network failure is retried this many times, after these pauses: a CDN edge that
+ * answers 503 once is not a broken site, while one that keeps answering it is. Every retry
+ * that succeeds is listed in the result, never hidden, and a 4xx is never retried.
+ */
+const RETRY_PAUSES_MS = [1_000, 3_000];
+const transient = (status: number | string) =>
+  typeof status === 'string' || status === 0 || status >= 500;
 
 function key(url: URL): string {
   return `${url.origin}${url.pathname}${url.search}`;
@@ -160,6 +170,7 @@ export async function crawl(
   const pages: string[] = [];
   const resources: string[] = [];
   const outside: string[] = [];
+  const retried: string[] = [];
   let external = 0;
 
   const refer = (target: string, from: string) => {
@@ -214,12 +225,24 @@ export async function crawl(
         try {
           if (!item.page) {
             (item.inside ? resources : outside).push(item.url);
-            const status = await fetchStatus(request, item.url);
+            let status = await fetchStatus(request, item.url);
+            for (const pause of RETRY_PAUSES_MS) {
+              if (!transient(status)) break;
+              await new Promise((r) => setTimeout(r, pause));
+              status = await fetchStatus(request, item.url);
+              if (status === 200) retried.push(item.url);
+            }
             if (status !== 200) report(item.url, `HTTP ${status}`);
             continue;
           }
           pages.push(item.url);
-          const v = await visit(page, item.url);
+          let v = await visit(page, item.url);
+          for (const pause of RETRY_PAUSES_MS) {
+            if (!transient(v.status)) break;
+            await new Promise((r) => setTimeout(r, pause));
+            v = await visit(page, item.url);
+            if (v.status === 200) retried.push(item.url);
+          }
           if (v.status !== 200) report(item.url, `HTTP ${v.status}`);
           for (const e of v.errors) problems.push({ url: item.url, problem: e, from: [] });
           if (!v.html) continue;
@@ -256,7 +279,8 @@ export async function crawl(
   pages.sort();
   resources.sort();
   outside.sort();
-  return { pages, resources, outside, external, problems };
+  retried.sort();
+  return { pages, resources, outside, external, problems, retried };
 }
 
 /** The broken list as a reader-oriented text block, one problem per line with its referrers. */
