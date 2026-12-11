@@ -1,0 +1,65 @@
+# The CI model of this repository, read by majordomus (doctor, check, finish): which gates exist,
+# which job of .github/workflows/ci.yml runs each, and which changed paths select them. Every
+# `runs` is executable as written from the repository root. pages.yml calls ci.yml before it
+# builds and deploys, then runs "Verify production" (verify.yml) against the live site.
+version: 1
+gates:
+  - id: rust
+    job: rust
+    runs: cargo fmt --all -- --check && cargo clippy --workspace --all-targets --locked -- -D warnings && cargo test --workspace --locked
+    summary: the Rust workspace is formatted, has no clippy warning and passes its unit, federation and end-to-end tests (the end-to-end runs skip where majordomus or AlgoGlyph is missing)
+  - id: wasm
+    job: wasm
+    runs: ./scripts/wasm.sh
+    summary: sig-core builds as the wasm32 module and scripts/wasm-check.mjs proves sig_core.wasm in Node with the native decisions
+  - id: site
+    job: site
+    runs: just site-check
+    summary: scripts/site.sh builds the page and the Playwright suite in e2e/ checks it in a real browser (served commit, content, menu, WCAG 2.2 AA)
+  - id: privacy
+    job: privacy
+    runs: gitleaks git --redact --exit-code 1 --config .gitleaks.toml --log-opts=--all .
+    summary: no secret in any commit of the history (rule project.no-private-data-public)
+  # Rule fleet.capability-exists-on-every-surface: the derived existence matrix as a ratchet.
+  - id: existence
+    job: gates
+    runs: node scripts/gates/existence.mjs
+    summary: every feature of .ai/repo/features is tested, documented, enforced, on the page, deployed, and served by API and MCP, or its gap is in scripts/gates/existence-baseline.json, which may only shrink
+  - id: existence-self-test
+    job: gates
+    runs: node scripts/gates/existence.mjs --self-test
+    summary: the existence gate refuses a planted gap, a grown baseline and a stale entry in a temporary copy of the tree
+  # Line coverage per crate may only rise.
+  - id: coverage
+    job: coverage
+    runs: cargo llvm-cov --workspace --locked --json --summary-only --output-path target/coverage.json && bash scripts/gates/coverage.sh target/coverage.json
+    summary: cargo llvm-cov line coverage of each crate is at least its floor in scripts/gates/coverage-baseline.json
+  - id: coverage-self-test
+    job: gates
+    runs: bash scripts/gates/coverage.sh --self-test
+    summary: the coverage gate refuses a crate below its floor and a crate without one, on fake reports
+  # Every command is documented and every Markdown link resolves.
+  - id: docs
+    job: gates
+    runs: bash scripts/gates/docs.sh
+    summary: every sig subcommand dispatched in crates/sig-cli/src/main.rs is named in README.md and every relative Markdown link resolves
+  - id: docs-self-test
+    job: gates
+    runs: bash scripts/gates/docs.sh --self-test
+    summary: the docs gate refuses a planted undocumented command and a planted broken link
+  - id: published-test
+    job: gates
+    runs: bash scripts/gates/published.test.sh
+    summary: the publication gate answers 10, 0 and 12 against a local origin, a local production and a stub gh
+  # Rule fleet.done-means-deployed-and-verified. Asked by `majordomus finish --outcome completed`
+  # (publication_current in .ai/repo/policy.yaml), not by CI: before a merge nothing is served.
+  - id: published
+    job: gates
+    at-finish: true
+    network: true
+    runs: bash scripts/gates/published.sh
+    summary: HEAD is on origin/main, https://korczis.github.io/sig/revision.txt names a build that contains it, and that build's pages.yml run passed Verify production (0 done, 10 not yet, 12 cannot tell)
+classes:
+  - id: everything
+    paths: ['**']
+    gates: [rust, wasm, site, privacy, existence, existence-self-test, coverage, coverage-self-test, docs, docs-self-test, published-test]
