@@ -26,8 +26,12 @@ pub fn repo() -> PathBuf {
 pub fn create(dir: &Path) -> Result<PathBuf, String> {
     let repo = repo();
     let root = dir.join("repo");
-    let copies: [(&str, &Keep); 8] = [
+    let copies: [(&str, &Keep); 12] = [
         ("lib", &|_| true),
+        ("docs/requirements", &|n| n.ends_with(".md")),
+        ("docs/ideas", &|n| n.ends_with(".md")),
+        ("docs/garden", &|n| n.ends_with(".md")),
+        ("share/labs", &|_| true),
         ("test", &|n| n.ends_with("_test.exs")),
         ("crates", &|n| n.ends_with(".rs") || n == "Cargo.toml"),
         ("docs/adrs", &|n| n.ends_with(".md")),
@@ -48,7 +52,16 @@ pub fn create(dir: &Path) -> Result<PathBuf, String> {
     for file in fsutil::files(&repo.join(".ai/repo/adrs"), &|n| n.ends_with(".md")) {
         fsutil::copy_into(&file, &root.join(".ai/repo/adrs"))?;
     }
-    fsutil::copy_into(&repo.join("mix.exs"), &root)?;
+    for file in [
+        "mix.exs",
+        "README.md",
+        "MVP.md",
+        "AGENTS.md",
+        "CLAUDE.md",
+        "LICENSE.md",
+    ] {
+        fsutil::copy_into(&repo.join(file), &root)?;
+    }
     fsutil::write(
         &root.join("scripts/tailwind.sh"),
         "for a in \"$@\"; do case \"$a\" in --output=*) echo '/* css */' > \"${a#--output=}\";; esac; done\n",

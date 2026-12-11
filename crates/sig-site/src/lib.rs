@@ -5,8 +5,9 @@
 //! API the host hands in ([`Options::api`]: `sig api build`'s files, its OpenAPI document
 //! among them) with Swagger UI over it, the ADRs of both collections ([`adrs`]), the ExDoc
 //! output under `docs/api/`, an interactive demo of `sig_core.wasm`, the port ledger page
-//! (`port/`), a live blackboard on the wasm core (`blackboard/`), `revision.txt` (the commit)
-//! and `.nojekyll`. Every internal link is
+//! (`port/`), a live blackboard on the wasm core (`blackboard/`), the pages of [`views`] (the
+//! OSINT search, the labs and traits, the documentation, the site search, the quality page and
+//! the former routes' redirects), `revision.txt` (the commit) and `.nojekyll`. Every internal link is
 //! checked against the output under the base path ([`link_check`]), the ExDoc pages included:
 //! a broken one fails the build.
 //!
@@ -24,6 +25,7 @@ pub mod link_check;
 pub mod pages;
 pub mod port;
 pub mod providers;
+pub mod views;
 
 use serde::Serialize;
 use serde_json::Value;
@@ -102,9 +104,11 @@ pub fn build(opts: &Options) -> Result<Summary, String> {
     assets::scripts(&opts.root, out)?;
     let wasm = assets::wasm(&opts.root, out)?;
     let adrs = adrs::discover(&opts.root)?;
+    let views = views::derive(&opts.root, &opts.ledger)?;
 
     let ctx = pages::Ctx {
         base: base.clone(),
+        views: &views,
         facts: &facts,
         adrs: &adrs,
         federation: &federation,

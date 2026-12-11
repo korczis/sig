@@ -1,0 +1,58 @@
+{% import "components" as c %}
+<section class="bg-gray-50 px-4 py-8 lg:px-6 dark:bg-gray-900">
+  <div class="mx-auto max-w-screen-xl">
+    {{ c.header([["Labs", "labs/"], ["Traits", "labs/traits/"]], "Agent traits", "An agent's personality as sig-agents models it: the trait catalogue by category, a profile you edit, evolve by experiences or reset to a blank slate, and the emergent behaviours it predicts (agents.traits and agents.profile in sig_core.wasm, in this tab). The agent, the category, the search, the experiences and the values you set live in the link.") }}
+    <div id="traits" data-wasm-url="{{ u("wasm/sig_core.wasm") }}" class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm sm:p-6 dark:border-gray-700 dark:bg-gray-800">
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <p id="traits-status" class="text-sm text-gray-600 dark:text-gray-300" aria-live="polite">Loading sig_core.wasm</p>
+        <div class="flex flex-wrap gap-2">
+          {{ c.button("traits-predictions", "Show predictions") }}
+          {{ c.button("traits-export", "Export profile") }}
+          {{ c.button("traits-reset", "Reset to tabula rasa") }}
+          {{ c.maximize("traits-maximize") }}
+        </div>
+      </div>
+      <p id="traits-result" class="mb-4 text-sm text-gray-600 dark:text-gray-300" aria-live="polite"></p>
+      <dl class="mb-4 grid grid-cols-2 gap-4 md:grid-cols-4">
+        {{ c.stat("traits", "-", 'id="traits-count"') }}
+        {{ c.stat("values set", "0", 'id="traits-set-count"') }}
+        {{ c.stat("evolutions", "0", 'id="traits-evolutions"') }}
+        {{ c.stat("dominant trait", "-", 'id="traits-dominant"') }}
+      </dl>
+      <div class="mb-4 grid gap-3 md:grid-cols-3">
+        <div>
+          <label for="traits-agent" class="mb-1 block text-xs font-medium uppercase text-gray-600 dark:text-gray-300">Agent</label>
+          <input id="traits-agent" type="text" value="demo_agent" class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2 font-mono text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white">
+        </div>
+        <div>{{ c.search("traits-q", "Search the traits", "A trait name") }}</div>
+        <form id="traits-evolve" class="flex items-end gap-2">
+          <div class="flex-1">
+            <label for="traits-experience" class="mb-1 block text-xs font-medium uppercase text-gray-600 dark:text-gray-300">Experience</label>
+            <select id="traits-experience" name="kind" class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-700 dark:text-white"></select>
+          </div>
+          <button type="submit" class="rounded-lg bg-primary-700 px-3 py-2 text-sm font-medium text-white hover:bg-primary-800 focus:ring-4 focus:ring-primary-300 dark:bg-primary-600 dark:hover:bg-primary-700 dark:focus:ring-primary-800">Evolve</button>
+        </form>
+      </div>
+      <div class="mb-4 border-b border-gray-200 dark:border-gray-700">
+        <ul id="traits-categories" class="-mb-px flex flex-wrap text-center text-sm font-medium" role="tablist" aria-label="Trait categories"></ul>
+      </div>
+      <div class="grid gap-6 lg:grid-cols-3">
+        <div class="lg:col-span-2">
+          <p class="mb-2 text-sm text-gray-600 dark:text-gray-300">A value you set is pinned: it holds after later experiences, which move only the values you did not set. Experiences change the traits the catalogue names for them.</p>
+          <ul id="traits-list" class="space-y-3"></ul>
+          <p id="traits-empty" class="text-sm text-gray-600 dark:text-gray-300" hidden>No trait matches.</p>
+        </div>
+        <div>
+          <h2 class="mb-2 text-lg font-bold text-gray-900 dark:text-white">Experiences applied</h2>
+          <ol id="traits-history" class="mb-4 list-inside list-decimal text-sm text-gray-700 dark:text-gray-300"></ol>
+          <section id="traits-emergent" hidden>
+            <h2 class="mb-2 text-lg font-bold text-gray-900 dark:text-white">Predicted behaviour</h2>
+            <ul id="traits-patterns" class="mb-3 space-y-1 text-sm text-gray-700 dark:text-gray-300"></ul>
+            <ul id="traits-behaviours" class="space-y-2 text-sm text-gray-700 dark:text-gray-300"></ul>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<script type="module" src="{{ u("assets/site/traits.js") }}"></script>

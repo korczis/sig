@@ -1,0 +1,28 @@
+{#- The interactive board of the ideas and the garden (the port of IdeasLive and GardenLive):
+    the records seeded into a blackboard in sig_core.wasm, with the Phoenix pages' actions. -#}
+<div id="board" data-board="{{ board.kind }}" data-wasm-url="{{ u("wasm/sig_core.wasm") }}" data-base="{{ base }}" class="mb-6 rounded-lg border border-gray-200 bg-white p-4 shadow-sm sm:p-6 dark:border-gray-700 dark:bg-gray-800">
+  <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h2 class="text-xl font-bold text-gray-900 dark:text-white">{{ board.title }}</h2>
+      <p id="board-status" class="text-sm text-gray-600 dark:text-gray-300" aria-live="polite">Loading sig_core.wasm</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      {{ c.button("board-reset", "Start over") }}
+      {{ c.maximize("board-maximize") }}
+    </div>
+  </div>
+  <p class="mb-4 max-w-3xl text-sm text-gray-600 dark:text-gray-300">{{ board.text }} Every record of this collection is on the board; what you add and {{ board.verb|lower }} lives in the link, nothing is uploaded.</p>
+  <script type="application/json" id="board-seed">{{ board.seed }}</script>
+  <form id="board-form" class="mb-4 grid gap-3 md:grid-cols-4">
+    <div class="md:col-span-2"><label for="board-title" class="mb-1 block text-xs font-medium uppercase text-gray-600 dark:text-gray-300">{{ board.field }}</label><input id="board-title" name="title" type="text" required class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white"></div>
+    <div><label for="board-kind" class="mb-1 block text-xs font-medium uppercase text-gray-600 dark:text-gray-300">{{ board.facet }}</label><select id="board-kind" name="kind" class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white">{% for o in board.options %}<option value="{{ o }}">{{ o }}</option>{% endfor %}</select></div>
+    <div class="flex items-end"><button id="board-add" type="submit" class="w-full rounded-lg bg-primary-700 px-4 py-2 text-sm font-medium text-white hover:bg-primary-800 focus:ring-4 focus:ring-primary-300 dark:bg-primary-600 dark:hover:bg-primary-700 dark:focus:ring-primary-800">{{ board.add }}</button></div>
+  </form>
+  <div class="mb-3 grid gap-3 md:grid-cols-3">
+    <div class="md:col-span-2">{{ c.search("board-q", "Search the board", "Every term must appear") }}</div>
+    <div><label for="board-filter" class="sr-only">{{ board.facet }}</label><select id="board-filter" class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white"><option value="">Every {{ board.facet|lower }}</option>{% for o in board.options %}<option value="{{ o }}">{{ o }}</option>{% endfor %}</select></div>
+  </div>
+  <p class="mb-2 text-sm text-gray-600 dark:text-gray-300"><span id="board-shown">0</span> on the board shown; <span id="board-result" aria-live="polite"></span></p>
+  <ol id="board-items" class="grid max-h-[32rem] gap-2 overflow-auto md:grid-cols-2"></ol>
+</div>
+<script type="module" src="{{ u("assets/site/records-board.js") }}"></script>

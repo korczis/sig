@@ -1,10 +1,12 @@
 // The blackboard page: a live sig-blackboard board inside sig_core.wasm (the core's `bb.*`
 // operations), driven from the DOM. Nothing leaves the tab. The state (the board's WAL lines,
-// the search, the open document and the maximized view) lives in the URL hash, so a reload
-// replays the WAL into the same board and a link shares it.
+// the emitted messages, the search, the open document and the maximized view) lives in the URL
+// hash, so a reload replays the WAL into the same board, emits the messages again, and a link
+// shares it. A subscription to every topic feeds the event list, as PubSub fed the Phoenix page.
 import { createCore, decodeState, encodeState } from './sig-core.mjs';
 
 const BOARD = 'tab';
+const PROBE = 'tab-probe';
 const AS = 'owner';
 const panel = document.getElementById('bb');
 const status = document.getElementById('bb-status');
@@ -13,12 +15,92 @@ const form = document.getElementById('bb-put-form');
 const search = document.getElementById('bb-search');
 const maximize = document.getElementById('bb-maximize');
 const MAX_CLASSES = ['fixed', 'inset-0', 'z-50', 'overflow-auto', 'rounded-none'];
-let state = { wal: [], q: '', sel: '', max: false, ...decodeState(location.hash) };
+let state = { wal: [], msgs: [], q: '', sel: '', max: false, ...decodeState(location.hash) };
 let core = null;
+let sub = null;
 
-/** One `bb.*` request against this tab's board. */
+/** One `bb.*` request against this tab's board (or the one `fields.board` names). */
 export function bb(op, fields = {}) {
   return core.evaluate({ op, board: BOARD, as: AS, now: Date.now(), ...fields });
+}
+
+/** A fresh subscription to every topic of the board: a reset or replay replaces the board. */
+function subscribe() {
+  sub = bb('bb.subscribe').sub;
+  document.getElementById('bb-events').replaceChildren();
+}
+
+/** Appends a message to the (ns, topic) log; `t` is its time, kept so a replay keeps order. */
+function emit(m) {
+  return bb('bb.emit', { ns: m.ns, topic: m.topic, payload: { text: m.text, sender: 'ui_user' },
+    now: m.t });
+}
+
+function messages() {
+  const pairs = [...new Set(state.msgs.map((m) => JSON.stringify([m.ns, m.topic])))]
+    .map((p) => JSON.parse(p));
+  const items = pairs.flatMap(([ns, topic]) => bb('bb.fetch', { ns, topic, limit: 50 }).items);
+  items.sort((a, b) => b.inserted_at - a.inserted_at || b.seq - a.seq);
+  const list = document.getElementById('bb-messages');
+  list.replaceChildren(...items.slice(0, 50).map((m) => {
+    const li = document.createElement('li');
+    li.className = 'rounded-lg border border-gray-200 bg-white p-2 dark:border-gray-700 ' +
+      'dark:bg-gray-800';
+    li.dataset.message = m.id;
+    const where = document.createElement('span');
+    where.className = 'mr-2 font-mono text-xs text-gray-600 dark:text-gray-300';
+    where.textContent = `${m.ns}/${m.topic} #${m.seq}`;
+    const text = document.createElement('span');
+    text.className = 'text-gray-900 dark:text-white';
+    text.textContent = m.payload?.text ?? JSON.stringify(m.payload);
+    li.append(where, text);
+    return li;
+  }));
+  document.getElementById('bb-messages-empty').hidden = items.length > 0;
+}
+
+function events() {
+  const answer = bb('bb.drain', { sub });
+  const list = document.getElementById('bb-events');
+  for (const ev of answer.events ?? []) {
+    const li = document.createElement('li');
+    li.dataset.event = ev.op;
+    li.textContent = `${ev.wal_seq} ${ev.op} ${ev.doc.ns}/${ev.doc.bb_id} ${ev.doc.id}`;
+    list.prepend(li);
+  }
+  while (list.children.length > 50) list.lastElementChild.remove();
+}
+
+function stats() {
+  const s = bb('bb.stats');
+  for (const dd of document.querySelectorAll('[data-bb-stat]')) {
+    dd.textContent = String(s[dd.dataset.bbStat] ?? '-');
+  }
+}
+
+/**
+ * The Phoenix demo's persistence test, without a restart to wait for: a probe document is
+ * put, the WAL is verified and replayed into a second, fresh board, and both boards must
+ * hold the same documents under the same hash-chain head.
+ */
+function persistence() {
+  const id = `probe-${Date.now().toString(36)}`;
+  const put = bb('bb.put', {
+    doc: { id, ns: 'demo', bb_id: 'system_test', kind: 'probe', value: { test_id: id } },
+  });
+  refresh();
+  const verify = bb('bb.verify', { wal: state.wal });
+  const replay = bb('bb.replay', { board: PROBE, wal: state.wal });
+  const here = bb('bb.list', { limit: 1 }).pagination.total_count;
+  const there = bb('bb.list', { board: PROBE, limit: 1 }).pagination.total_count;
+  const same = bb('bb.wal').head === bb('bb.wal', { board: PROBE }).head;
+  bb('bb.reset', { board: PROBE });
+  if (put.ok && verify.ok && replay.ok && here === there && same) {
+    say(`Persistence verified: ${id} is WAL record ${put.wal_seq}; a fresh board replayed ` +
+      `from the WAL holds the same ${there} documents under the same head`, 'green');
+  } else {
+    say(`Persistence failed: ${here} documents here, ${there} after replay`, 'red');
+  }
 }
 
 /** A document from the form: the value is JSON when it parses, else `{ text }`. */
@@ -116,6 +198,9 @@ function refresh() {
     return tr;
   }));
   document.getElementById('bb-empty').hidden = items.length > 0;
+  messages();
+  events();
+  stats();
   save();
 }
 
@@ -147,6 +232,8 @@ async function main() {
   } else {
     bb('bb.reset');
   }
+  subscribe();
+  for (const m of state.msgs) emit(m);
   status.textContent = `sig_core.wasm loaded in this tab (contract ${core.contract}, ${contract})`;
   search.value = state.q;
   refresh();
@@ -166,6 +253,22 @@ async function main() {
     }
     refresh();
   });
+  const emitForm = document.getElementById('bb-emit-form');
+  emitForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const m = { ns: emitForm.ns.value.trim(), topic: emitForm.topic.value.trim(),
+      text: emitForm.text.value, t: Date.now() };
+    const answer = emit(m);
+    if (answer.ok) {
+      state.msgs.push(m);
+      say(`Emitted message ${answer.message.seq} to ${m.ns}/${m.topic}`, 'green');
+      emitForm.text.value = '';
+    } else {
+      say(`Refused: ${answer.error}`, 'red');
+    }
+    refresh();
+  });
+  document.getElementById('bb-persist').addEventListener('click', persistence);
   search.addEventListener('input', () => { state.q = search.value.trim(); refresh(); });
   document.getElementById('bb-verify').addEventListener('click', () => {
     const answer = bb('bb.verify', { wal: state.wal });
@@ -176,6 +279,8 @@ async function main() {
   });
   document.getElementById('bb-replay').addEventListener('click', () => {
     const answer = replay(state.wal);
+    subscribe();
+    for (const m of state.msgs) emit(m);
     say(`Replayed ${answer.replay.count} WAL records into ${answer.docs} documents`,
       answer.ok ? 'green' : 'red');
     refresh();
@@ -183,7 +288,8 @@ async function main() {
   });
   document.getElementById('bb-reset').addEventListener('click', () => {
     bb('bb.reset');
-    state = { ...state, wal: [], sel: '', q: '' };
+    subscribe();
+    state = { ...state, wal: [], msgs: [], sel: '', q: '' };
     search.value = '';
     say('The board is empty');
     refresh();

@@ -25,6 +25,10 @@ mix docs                                   # the ExDoc output it copies (while E
 | Revision | `GITHUB_SHA`, else `git rev-parse HEAD` (`Options.revision` names one) |
 | Port ledger | `sig port status` (`share/port/map.yaml`), passed in by sig-cli |
 | Stylesheet | `assets/css/site.css` through the tailwind CLI `.tailwind-version` pins (`scripts/tailwind.sh`) |
+| Former routes | `lib/sig_web/router.ex` and `redirect_controller.ex`, led through the port ledger to their pages (`views::redirects`) |
+| Documentation | `README.md`, `MVP.md`, `AGENTS.md`, `CLAUDE.md` (the `@documents` of the documentation controller), `docs/requirements`, `docs/ideas`, `docs/garden`, `LICENSE.md` |
+| Labs | `share/labs/labs.yaml`, the scenario catalogue the labs pages held as module attributes |
+| Coverage | `cover/cobertura.xml`, the report CI's `elixir` job uploads; `pages.yml` downloads it from the same run (absent locally: the page says so) |
 
 ## Modules
 
@@ -39,6 +43,13 @@ mix docs                                   # the ExDoc output it copies (while E
 | `link_check` | `Sig.Site.LinkCheck` | every internal `href`/`src` and fragment must resolve under the base |
 | `port` | new | the ledger shaped for `port/` and the landing's "Port to Rust" section |
 | `fixture` | new | a copy of the repository's inputs with stand-ins for the toolchain, for tests |
+| `views::docs` | `Sig.Documentation.**`, `DocumentationController`, `DocsLive`, `AdrsLive`, `RequirementsLive`, `IdeasLive`, `GardenLive`, `LicenseLive` | the collections, their records' metadata and pages |
+| `views::search` | `Sig.MeiliSearch.**` | `api/search.json`, the index the search page loads |
+| `views::quality` | `CoverageLive` | the Cobertura report, the tests declared, `api/quality.json` |
+| `views::osint` | `OsintLive.**`, `OSINTLive.**` | the OSINT page's catalogue filters |
+| `views::labs` | `LabsLive.**`, `DemoLive.**`, `TraitsLive.**` | the labs catalogue |
+| `views::redirects` | `RedirectController` | former routes: static redirects and the 404 page's rules |
+| `pages` (layout, components) | `SigWeb`, `Layouts`, `CoreComponents`, `Components.*`, `LiveHelpers`, `PageController` | the layout with its menus and navbar search, the shared components (`templates/components.html.jinja`) |
 
 ## Pages beyond the Elixir build
 
@@ -50,7 +61,23 @@ mix docs                                   # the ExDoc output it copies (while E
 - `blackboard/`: a live board on the `bb.*` ops of `sig_core.wasm` (put, get, list, search,
   delete, verify, replay, reset) in the browser. The WAL, the search, the open document and the
   maximized view live in the URL hash, so a link restores the board by replay; a WAL that does
-  not verify is refused. Nothing is uploaded.
+  not verify is refused. Nothing is uploaded. Its message log, subscription events, stats and
+  persistence test are the Phoenix demo page.
+- `osint/`: the unified OSINT search run by the browser on `osint.*` (input, select, plan,
+  parse, merge): the browser asks the registries itself; the catalogue with region, category
+  and status filters, the entity lookup, JSON and CSV export; query and choice in the hash.
+- `labs/` and `labs/traits/`: the scenario catalogue; a started lab is its context and an
+  agent per role on the wasm board (WAL in the hash). The traits page is `agents.traits` and
+  `agents.profile` of sig-agents: values set, experiences, a blank slate, predictions.
+- `docs/`: the hub, a page per collection (filters in the hash) and per record, the licence
+  reader (search, bookmarks, read marks), and boards for the ideas and the garden on the wasm
+  blackboard.
+- `search/` (and the navbar's search): `api/search.json` searched with `bb.search` in the
+  browser, a chip per index.
+- `quality/`: coverage from CI's Cobertura report, the tests declared per place, the ledger;
+  `api/quality.json`.
+- `404.html` and the redirects: a former Phoenix route without parameters redirects to its page;
+  the 404 page says where any other went, from rules derived from the router and the ledger.
 
 ## Tests
 
@@ -59,7 +86,9 @@ mix docs                                   # the ExDoc output it copies (while E
 against its JSON, a broken ExDoc link, a bad revision). Where Node, curl, the yarn packages and
 the ExDoc output are present it also runs the real build and `tests/sig_core_harness.mjs` on
 the built module (`SIG_SITE_FULL=1` makes their absence a failure). The Playwright suite in
-`e2e/` judges the served site (`port.spec.ts`, `blackboard.spec.ts` and the rest).
+`e2e/` judges the served site (`port.spec.ts`, `blackboard.spec.ts`, `osint.spec.ts`,
+`labs.spec.ts`, `docs.spec.ts`, `search.spec.ts`, `quality.spec.ts`, `redirects.spec.ts` and the
+rest).
 
 Templates keep the Elixir output byte for byte: values are escaped as `Plug.HTML.html_escape/1`
 did, `nil` prints as nothing, and a line holding only a block tag keeps its newline (EEx

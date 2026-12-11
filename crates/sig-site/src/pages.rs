@@ -2,6 +2,19 @@
 //! (minijinja;
 //! Flowbite Pro marketing navbar and footer around Pro blocks), compiled into the binary.
 //!
+//! The Phoenix web layer this replaces: `SigWeb` (the `use SigWeb, :live_view` glue) is
+//! [`environment`] and [`write_all`]; `SigWeb.Layouts` is `templates/layout.html.jinja`;
+//! `SigWeb.Components.Navigation` is [`nav`] (the navbar with its two menus and the
+//! breadcrumbs macro); `SigWeb.Components.MetaTags` is the layout's SEO, Open Graph and Twitter
+//! card tags, filled from each [`Page`]; `SigWeb.CoreComponents` is the macros of
+//! `templates/components.html.jinja`;
+//! `SigWeb.LiveHelpers` (assigns every LiveView received) is the context every page renders
+//! from; `SigWeb.PageController` and `SigWeb.PageHTML` are the landing.
+//!
+//! port: SigWeb, SigWeb.Layouts, SigWeb.CoreComponents
+//! port: SigWeb.Components.MetaTags, SigWeb.Components.Navigation
+//! port: SigWeb.LiveHelpers, SigWeb.PageController, SigWeb.PageHTML
+//!
 //! Every internal link is `base + path`, so the site works under any base path: `/sig/` on
 //! GitHub Pages, `/` when served locally. Every value from data is HTML-escaped on output
 //! (`&`, `<`, `>`, `"`, `'`, as `Plug.HTML.html_escape/1` did); only rendered Markdown and a
@@ -18,8 +31,12 @@ use serde_json::Value;
 use std::collections::BTreeMap;
 use std::path::Path;
 
-const TEMPLATES: [(&str, &str); 10] = [
+const TEMPLATES: [(&str, &str); 11] = [
     ("layout", include_str!("../templates/layout.html.jinja")),
+    (
+        "components",
+        include_str!("../templates/components.html.jinja"),
+    ),
     ("landing", include_str!("../templates/landing.html.jinja")),
     (
         "providers",
@@ -46,6 +63,8 @@ const TEMPLATES: [(&str, &str); 10] = [
 /// What every page renders from.
 pub struct Ctx<'a> {
     pub base: String,
+    /// What the pages of [`crate::views`] render from.
+    pub views: &'a crate::views::Data,
     pub facts: &'a Facts,
     pub adrs: &'a [Adr],
     pub federation: &'a Value,
@@ -53,34 +72,130 @@ pub struct Ctx<'a> {
     pub ledger: &'a Value,
 }
 
-/// A navbar entry: label, path under the base, and the page key that marks it active.
+/// A navbar entry: label, path under the base, the page key that marks it active, and the
+/// line a menu shows under it.
 #[derive(Serialize)]
 pub struct Nav {
     pub label: &'static str,
     pub path: &'static str,
     pub key: &'static str,
+    pub text: &'static str,
 }
 
-/// The navbar entries.
+/// A navbar menu (the "Features" and "Documentation" menus of the Phoenix navigation): its
+/// label, the key that marks it active when one of its pages is, and its entries.
+#[derive(Serialize)]
+pub struct Menu {
+    pub label: &'static str,
+    pub key: &'static str,
+    pub items: Vec<Nav>,
+}
+
+fn entries(list: &[(&'static str, &'static str, &'static str, &'static str)]) -> Vec<Nav> {
+    list.iter()
+        .map(|&(label, path, key, text)| Nav {
+            label,
+            path,
+            key,
+            text,
+        })
+        .collect()
+}
+
+/// The navbar entries outside the menus.
 pub fn nav() -> Vec<Nav> {
-    [
-        ("Home", "", "home"),
-        ("Providers", "providers/", "providers"),
-        ("ADRs", "adrs/", "adrs"),
-        ("API", "api/", "api"),
-        ("Docs", "docs/api/", "docs"),
-        ("wasm demo", "wasm/", "wasm"),
-        ("Blackboard", "blackboard/", "blackboard"),
-        ("Port", "port/", "port"),
+    entries(&[
+        ("Home", "", "home", "The landing page"),
+        ("Port", "port/", "port", "The ledger of the move to Rust"),
+        (
+            "Quality",
+            "quality/",
+            "quality",
+            "Tests, coverage and the ledger",
+        ),
+        ("Search", "search/", "search", "Everything this site holds"),
+    ])
+}
+
+/// The navbar menus, each page under the menu whose key its `active` names.
+pub fn menus() -> Vec<Menu> {
+    vec![
+        Menu {
+            label: "Explore",
+            key: "explore",
+            items: entries(&[
+                (
+                    "OSINT search",
+                    "osint/",
+                    "osint",
+                    "Live registries, queried from your browser",
+                ),
+                (
+                    "Providers",
+                    "providers/",
+                    "providers",
+                    "The catalogue, as data",
+                ),
+                (
+                    "Blackboard",
+                    "blackboard/",
+                    "blackboard",
+                    "The agents' board in wasm32",
+                ),
+                ("Labs", "labs/", "labs", "Scenarios you start on the board"),
+                (
+                    "wasm demo",
+                    "wasm/",
+                    "wasm",
+                    "sig-core's policy in your browser",
+                ),
+            ]),
+        },
+        Menu {
+            label: "Docs",
+            key: "docs",
+            items: entries(&[
+                (
+                    "Documentation",
+                    "docs/",
+                    "docs",
+                    "Records, requirements, ideas, licence",
+                ),
+                ("ADRs", "adrs/", "adrs", "Every architecture decision"),
+                ("API", "api/", "api", "OpenAPI with Swagger UI"),
+                (
+                    "ExDoc",
+                    "docs/api/",
+                    "exdoc",
+                    "The reference of every module",
+                ),
+            ]),
+        },
     ]
-    .into_iter()
-    .map(|(label, path, key)| Nav { label, path, key })
-    .collect()
+}
+
+/// The menu key a page's `active` key falls under, or the key itself.
+pub fn section(active: &str) -> &str {
+    menus()
+        .iter()
+        .find(|m| m.items.iter().any(|n| n.key == active))
+        .map_or(active, |m| m.key)
 }
 
 /// A template value from any serialisable one.
 fn jv<T: Serialize>(value: T) -> Jv {
     Jv::from(minijinja::value::Serde(value))
+}
+
+/// A value as JSON to place inside `<script type="application/json">`: `<`, `>` and `&`
+/// become `\u` escapes, so no text of the data can close the element.
+pub fn json_script<T: Serialize>(value: &T) -> Jv {
+    let text = serde_json::to_string(value)
+        .unwrap_or_else(|_| "null".into())
+        .replace('<', "\\u003c")
+        .replace('>', "\\u003e")
+        .replace('&', "\\u0026");
+    Jv::from_safe_string(text)
 }
 
 /// HTML-escapes text as `Plug.HTML.html_escape/1` does.
@@ -128,7 +243,7 @@ fn environment(ctx: &Ctx) -> Result<Environment<'static>, String> {
             .build()
             .map_err(|e| e.to_string())?,
     );
-    for (name, source) in TEMPLATES {
+    for (name, source) in TEMPLATES.into_iter().chain(crate::views::TEMPLATES) {
         env.add_template(name, source)
             .map_err(|e| format!("template {name}: {e}"))?;
     }
@@ -228,6 +343,7 @@ pub fn capabilities(ctx: &Ctx) -> Result<Vec<Jv>, String> {
                 c.stub
             ),
             vec![
+                ("Search in your browser", format!("{b}osint/")),
                 ("Provider catalogue", format!("{b}providers/")),
                 ("ADR-0025", adr("adr-0025-osint")?),
                 ("Providers", tree("share/osint/providers")),
@@ -263,14 +379,63 @@ pub fn capabilities(ctx: &Ctx) -> Result<Vec<Jv>, String> {
             ],
         ),
         (
-            "LiveView labs",
+            "Labs and agent traits",
             "M9.75 3.104v5.714a2.25 2.25 0 0 1-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 0 1 4.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0 1 12 15a9.065 9.065 0 0 0-6.23-.693L5 14.5m14.8.8 1.402 1.402c1.232 1.232.65 3.318-1.067 3.611A48.309 48.309 0 0 1 12 21c-2.773 0-5.491-.235-8.135-.687-1.718-.293-2.3-2.379-1.067-3.61L5 14.5",
             format!(
-                "{} LiveView routes in the Phoenix app: labs, OSINT search, the blackboard, \
-                 chat and dashboards. The app runs locally; it has no public host now.",
-                f.liveview_routes
+                "{} multi-agent scenarios in {} categories, started on a blackboard in your \
+                 browser with an agent per role; an agent's trait profile edited, evolved by \
+                 experiences and predicted, on sig-agents in wasm32.",
+                ctx.views.labs.iter().map(|c| c.scenarios.len()).sum::<usize>(),
+                ctx.views.labs.len()
             ),
-            vec![("Source", tree("lib/sig_web/live"))],
+            vec![
+                ("Labs", format!("{b}labs/")),
+                ("Agent traits", format!("{b}labs/traits/")),
+                ("Catalogue", src("share/labs/labs.yaml")),
+            ],
+        ),
+        (
+            "Documentation and search",
+            "M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25",
+            format!(
+                "{} Markdown records in {} collections (project documents, requirements, \
+                 ideas, the knowledge garden, the licence) rendered and interlinked, with \
+                 boards for the ideas and the garden; one search over every page, decision, \
+                 record, provider and port area, run in your browser.",
+                ctx.views
+                    .collections
+                    .iter()
+                    .map(|c| c.records.len())
+                    .sum::<usize>(),
+                ctx.views.collections.len()
+            ),
+            vec![
+                ("Documentation", format!("{b}docs/")),
+                ("Search", format!("{b}search/")),
+                ("Licence", format!("{b}docs/licence/")),
+            ],
+        ),
+        (
+            "Quality",
+            "M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z",
+            match &ctx.views.coverage {
+                Some(cov) => format!(
+                    "{}% of the Elixir lines covered by the suite in CI for this commit; {} \
+                     ExUnit and {} Rust tests declared, and the Playwright suite judges this \
+                     site after every deploy.",
+                    cov.percent, f.exunit_tests, f.rust_tests
+                ),
+                None => format!(
+                    "{} ExUnit and {} Rust tests declared; the coverage of the commit CI \
+                     tested, and the Playwright suite judges this site after every deploy.",
+                    f.exunit_tests, f.rust_tests
+                ),
+            },
+            vec![
+                ("Quality", format!("{b}quality/")),
+                ("Port ledger", format!("{b}port/")),
+                ("Tests", tree("e2e")),
+            ],
         ),
         (
             "Rust agent and wasm32 core",
@@ -374,9 +539,99 @@ fn adr_collections(ctx: &Ctx) -> Vec<Jv> {
     by.into_iter().map(|(dir, n)| context! { dir, n }).collect()
 }
 
+/// One file the site writes: an HTML page (wrapped in the layout, with its title, the navbar
+/// key it marks active and the description its meta tags carry) or a data file
+/// (`layout: false`, written as it is).
+pub struct Page {
+    pub path: String,
+    pub title: String,
+    pub active: Option<&'static str>,
+    pub description: String,
+    pub content: String,
+    pub layout: bool,
+}
+
+impl Page {
+    /// An HTML page wrapped in the layout.
+    pub fn html(
+        path: impl Into<String>,
+        title: impl Into<String>,
+        active: Option<&'static str>,
+        description: impl Into<String>,
+        content: String,
+    ) -> Page {
+        Page {
+            path: path.into(),
+            title: title.into(),
+            active,
+            description: description.into(),
+            content,
+            layout: true,
+        }
+    }
+
+    /// A data file, written as it is.
+    pub fn data(path: impl Into<String>, content: String) -> Page {
+        Page {
+            path: path.into(),
+            title: String::new(),
+            active: None,
+            description: String::new(),
+            content,
+            layout: false,
+        }
+    }
+}
+
+/// Renders a template with the page's own values over the context every page shares.
+pub struct Renderer<'e> {
+    env: Environment<'e>,
+    common: Jv,
+}
+
+impl Renderer<'_> {
+    pub fn render(&self, name: &str, extra: Jv) -> Result<String, String> {
+        self.env
+            .get_template(name)
+            .and_then(|t| t.render(context! { ..extra, ..self.common.clone() }))
+            .map_err(|e| format!("template {name}: {e:#}"))
+    }
+}
+
+/// The production URL of the site, from the repository's: GitHub Pages serves
+/// `github.com/<owner>/<repo>` at `<owner>.github.io/<repo>/`. Canonical links name it.
+///
+/// ```
+/// assert_eq!(
+///     sig_site::pages::pages_url("https://github.com/korczis/sig"),
+///     "https://korczis.github.io/sig/"
+/// );
+/// ```
+pub fn pages_url(repo_url: &str) -> String {
+    let path = repo_url
+        .trim_start_matches("https://github.com/")
+        .trim_end_matches('/');
+    match path.split_once('/') {
+        Some((owner, repo)) => format!("https://{owner}.github.io/{repo}/"),
+        None => format!("{repo_url}/"),
+    }
+}
+
+/// The description of a page the meta tags carry when the page names none.
+pub const DESCRIPTION: &str = "SIG: an open-source OSINT platform for Czech public registries, \
+    a blackboard multi-agent system and a Rust agent core that also runs as wasm32.";
+
+/// The distinct ADR statuses, lowercase, as `[value, label]` options.
+fn adr_statuses(ctx: &Ctx) -> Vec<(String, String)> {
+    let mut s: Vec<String> = ctx.adrs.iter().map(|a| a.status.to_lowercase()).collect();
+    s.sort();
+    s.dedup();
+    s.into_iter().map(|v| (v.clone(), v)).collect()
+}
+
 /// Writes every page into `out`: the landing, the provider catalogue, the ADR index and one
 /// page per ADR, the API page, the wasm demo, the blackboard, the port ledger and the 404
-/// page. Returns their paths, relative to `out`.
+/// page, then the pages of [`crate::views`]. Returns their paths, relative to `out`.
 pub fn write_all(ctx: &Ctx, out: &Path) -> Result<Vec<String>, String> {
     let env = environment(ctx)?;
     let facts = jv(ctx.facts);
@@ -388,94 +643,144 @@ pub fn write_all(ctx: &Ctx, out: &Path) -> Result<Vec<String>, String> {
         adrs => jv(ctx.adrs),
         wasm => jv(ctx.wasm),
         nav => jv(nav()),
+        menus => jv(menus()),
         port => jv(crate::port::view(ctx.ledger, &blob)),
     };
-    let render = |name: &str, extra: Jv| -> Result<String, String> {
-        env.get_template(name)
-            .and_then(|t| t.render(context! { ..extra, ..common.clone() }))
-            .map_err(|e| format!("template {name}: {e:#}"))
-    };
-    let mut pages: Vec<(String, String, Option<&str>, String)> = vec![
-        (
-            "index.html".into(),
-            "SIG: OSINT over Czech public registries".into(),
+    let r = Renderer { env, common };
+    let render = |name: &str, extra: Jv| r.render(name, extra);
+    let d = DESCRIPTION;
+    let mut pages: Vec<Page> = vec![
+        Page::html(
+            "index.html",
+            "SIG: OSINT over Czech public registries",
             Some("home"),
+            d,
             render(
                 "landing",
                 context! { stats => stats(ctx), capabilities => capabilities(ctx)? },
             )?,
         ),
-        (
-            "providers/index.html".into(),
-            "OSINT providers".into(),
+        Page::html(
+            "providers/index.html",
+            "OSINT providers",
             Some("providers"),
+            "The OSINT provider catalogue of SIG, read from share/osint/providers.",
             render(
                 "providers",
                 context! { countries => countries(ctx), rows => provider_rows(ctx) },
             )?,
         ),
-        (
-            "adrs/index.html".into(),
-            "Architecture decisions".into(),
+        Page::html(
+            "adrs/index.html",
+            "Architecture decisions",
             Some("adrs"),
+            "Every architecture decision of SIG, searchable and filtered by status.",
             render(
                 "adrs_index",
-                context! { collections => adr_collections(ctx) },
+                context! {
+                    collections => adr_collections(ctx),
+                    statuses => adr_statuses(ctx),
+                    collection_options => adr_collections(ctx)
+                        .iter()
+                        .map(|c| {
+                            let dir = c.get_attr("dir").unwrap_or_default();
+                            (dir.clone(), dir)
+                        })
+                        .collect::<Vec<_>>(),
+                },
             )?,
         ),
-        (
-            "api/index.html".into(),
-            "API reference".into(),
+        Page::html(
+            "api/index.html",
+            "API reference",
             Some("api"),
+            "The OpenAPI document of SIG with Swagger UI.",
             render("api", context! {})?,
         ),
-        (
-            "wasm/index.html".into(),
-            "sig-core in your browser".into(),
+        Page::html(
+            "wasm/index.html",
+            "sig-core in your browser",
             Some("wasm"),
+            "sig-core, SIG's policy core, compiled to wasm32 and run in your browser.",
             render("wasm", context! {})?,
         ),
-        (
-            "blackboard/index.html".into(),
-            "Blackboard in your browser".into(),
-            Some("blackboard"),
-            render("blackboard", context! {})?,
-        ),
-        (
-            "port/index.html".into(),
-            "Port to Rust".into(),
+        blackboard_page(&render)?,
+        Page::html(
+            "port/index.html",
+            "Port to Rust",
             Some("port"),
+            "The ledger of SIG's move from Elixir to Rust, derived from the code.",
             render("port", context! {})?,
         ),
-        (
-            "404.html".into(),
-            "Page not found".into(),
+        Page::html(
+            "404.html",
+            "Page not found",
             None,
-            render("not_found", context! {})?,
+            d,
+            render(
+                "not_found",
+                context! { redirects => json_script(&ctx.views.redirects) },
+            )?,
         ),
     ];
     for adr in ctx.adrs {
         let body = adrs::render(adr, ctx.adrs, &blob);
-        pages.push((
+        pages.push(Page::html(
             format!("adrs/{}.html", adr.slug),
             adr.title.clone(),
             Some("adrs"),
+            format!("{}: {} ({})", adr.number, adr.title, adr.status),
             render(
                 "adr",
                 context! { adr => jv(adr), body => Jv::from_safe_string(body) },
             )?,
         ));
     }
+    let paths: Vec<String> = pages.iter().map(|p| p.path.clone()).collect();
+    pages.extend(crate::views::pages(ctx, &r, &paths)?);
+    pages.push(crate::views::search_index(ctx, &pages));
+    let canonical_base = pages_url(&ctx.facts.repo_url);
     let mut written = vec![];
-    for (path, title, active, content) in pages {
-        let html = render(
-            "layout",
-            context! { title, active, content => Jv::from_safe_string(content) },
-        )?;
-        fsutil::write(&out.join(&path), html)?;
-        written.push(path);
+    for page in pages {
+        let data = if page.layout {
+            let canonical = format!(
+                "{canonical_base}{}",
+                page.path.trim_end_matches("index.html")
+            );
+            r.render(
+                "layout",
+                context! {
+                    title => page.title,
+                    active => page.active,
+                    section => page.active.map(section),
+                    description => page.description,
+                    canonical,
+                    content => Jv::from_safe_string(page.content),
+                },
+            )?
+        } else {
+            page.content
+        };
+        fsutil::write(&out.join(&page.path), data)?;
+        written.push(page.path);
     }
     Ok(written)
+}
+
+/// The blackboard page (`blackboard/`): the board of `bb.*` in `sig_core.wasm` with the
+/// Phoenix page's message posting (`bb.emit`, `bb.fetch`), its live updates (a subscription
+/// drained after each action, where PubSub pushed) and its statistics (`bb.stats`). The BEAM's
+/// process count, memory and uptime have no counterpart in a browser tab and are left out.
+///
+/// port: SigWeb.BlackboardLive.**
+fn blackboard_page(render: &dyn Fn(&str, Jv) -> Result<String, String>) -> Result<Page, String> {
+    Ok(Page::html(
+        "blackboard/index.html",
+        "Blackboard in your browser",
+        Some("blackboard"),
+        "SIG's multi-agent blackboard running in your browser on sig_core.wasm.",
+        render("blackboard", context! {})?,
+    ))
 }
 
 #[cfg(test)]
@@ -505,11 +810,26 @@ mod tests {
     }
 
     #[test]
+    fn json_in_a_script_cannot_close_it() {
+        let v = json_script(&serde_json::json!({"t": "</script><b>&"}));
+        assert_eq!(
+            v.to_string(),
+            r#"{"t":"\u003c/script\u003e\u003cb\u003e\u0026"}"#
+        );
+    }
+
+    #[test]
     fn every_nav_entry_has_a_distinct_key() {
         let n = nav();
+        let m = menus();
         let mut keys: Vec<&str> = n.iter().map(|e| e.key).collect();
+        keys.extend(m.iter().flat_map(|m| m.items.iter().map(|e| e.key)));
+        let all = keys.len();
         keys.sort();
         keys.dedup();
-        assert_eq!(keys.len(), n.len());
+        assert_eq!(keys.len(), all);
+        assert_eq!(section("osint"), "explore");
+        assert_eq!(section("exdoc"), "docs");
+        assert_eq!(section("quality"), "quality");
     }
 }

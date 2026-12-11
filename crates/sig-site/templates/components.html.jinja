@@ -1,0 +1,64 @@
+{#- The shared components of the site's pages (the port of SigWeb.CoreComponents and the
+    breadcrumbs of SigWeb.Components.Navigation), adapted from Flowbite Pro blocks. A page
+    imports them: {% import "components" as c %}. Every value is escaped on output. -#}
+
+{#- The page header: breadcrumbs (Home, then each [label, path] pair; the last is the current
+    page), the title and a lead paragraph. -#}
+{% macro header(crumbs, title, lead="") %}
+    <nav class="mb-5 flex" aria-label="Breadcrumb">
+      <ol class="inline-flex items-center space-x-1 text-sm font-medium md:space-x-2">
+        <li class="inline-flex items-center"><a href="{{ u("") }}" class="text-gray-700 hover:text-primary-700 dark:text-gray-300 dark:hover:text-white">Home</a></li>
+        {% for label, path in crumbs %}
+        <li><div class="flex items-center"><svg class="h-6 w-6 text-gray-500 dark:text-gray-400" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true"><path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd"></path></svg>{% if loop.last %}<span class="ml-1 text-gray-600 md:ml-2 dark:text-gray-300" aria-current="page">{{ label }}</span>{% else %}<a href="{{ u(path) }}" class="ml-1 text-gray-700 hover:text-primary-700 md:ml-2 dark:text-gray-300 dark:hover:text-white">{{ label }}</a>{% endif %}</div></li>
+        {% endfor %}
+      </ol>
+    </nav>
+    <h1 class="mb-2 text-xl font-semibold text-gray-900 sm:text-2xl dark:text-white">{{ title }}</h1>
+    {% if lead %}<p class="mb-6 max-w-3xl text-gray-600 dark:text-gray-300">{{ lead }}</p>{% endif %}
+{% endmacro %}
+
+{#- An alert (flash): tone green, blue, yellow or red. -#}
+{% macro alert(text, tone="blue", id="") %}
+<div{% if id %} id="{{ id }}"{% endif %} class="mb-4 rounded-lg p-4 text-sm{% if tone == "green" %} bg-green-50 text-green-800 dark:bg-gray-800 dark:text-green-400{% elif tone == "red" %} bg-red-50 text-red-800 dark:bg-gray-800 dark:text-red-400{% elif tone == "yellow" %} bg-yellow-50 text-yellow-800 dark:bg-gray-800 dark:text-yellow-300{% else %} bg-blue-50 text-blue-800 dark:bg-gray-800 dark:text-blue-400{% endif %}" role="note">{{ text }}</div>
+{% endmacro %}
+
+{#- The maximize button of a panel (the page's script toggles it; Escape restores). -#}
+{% macro maximize(id, panel="") %}
+<button id="{{ id }}" type="button" aria-pressed="false"{% if panel %} data-maximize="{{ panel }}"{% endif %} class="inline-flex items-center rounded-lg bg-primary-700 px-3 py-2 text-sm font-medium text-white hover:bg-primary-800 focus:ring-4 focus:ring-primary-300 dark:bg-primary-600 dark:hover:bg-primary-700 dark:focus:ring-primary-800"><svg class="mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15"></path></svg><span>Maximize</span></button>
+{% endmacro %}
+
+{#- A secondary (outline) button. -#}
+{% macro button(id, label) %}
+<button id="{{ id }}" type="button" class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-900 hover:bg-gray-100 focus:ring-4 focus:ring-gray-100 dark:border-gray-600 dark:bg-gray-800 dark:text-white dark:hover:bg-gray-700 dark:focus:ring-gray-700">{{ label }}</button>
+{% endmacro %}
+
+{#- A search input with its icon and a screen-reader label. -#}
+{% macro search(id, label, placeholder="", name="q") %}
+<label for="{{ id }}" class="sr-only">{{ label }}</label>
+<div class="relative w-full">
+  <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3"><svg class="h-5 w-5 text-gray-500 dark:text-gray-400" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true"><path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd"></path></svg></div>
+  <input type="search" id="{{ id }}" name="{{ name }}" class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2 pl-10 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400" placeholder="{{ placeholder }}">
+</div>
+{% endmacro %}
+
+{#- A select with its visible label; options are [value, label] pairs, the first is "any". -#}
+{% macro select(id, label, any, options, name="") %}
+<div>
+  <label for="{{ id }}" class="mb-1 block text-xs font-medium uppercase text-gray-600 dark:text-gray-300">{{ label }}</label>
+  <select id="{{ id }}" name="{{ name or id }}" class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white">
+    <option value="">{{ any }}</option>
+    {% for value, text in options %}<option value="{{ value }}">{{ text }}</option>{% endfor %}
+  </select>
+</div>
+{% endmacro %}
+
+{#- A stat card: a number (its element carries `attr`) over its label. -#}
+{% macro stat(label, value, attr="") %}
+<div class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800"><dt class="text-sm font-medium text-gray-600 dark:text-gray-300">{{ label }}</dt><dd class="text-2xl font-bold text-gray-900 dark:text-white"{% if attr %} {{ attr|safe }}{% endif %}>{{ value }}</dd></div>
+{% endmacro %}
+
+{#- A badge; tone follows a status word. -#}
+{% macro badge(text) %}
+{% set t = text|lower %}
+<span class="rounded-sm px-2.5 py-0.5 text-xs font-medium{% if t in ["accepted", "ported", "done", "implemented", "mature", "excellent", "ok"] %} bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300{% elif t in ["proposed", "in-progress", "draft", "new", "good", "growing"] %} bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300{% elif t in ["deprecated", "superseded", "rejected", "poor", "error"] %} bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300{% else %} bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300{% endif %}">{{ text }}</span>
+{% endmacro %}

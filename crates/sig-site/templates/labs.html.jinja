@@ -1,0 +1,91 @@
+{% import "components" as c %}
+<section class="bg-gray-50 px-4 py-8 lg:px-6 dark:bg-gray-900">
+  <div class="mx-auto max-w-screen-xl">
+    {{ c.header([["Labs", "labs/"]], "Labs", "Multi-agent scenarios to start, inspect and stop. The catalogue is share/labs/labs.yaml; a started lab puts its context and one agent per role, with the role's capabilities, on a blackboard in sig_core.wasm in this tab, as the Phoenix labs posted them to the Blackboard. The board's write-ahead log, the category and the scenario live in the link.") }}
+    <dl class="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">
+      {{ c.stat("categories", categories|length, 'data-labs-stat="categories"') }}
+      {{ c.stat("scenarios", scenarios, 'data-labs-stat="scenarios"') }}
+      {{ c.stat("described in full", described, 'data-labs-stat="described"') }}
+      {{ c.stat("running in this tab", 0, 'id="labs-running-count" data-labs-stat="running"') }}
+    </dl>
+    {{ c.alert("A started lab holds its context and agents on the board and executes nothing yet: running a scenario needs the coordination engine and the LLM agents of the port's wave 2 (crate sig-agents). The Phoenix page's executions were placeholders too; this page says so instead of animating progress.", "yellow") }}
+
+    <div id="labs" data-wasm-url="{{ u("wasm/sig_core.wasm") }}" class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm sm:p-6 dark:border-gray-700 dark:bg-gray-800">
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <p id="labs-status" class="text-sm text-gray-600 dark:text-gray-300" aria-live="polite">Loading sig_core.wasm</p>
+        <div class="flex flex-wrap gap-2">
+          {{ c.button("labs-stop-all", "Stop every lab") }}
+          {{ c.maximize("labs-maximize") }}
+        </div>
+      </div>
+      <p id="labs-result" class="mb-4 text-sm text-gray-600 dark:text-gray-300" aria-live="polite"></p>
+
+      <h2 class="mb-3 text-xl font-bold text-gray-900 dark:text-white">Categories</h2>
+      <div class="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {% for cat in categories %}
+        <a href="#category={{ cat.id }}" data-category="{{ cat.id }}" class="block rounded-lg border border-gray-200 bg-white p-4 hover:bg-gray-100 aria-[current=true]:border-primary-600 aria-[current=true]:ring-2 aria-[current=true]:ring-primary-600 dark:border-gray-700 dark:bg-gray-800 dark:hover:bg-gray-700">
+          <h3 class="mb-1 text-lg font-semibold text-gray-900 dark:text-white">{{ cat.title }}</h3>
+          <p class="mb-2 text-sm text-gray-600 dark:text-gray-300">{{ cat.description }}</p>
+          <span class="text-xs font-medium text-gray-700 dark:text-gray-300">{{ cat.scenarios|length }} scenarios</span>
+        </a>
+        {% endfor %}
+      </div>
+
+      <div class="grid gap-6 lg:grid-cols-5">
+        <div class="lg:col-span-2">
+          <h2 class="mb-3 text-xl font-bold text-gray-900 dark:text-white">Scenarios <span id="labs-category-title" class="text-base font-normal text-gray-600 dark:text-gray-300"></span></h2>
+          <ul id="labs-scenarios" class="space-y-2">
+            {% for cat in categories %}{% for s in cat.scenarios %}
+            <li data-scenario="{{ s.id }}" data-of="{{ cat.id }}">
+              <a href="#category={{ cat.id }}&amp;scenario={{ s.id }}" class="block rounded-lg border border-gray-200 p-3 hover:bg-gray-100 aria-[current=true]:border-primary-600 aria-[current=true]:bg-primary-50 dark:border-gray-700 dark:hover:bg-gray-700 dark:aria-[current=true]:bg-gray-700">
+                <span class="flex items-center justify-between gap-2"><span class="font-medium text-gray-900 dark:text-white">{{ s.title }}</span><span data-running-badge hidden class="rounded-sm bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800 dark:bg-green-900 dark:text-green-300">running</span></span>
+                <span class="mt-1 block text-sm text-gray-600 dark:text-gray-300">{{ s.preview }}</span>
+                <span class="mt-2 flex flex-wrap gap-1">{% for t in s.tags %}<span class="rounded-sm bg-gray-100 px-2 py-0.5 text-xs text-gray-800 dark:bg-gray-700 dark:text-gray-300">{{ t }}</span>{% endfor %}<span class="text-xs text-gray-600 dark:text-gray-300">{{ s.duration }}</span></span>
+              </a>
+            </li>
+            {% endfor %}{% endfor %}
+          </ul>
+        </div>
+        <div class="lg:col-span-3">
+          <h2 class="mb-3 text-xl font-bold text-gray-900 dark:text-white">Scenario</h2>
+          <p id="labs-pick" class="text-sm text-gray-600 dark:text-gray-300">Pick a category, then a scenario.</p>
+          {% for cat in categories %}{% for s in cat.scenarios %}
+          <article data-detail="{{ cat.id }}/{{ s.id }}" hidden class="rounded-lg border border-gray-200 p-4 dark:border-gray-700">
+            <h3 class="mb-1 text-lg font-semibold text-gray-900 dark:text-white">{{ s.title }}</h3>
+            <p class="mb-3 text-sm text-gray-600 dark:text-gray-300">{{ cat.title }} · {{ s.duration }} · complexity {{ s.complexity }}{% if not s.described %} · the catalogue describes this scenario only by name{% endif %}</p>
+            <p class="mb-4 text-gray-700 dark:text-gray-300">{{ s.description }}</p>
+            {% if s.agents %}
+            <h4 class="mb-2 font-semibold text-gray-900 dark:text-white">Agents</h4>
+            <ul class="mb-4 grid gap-2 sm:grid-cols-2">{% for a in s.agents %}<li class="rounded-lg bg-gray-50 p-2 text-sm dark:bg-gray-700" data-agent="{{ a.role }}" data-capabilities="{{ a.capabilities|join(",") }}"><span class="font-medium text-gray-900 dark:text-white">{{ a.label }}</span><span class="block text-xs text-gray-600 dark:text-gray-300">{{ a.capabilities|join(", ") }}</span></li>{% endfor %}</ul>
+            {% endif %}
+            {% if s.objectives %}<h4 class="mb-2 font-semibold text-gray-900 dark:text-white">Objectives</h4><ul class="mb-4 list-inside list-disc text-sm text-gray-700 dark:text-gray-300">{% for o in s.objectives %}<li>{{ o }}</li>{% endfor %}</ul>{% endif %}
+            {% if s.prerequisites %}<h4 class="mb-2 font-semibold text-gray-900 dark:text-white">Prerequisites</h4><ul class="mb-4 list-inside list-disc text-sm text-gray-700 dark:text-gray-300">{% for o in s.prerequisites %}<li>{{ o }}</li>{% endfor %}</ul>{% endif %}
+            <form data-lab-form="{{ cat.id }}/{{ s.id }}" data-agents="{{ s.agents|map(attribute="role")|join(",") }}" class="space-y-3">
+              {% if s.parameters %}
+              <h4 class="font-semibold text-gray-900 dark:text-white">Parameters</h4>
+              <div class="grid gap-3 sm:grid-cols-2">{% for name, label, value in s.parameters %}
+                <div><label for="p-{{ s.id }}-{{ name }}" class="mb-1 block text-sm font-medium text-gray-900 dark:text-white">{{ label }}</label><input id="p-{{ s.id }}-{{ name }}" name="{{ name }}" value="{{ value }}" class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white"></div>
+              {% endfor %}</div>
+              {% endif %}
+              <button type="submit" data-start class="rounded-lg bg-primary-700 px-5 py-2.5 text-sm font-medium text-white hover:bg-primary-800 focus:outline-none focus:ring-4 focus:ring-primary-300 dark:bg-primary-600 dark:hover:bg-primary-700 dark:focus:ring-primary-800">Start lab</button>
+            </form>
+          </article>
+          {% endfor %}{% endfor %}
+
+          <h2 class="mb-3 mt-6 text-xl font-bold text-gray-900 dark:text-white">Running labs</h2>
+          <div class="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700">
+            <table class="w-full text-left text-sm text-gray-600 dark:text-gray-300">
+              <caption class="sr-only">The labs started in this tab, as the board holds them</caption>
+              <thead class="bg-gray-50 text-xs uppercase text-gray-700 dark:bg-gray-700 dark:text-gray-300"><tr><th scope="col" class="px-4 py-2">Lab</th><th scope="col" class="px-4 py-2">Scenario</th><th scope="col" class="px-4 py-2">Agents</th><th scope="col" class="px-4 py-2">Status</th><th scope="col" class="px-4 py-2"><span class="sr-only">Actions</span></th></tr></thead>
+              <tbody id="labs-running"></tbody>
+            </table>
+          </div>
+          <p id="labs-none" class="mt-2 text-sm text-gray-600 dark:text-gray-300">No lab is running.</p>
+          <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">An agent's personality is a trait profile: <a href="{{ u("labs/traits/") }}" id="labs-traits-link" class="font-medium text-primary-700 underline dark:text-primary-300">edit, evolve and predict one on the traits page</a>.</p>
+          <p class="mt-2 text-sm text-gray-600 dark:text-gray-300">The board holds <span id="labs-docs">0</span> documents after <span id="labs-wal">0</span> WAL records. <a href="{{ u("blackboard/") }}" class="font-medium text-primary-700 underline dark:text-primary-300">The blackboard page</a> is the persistent-blackboard demo of the Phoenix app (/demo): messages, reload, clear and the persistence test.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<script type="module" src="{{ u("assets/site/labs.js") }}"></script>

@@ -58,6 +58,17 @@ The Sig MVP demonstrates a **functional multi-agent cognitive architecture** tha
   keyless local backend only on the loopback), refused before anything is sent or posted;
   tested over stdio and on the binary with the test backend and recorded replies only
 
+### The Phoenix pages as static pages (2026-12-11)
+
+- [x] Every page area of the port is a page of the static site (`crates/sig-site/src/views`),
+  interactive on `sig_core.wasm` with its state in the link and a full view: `osint/` (the
+  registries searched from the browser), `labs/` and `labs/traits/` (scenarios on the wasm
+  blackboard; sig-agents trait profiles), `docs/` (project documents, requirements, ideas and
+  garden with their boards, the licence reader), `search/` with `api/search.json`, `quality/`
+  with `api/quality.json` and CI's coverage report, the blackboard's message log and
+  persistence test (the former demo), and the former routes as redirects or explained on the
+  404 page. What needs a server is dropped with its reason in `share/port/map.yaml`.
+
 ### OSINT in Rust: providers as data (2026-12-11)
 
 - [x] `crates/sig-osint`: the OSINT core without I/O (native and wasm32): request plans,

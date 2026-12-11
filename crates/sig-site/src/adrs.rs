@@ -62,12 +62,12 @@ pub fn discover(root: &Path) -> Result<Vec<Adr>, String> {
     Ok(adrs)
 }
 
-fn strip_frontmatter(text: &str) -> String {
+pub fn strip_frontmatter(text: &str) -> String {
     let re = Regex::new(r"(?s)\A(?:---\n.*?\n---|\+\+\+\n.*?\n\+\+\+)\n").unwrap();
     re.replace(text, "").into_owned()
 }
 
-fn title(body: &str, file: &str) -> String {
+pub fn title(body: &str, file: &str) -> String {
     match Regex::new(r"(?m)^#\s+(.+)$").unwrap().captures(body) {
         Some(c) => c[1].trim().into(),
         None => file.into(),
@@ -75,7 +75,7 @@ fn title(body: &str, file: &str) -> String {
 }
 
 /// Front matter `status:`, `**Status:** X`, `Status: X`, or the paragraph under `## Status`.
-fn status(text: &str) -> String {
+pub fn status(text: &str) -> String {
     let patterns = [
         r#"(?m)^status:\s*["']?([^"'\n]+)"#,
         r"(?m)^\*\*Status:?\*\*:?\s*([^\n]+)",
@@ -123,6 +123,18 @@ pub fn render(adr: &Adr, others: &[Adr], blob: &str) -> String {
         .iter()
         .map(|a| (a.source.as_str(), format!("{}.html", a.slug)))
         .collect();
+    render_markdown(&adr.markdown, &adr.source, &pages, blob)
+}
+
+/// Markdown read from `source` (a repository path) as HTML: a relative link to a file that
+/// `pages` maps (repository path to href) points to that page, any other relative link to the
+/// file on GitHub (`blob`), so no link leads to a path the site does not serve.
+pub fn render_markdown(
+    markdown: &str,
+    source: &str,
+    pages: &BTreeMap<&str, String>,
+    blob: &str,
+) -> String {
     let mut options = comrak::Options::default();
     options.extension.table = true;
     options.extension.tasklist = true;
@@ -131,7 +143,7 @@ pub fn render(adr: &Adr, others: &[Adr], blob: &str) -> String {
     options.extension.header_id_prefix = Some(String::new());
     options.render.r#unsafe = false;
     // MDEx ended the HTML without a newline; the template supplies the line break
-    let html = comrak::markdown_to_html(&adr.markdown, &options);
+    let html = comrak::markdown_to_html(markdown, &options);
     let html = html.strip_suffix('\n').unwrap_or(&html);
     let link = Regex::new(r##"(href|src)="([^"#:]+)(#[^"]*)?""##).unwrap();
     link.replace_all(html, |c: &regex::Captures| {
@@ -139,16 +151,16 @@ pub fn render(adr: &Adr, others: &[Adr], blob: &str) -> String {
         format!(
             r#"{}="{}{fragment}""#,
             &c[1],
-            target(&c[2], adr, &pages, blob)
+            target(&c[2], source, pages, blob)
         )
     })
     .into_owned()
 }
 
 /// A relative link, resolved against the ADR's directory.
-fn target(path: &str, adr: &Adr, pages: &BTreeMap<&str, String>, blob: &str) -> String {
+fn target(path: &str, source: &str, pages: &BTreeMap<&str, String>, blob: &str) -> String {
     let decoded = percent_encoding::percent_decode_str(path).decode_utf8_lossy();
-    let dir = Path::new(&adr.source)
+    let dir = Path::new(source)
         .parent()
         .map(|d| d.to_string_lossy().into_owned())
         .unwrap_or_default();

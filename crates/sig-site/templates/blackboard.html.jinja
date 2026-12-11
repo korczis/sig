@@ -18,6 +18,7 @@
         <p id="bb-status" class="text-sm text-gray-600 dark:text-gray-300" aria-live="polite">Loading sig_core.wasm</p>
         <div class="flex flex-wrap gap-2">
           <button id="bb-verify" type="button" class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-900 hover:bg-gray-100 focus:ring-4 focus:ring-gray-100 dark:border-gray-600 dark:bg-gray-800 dark:text-white dark:hover:bg-gray-700 dark:focus:ring-gray-700">Verify the WAL</button>
+          <button id="bb-persist" type="button" class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-900 hover:bg-gray-100 focus:ring-4 focus:ring-gray-100 dark:border-gray-600 dark:bg-gray-800 dark:text-white dark:hover:bg-gray-700 dark:focus:ring-gray-700">Test persistence</button>
           <button id="bb-replay" type="button" class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-900 hover:bg-gray-100 focus:ring-4 focus:ring-gray-100 dark:border-gray-600 dark:bg-gray-800 dark:text-white dark:hover:bg-gray-700 dark:focus:ring-gray-700">Replay from the WAL</button>
           <button id="bb-reset" type="button" class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-900 hover:bg-gray-100 focus:ring-4 focus:ring-gray-100 dark:border-gray-600 dark:bg-gray-800 dark:text-white dark:hover:bg-gray-700 dark:focus:ring-gray-700">Empty the board</button>
           <button id="bb-maximize" type="button" aria-pressed="false" class="inline-flex items-center rounded-lg bg-primary-700 px-3 py-2 text-sm font-medium text-white hover:bg-primary-800 focus:ring-4 focus:ring-primary-300 dark:bg-primary-600 dark:hover:bg-primary-700 dark:focus:ring-primary-800"><svg class="mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15"></path></svg><span>Maximize</span></button>
@@ -73,6 +74,36 @@
           <p id="bb-empty" class="mt-3 text-sm text-gray-600 dark:text-gray-300" hidden>Nothing on the board matches. Put a document, or clear the search.</p>
           <h3 class="mb-2 mt-6 text-lg font-semibold text-gray-900 dark:text-white">bb.get</h3>
           <pre id="bb-doc" class="max-h-64 overflow-auto rounded-lg bg-gray-50 p-3 font-mono text-xs text-gray-900 dark:bg-gray-700 dark:text-white">Open a document to see it as the board stores it.</pre>
+        </div>
+      </div>
+      <div class="mt-8 grid gap-6 border-t border-gray-200 pt-6 xl:grid-cols-3 dark:border-gray-700">
+        <form id="bb-emit-form" class="xl:col-span-1">
+          <h2 class="mb-3 text-xl font-bold text-gray-900 dark:text-white">bb.emit</h2>
+          <p class="mb-3 text-sm text-gray-600 dark:text-gray-300">A message appended to the log of a namespace and topic, as the Phoenix page posted one to <code class="font-mono">demo/board</code>. Messages are not documents: the WAL does not hold them, the link keeps them and emits them again on load.</p>
+          <div class="mb-3 grid grid-cols-2 gap-3">
+            <div><label for="bb-msg-ns" class="mb-2 block text-sm font-medium text-gray-900 dark:text-white">Namespace</label><input id="bb-msg-ns" name="ns" type="text" value="demo" required spellcheck="false" class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 font-mono text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white"></div>
+            <div><label for="bb-msg-topic" class="mb-2 block text-sm font-medium text-gray-900 dark:text-white">Topic</label><input id="bb-msg-topic" name="topic" type="text" value="board" required spellcheck="false" class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 font-mono text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white"></div>
+          </div>
+          <label for="bb-msg-text" class="mb-2 block text-sm font-medium text-gray-900 dark:text-white">Message</label>
+          <input id="bb-msg-text" name="text" type="text" required class="mb-3 block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400" placeholder="One input, one item">
+          <button id="bb-emit" type="submit" class="w-full rounded-lg bg-primary-700 px-5 py-2.5 text-center text-sm font-medium text-white hover:bg-primary-800 focus:outline-none focus:ring-4 focus:ring-primary-300 dark:bg-primary-600 dark:hover:bg-primary-700 dark:focus:ring-primary-800">Emit the message</button>
+        </form>
+        <div>
+          <h2 class="mb-3 text-xl font-bold text-gray-900 dark:text-white">bb.fetch</h2>
+          <p class="mb-3 text-sm text-gray-600 dark:text-gray-300">The latest messages of every namespace and topic, newest first.</p>
+          <ol id="bb-messages" class="space-y-2 text-sm"></ol>
+          <p id="bb-messages-empty" class="text-sm text-gray-600 dark:text-gray-300">No message yet.</p>
+        </div>
+        <div>
+          <h2 class="mb-3 text-xl font-bold text-gray-900 dark:text-white">bb.subscribe and bb.stats</h2>
+          <p class="mb-3 text-sm text-gray-600 dark:text-gray-300">A subscription to every topic: the events the board published since this tab opened, drained after each action, newest first.</p>
+          <ol id="bb-events" class="mb-4 max-h-48 space-y-1 overflow-auto font-mono text-xs text-gray-700 dark:text-gray-300"></ol>
+          <dl id="bb-stats" class="grid grid-cols-2 gap-2 text-sm">
+            <div class="rounded-lg bg-gray-50 p-2 dark:bg-gray-700"><dt class="text-xs uppercase text-gray-600 dark:text-gray-300">engine</dt><dd data-bb-stat="engine" class="font-mono text-gray-900 dark:text-white">-</dd></div>
+            <div class="rounded-lg bg-gray-50 p-2 dark:bg-gray-700"><dt class="text-xs uppercase text-gray-600 dark:text-gray-300">document bytes</dt><dd data-bb-stat="memory_bytes" class="font-mono text-gray-900 dark:text-white">-</dd></div>
+            <div class="rounded-lg bg-gray-50 p-2 dark:bg-gray-700"><dt class="text-xs uppercase text-gray-600 dark:text-gray-300">messages</dt><dd data-bb-stat="messages" class="font-mono text-gray-900 dark:text-white">-</dd></div>
+            <div class="rounded-lg bg-gray-50 p-2 dark:bg-gray-700"><dt class="text-xs uppercase text-gray-600 dark:text-gray-300">subscribers</dt><dd data-bb-stat="subscribers" class="font-mono text-gray-900 dark:text-white">-</dd></div>
+          </dl>
         </div>
       </div>
     </div>

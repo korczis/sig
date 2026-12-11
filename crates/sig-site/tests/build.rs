@@ -122,6 +122,28 @@ fn writes_every_page_and_data_file() {
         "assets/site/blackboard.js",
         "assets/site/port.js",
         "api/swagger-ui/swagger-ui-bundle.js",
+        "osint/index.html",
+        "labs/index.html",
+        "labs/traits/index.html",
+        "quality/index.html",
+        "search/index.html",
+        "docs/index.html",
+        "docs/project/index.html",
+        "docs/requirements/index.html",
+        "docs/ideas/index.html",
+        "docs/garden/index.html",
+        "docs/licence/index.html",
+        "api/search.json",
+        "api/quality.json",
+        "assets/site/osint.js",
+        "assets/site/labs.js",
+        "assets/site/traits.js",
+        "assets/site/search.js",
+        "assets/site/filter.js",
+        "assets/site/licence.js",
+        "assets/site/records-board.js",
+        "assets/site/not-found.js",
+        "assets/site/maximize.js",
         "revision.txt",
         ".nojekyll",
     ] {
@@ -389,6 +411,100 @@ fn the_port_page_and_the_landing_show_the_ledger_numbers() {
     )));
     assert!(page.contains("a warning"));
     assert!(!page.contains(r#"id="port-failures""#));
+}
+
+#[test]
+fn the_views_render_from_the_repository_data() {
+    let b = built();
+    let f = &b.summary.facts;
+    // osint: the catalogue's totals and its filters
+    let osint = read("osint/index.html");
+    assert!(osint.contains(&format!(
+        "{} of {} providers",
+        f.provider_counts.live, f.provider_counts.total
+    )));
+    assert!(osint.contains(r#"<option value="business_registry">business_registry</option>"#));
+    // labs: every scenario of share/labs/labs.yaml, with a detail and a start form each
+    let labs = read("labs/index.html");
+    let cats = sig_site::views::labs::read(&b.root).unwrap();
+    let n: usize = cats.iter().map(|c| c.scenarios.len()).sum();
+    assert_eq!(labs.matches("data-detail=").count(), n);
+    assert_eq!(labs.matches("data-lab-form=").count(), n);
+    assert!(labs.contains(
+        r#"data-agent="crisis_negotiator" data-capabilities="crisis_communication,de_escalation"#
+    ));
+    assert!(read("labs/traits/index.html").contains("assets/site/traits.js"));
+    // quality: no report in this fixture, said so; the tests declared per place
+    let quality = read("quality/index.html");
+    assert!(quality.contains(r#"id="quality-no-report""#));
+    assert!(quality.contains(r#"data-tests="crates/sig-site" data-kind="Rust""#));
+    let q: Value = serde_json::from_str(&read("api/quality.json")).unwrap();
+    assert_eq!(q["schema"], "sig.quality/v1");
+    assert_eq!(q["coverage"], Value::Null);
+    assert_eq!(q["tests"]["rust"], f.rust_tests);
+    // search: every page, provider and licence section is a document
+    let idx: Value = serde_json::from_str(&read("api/search.json")).unwrap();
+    let ids: Vec<&str> = idx["documents"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|d| d["id"].as_str().unwrap())
+        .collect();
+    for id in [
+        "page:osint/",
+        "page:labs/",
+        "page:quality/",
+        "page:docs/licence/",
+        "provider:ares",
+    ] {
+        assert!(ids.contains(&id), "no search document {id}");
+    }
+    assert_eq!(idx["revision"], fixture::REVISION);
+    // docs: each collection on the hub, each record with a page
+    let hub = read("docs/index.html");
+    for c in sig_site::views::docs::discover(&b.root).unwrap() {
+        assert!(
+            hub.contains(&format!(r#"data-collection="{}""#, c.id)),
+            "{}",
+            c.id
+        );
+        for r in &c.records {
+            let file = match r.href.strip_suffix('/') {
+                Some(dir) => format!("{dir}/index.html"),
+                None => r.href.clone(),
+            };
+            assert!(b.out.join(&file).is_file(), "{file}");
+        }
+    }
+}
+
+#[test]
+fn the_quality_page_shows_the_coverage_report_of_the_build() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = fixture::create(tmp.path()).unwrap();
+    fsutil::write(
+        &root.join(sig_site::views::quality::REPORT),
+        r#"<coverage><classes><class filename="lib/sig/a.ex"><lines>
+<line number="1" hits="3"/><line number="2" hits="0"/></lines></class></classes></coverage>"#,
+    )
+    .unwrap();
+    let mut opts = sig_site::Options::new(&root, ledger());
+    opts.out = tmp.path().join("site");
+    opts.docs = built().docs.clone();
+    opts.revision = Some(fixture::REVISION.into());
+    opts.api = fixture::api(&ledger());
+    sig_site::build(&opts).unwrap();
+    let html = fsutil::read(&tmp.path().join("site/quality/index.html")).unwrap();
+    assert!(html.contains(r#"data-quality="percent">50.0%"#));
+    assert!(html.contains(r#"data-file="lib/sig/a.ex""#));
+    assert!(html.contains(r#"data-band="poor""#));
+    assert!(html.contains(r#"data-group="lib/sig/a""#));
+    let landing = fsutil::read(&tmp.path().join("site/index.html")).unwrap();
+    assert!(landing.contains("50% of the Elixir lines covered"));
+    let q: Value =
+        serde_json::from_str(&fsutil::read(&tmp.path().join("site/api/quality.json")).unwrap())
+            .unwrap();
+    assert_eq!(q["coverage"]["files"][0]["missing"], json!([2]));
 }
 
 #[test]
