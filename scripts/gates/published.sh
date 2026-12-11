@@ -18,8 +18,9 @@ pages="${SIG_PAGES_URL:-https://korczis.github.io/sig/}"
 case "$pages" in */) ;; *) pages="$pages/" ;; esac
 gh="${SIG_GH:-gh}"
 
-not_yet() { echo "published: not yet: $*" >&2; exit 10; }
-cannot_tell() { echo "published: cannot tell: $*" >&2; exit 12; }
+# A verdict is a line of its own; majordomus finish quotes the first FAIL line of a refusal.
+not_yet() { echo "FAIL published: not yet: $*"; exit 10; }
+cannot_tell() { echo "published: cannot tell: $*"; exit 12; }
 
 head="$(git rev-parse --verify --quiet "${1:-HEAD}^{commit}")" \
   || cannot_tell "'${1:-HEAD}' is not a commit here"
