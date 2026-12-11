@@ -39,6 +39,18 @@ The Sig MVP demonstrates a **functional multi-agent cognitive architecture** tha
 - [x] `.github/workflows/pages.yml` deploys it on every push to main: CI, build, deploy to
   GitHub Pages, then the production verification (`verify.yml`).
 
+### OSINT in Rust: providers as data (2026-12-11)
+
+- [x] `crates/sig-osint`: the OSINT core without I/O (native and wasm32): request plans,
+  response parsing, query normalisation with the IČO check digit, Coordinator-style merging
+- [x] Every provider is `share/osint/providers/<id>.yaml`: the nine live ones hand-written
+  (ARES subjects and business, DPH, RES, RŽP, Justice.cz, ČÚZK, SEC EDGAR, UK Companies
+  House) with search, entity, relationships and documents; the stubs generated from the
+  Elixir stubs by `sig osint generate` (`--check` runs in `cargo test`)
+- [x] `sig osint providers|normalize|search|entity|relationships|documents`; the wasm32
+  module answers `osint.providers`, `osint.normalize`, `osint.plan`, `osint.parse` and
+  `osint.merge` (contract 2)
+
 ### Crash Isolation, API Docs Build and Route Coverage Gate (2026-12-11)
 
 - [x] A provider that raises or exits no longer takes its caller down: `Sig.OSINT.Coordinator`

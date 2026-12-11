@@ -1,5 +1,6 @@
 //! Embed every provider definition (`share/osint/providers/<id>.yaml`) as one JSON array, in
-//! file-name order, so the core (and the wasm32 module) holds the registry without I/O.
+//! file-name order, so the core (and the wasm32 module) holds the registry without I/O. The
+//! prose (`doc`) is for readers of the files and stays out of the module.
 
 use std::path::Path;
 
@@ -19,8 +20,11 @@ fn main() {
             serde_yaml::from_str(&text).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
         yaml.apply_merge()
             .unwrap_or_else(|e| panic!("{}: {e}", path.display()));
-        let value =
+        let mut value =
             serde_json::to_value(yaml).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        if let Some(m) = value.as_object_mut() {
+            m.remove("doc");
+        }
         all.push(value);
     }
     let out = Path::new(&std::env::var("OUT_DIR").unwrap()).join("providers.json");

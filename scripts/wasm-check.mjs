@@ -37,6 +37,7 @@ const cases = [
     (r) => r.lines[0].statement.name === "API_TOKEN" && r.lines[0].statement.secret_like && !JSON.stringify(r).includes("s3cr3t")],
   // OSINT (contract 2): the embedded providers, an IČO's check digit, a request plan, a parse
   [{ op: "osint.providers", live: true }, (r) => r.count === 9 && r.providers.every((p) => p.live) && r.providers.some((p) => p.id === "ares")],
+  [{ op: "osint.providers", live: false, country: "CZ" }, (r) => r.count > 9 && r.providers.every((p) => !p.live && p.operations.length === 0)],
   [{ op: "osint.normalize", query: " 00177041 " }, (r) => r.type === "ico" && r.ico_checksum === true],
   [{ op: "osint.normalize", query: "12345678" }, (r) => r.type === "ico" && r.ico_checksum === false],
   [{ op: "osint.plan", provider: "ares", query: "00177041" },
@@ -101,7 +102,8 @@ for (const [make, expect] of cases) {
   const answer = evaluate(request);
   const ok = expect(answer);
   if (!ok) failed++;
-  console.log(`${ok ? "ok  " : "FAIL"} ${request.op} ${JSON.stringify(answer)}`);
+  const text = JSON.stringify(answer);
+  console.log(`${ok ? "ok  " : "FAIL"} ${request.op} ${text.length > 240 ? text.slice(0, 240) + "..." : text}`);
 }
 console.log(`sig_core.wasm contract ${x.sig_contract()}: ${cases.length - failed}/${cases.length} cases`);
 process.exit(failed ? 1 : 0);

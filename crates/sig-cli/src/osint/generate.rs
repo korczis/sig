@@ -241,7 +241,7 @@ pub fn render(source: &str, origin: &str) -> Result<(String, String), String> {
     Ok((
         id,
         format!(
-            "{MARKER}\n# in {origin}; edit the generator or the source, not this file.\n{body}"
+            "{MARKER}\n# in {origin};\n# edit the generator or the source, not this file.\n{body}"
         ),
     ))
 }
@@ -388,6 +388,13 @@ end
         );
         let p: sig_osint::Provider = serde_json::from_value(v).unwrap();
         assert!(p.search.is_none() && !p.live);
+    }
+
+    #[test]
+    fn the_committed_stubs_equal_their_regeneration() {
+        let share = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../share"));
+        let out = main(&share, &["generate".into(), "--check".into()]).unwrap();
+        assert!(out["stubs"].as_u64().unwrap() > 0, "{out}");
     }
 
     #[test]
