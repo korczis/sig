@@ -1,0 +1,147 @@
+name: Pages
+
+# Production (.ai/repo/adrs/0003): main -> CI -> build the static site -> deploy to GitHub Pages
+# (https://korczis.github.io/sig/) -> verify production in a real browser. Each stage runs only
+# if the one before it passed, so the tested commit is the deployed commit. By hand:
+#   gh workflow run pages.yml --ref main
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A running deploy is never cancelled: GitHub keeps it and holds only the newest pending run, so
+# production trails main by at most one deploy. ci.yml has its own group (ci-<event>-<branch>).
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  LANG: C.UTF-8
+  LC_ALL: C.UTF-8
+
+jobs:
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
+  # `mix site.build` (lib/mix/tasks/site.build.ex) in MIX_ENV=dev, where ExDoc lives: the
+  # ExDoc output, tailwind with the Flowbite plugin, the yarn packages (Flowbite, Swagger UI),
+  # sig_core.wasm from scripts/wasm.sh, and every internal link checked under /sig/.
+  build:
+    name: Build the site
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      MIX_ENV: dev
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+      - name: Node is the pinned version
+        run: |
+          test "v$(cat .node-version)" = "$(node --version)" \
+            || { echo "node $(node --version) is not .node-version $(cat .node-version)"; exit 1; }
+      - name: Yarn (the packageManager of assets/package.json)
+        run: |
+          yarn_version="$(node -p 'require("./assets/package.json").packageManager.split("@")[1]')"
+          npm install --global "yarn@$yarn_version"
+          test "$(yarn --version)" = "$yarn_version"
+      - name: JavaScript packages from assets/yarn.lock
+        run: cd assets && yarn install --frozen-lockfile --non-interactive
+      - name: Rust toolchain from .tool-versions, with the wasm32 target
+        run: |
+          rust="$(awk '$1 == "rust" {print $2}' .tool-versions)"
+          test -n "$rust" || { echo ".tool-versions pins no rust"; exit 1; }
+          rustup toolchain install "$rust" --profile minimal --target wasm32-unknown-unknown --no-self-update
+          rustup default "$rust"
+          test "$(rustc --version | cut -d' ' -f2)" = "$rust"
+          echo "RUST_VERSION=$rust" >> "$GITHUB_ENV"
+      - name: Cache cargo registry and target
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-wasm-${{ runner.os }}-${{ env.RUST_VERSION }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: cargo-wasm-${{ runner.os }}-${{ env.RUST_VERSION }}-
+      - uses: erlef/setup-beam@v1
+        id: beam
+        with:
+          version-file: .tool-versions
+          version-type: strict
+      - name: Cache deps and _build
+        uses: actions/cache@v6
+        with:
+          path: |
+            deps
+            _build
+          key: >-
+            mix-dev-${{ runner.os }}-${{ steps.beam.outputs.otp-version }}-${{
+            steps.beam.outputs.elixir-version }}-${{ hashFiles('mix.lock') }}
+          restore-keys: |
+            mix-dev-${{ runner.os }}-${{ steps.beam.outputs.otp-version }}-${{ steps.beam.outputs.elixir-version }}-
+      - name: Dependencies
+        run: mix deps.get
+      - name: ExDoc (priv/static/docs/api)
+        run: mix docs
+      - name: Build the site (base /sig/)
+        run: mix site.build
+      - name: The site names the commit it was built from
+        run: test "$(cat _site/revision.txt)" = "$GITHUB_SHA"
+      - name: Upload the site
+        uses: actions/upload-artifact@v7
+        with:
+          name: site
+          path: _site
+          include-hidden-files: true
+          if-no-files-found: error
+
+  deploy:
+    name: Deploy
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Configure Pages
+        uses: actions/configure-pages@v6
+      - name: Download the built site
+        uses: actions/download-artifact@v8
+        with:
+          name: site
+          path: site
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+          # .nojekyll: serve the files as built
+          include-hidden-files: true
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v5
+
+  verify:
+    name: Verify production
+    needs: deploy
+    uses: ./.github/workflows/verify.yml
+    with:
+      sha: ${{ github.sha }}
+      base_url: ${{ needs.deploy.outputs.page_url }}
+    permissions:
+      contents: read

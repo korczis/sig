@@ -1,0 +1,65 @@
+<section class="bg-gray-50 px-4 py-8 lg:px-6 dark:bg-gray-900">
+  <div class="mx-auto max-w-screen-xl">
+    <nav class="mb-5 flex" aria-label="Breadcrumb">
+      <ol class="inline-flex items-center space-x-1 text-sm font-medium md:space-x-2">
+        <li class="inline-flex items-center"><a href="<%= u(assigns, "") %>" class="text-gray-700 hover:text-primary-700 dark:text-gray-300 dark:hover:text-white">Home</a></li>
+        <li><div class="flex items-center"><svg class="h-6 w-6 text-gray-500 dark:text-gray-400" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true"><path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd"></path></svg><span class="ml-1 text-gray-600 md:ml-2 dark:text-gray-300" aria-current="page">wasm demo</span></div></li>
+      </ol>
+    </nav>
+    <h1 class="mb-2 text-xl font-semibold text-gray-900 sm:text-2xl dark:text-white">sig-core in your browser</h1>
+    <p class="mb-4 max-w-3xl text-gray-600 dark:text-gray-300">The Rust core of the SIG agent, compiled to wasm32 and called through its C ABI (<code class="font-mono">sig_alloc</code>, <code class="font-mono">sig_eval</code>, <code class="font-mono">sig_free</code>, <code class="font-mono">sig_contract</code>). <code class="font-mono">dev.envrc</code> reads an <code class="font-mono">.envrc</code> as text, as <code class="font-mono">sig dev</code> does: names and kinds of values, never the values. <code class="font-mono">plan.verify</code> checks that an order of steps keeps every dependency first.</p>
+    <div class="mb-6 flex rounded-lg border border-green-300 bg-green-50 p-4 text-sm text-green-900 dark:border-green-800 dark:bg-gray-800 dark:text-green-300" role="note">
+      <svg class="mr-3 mt-0.5 h-5 w-5 shrink-0" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true"><path fill-rule="evenodd" d="M2.166 4.999A11.954 11.954 0 0010 1.944 11.954 11.954 0 0017.834 5c.11.65.166 1.32.166 2.001 0 5.225-3.34 9.67-8 11.317C5.34 16.67 2 12.225 2 7c0-.682.057-1.35.166-2.001zm11.541 3.708a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg>
+      <div><span class="font-semibold">Everything runs in this tab; nothing is uploaded.</span> The module (<a href="<%= u(assigns, "wasm/sig_core.wasm") %>" class="font-medium underline"><%= h(@wasm.bytes) %> bytes</a>, SHA-256 <span class="break-all font-mono"><%= h(@wasm.sha256) %></span>) and the <a href="<%= u(assigns, "wasm/federation.json") %>" class="font-medium underline">detectors</a> load from this site, and what you type stays in your browser and in this page's URL hash, so a link shares the state. The sample's values are fake.</div>
+    </div>
+
+    <div id="demo" class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm sm:p-6 dark:border-gray-700 dark:bg-gray-800" data-wasm-url="<%= u(assigns, "wasm/sig_core.wasm") %>" data-federation-url="<%= u(assigns, "wasm/federation.json") %>">
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <p id="demo-status" class="text-sm text-gray-600 dark:text-gray-300" aria-live="polite">Loading sig_core.wasm</p>
+        <div class="flex gap-2">
+          <button id="demo-reset" type="button" class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-900 hover:bg-gray-100 focus:ring-4 focus:ring-gray-100 dark:border-gray-600 dark:bg-gray-800 dark:text-white dark:hover:bg-gray-700 dark:focus:ring-gray-700">Reset to the sample</button>
+          <button id="demo-maximize" type="button" aria-pressed="false" class="inline-flex items-center rounded-lg bg-primary-700 px-3 py-2 text-sm font-medium text-white hover:bg-primary-800 focus:ring-4 focus:ring-primary-300 dark:bg-primary-600 dark:hover:bg-primary-700 dark:focus:ring-primary-800"><svg class="mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15"></path></svg><span>Maximize</span></button>
+        </div>
+      </div>
+      <div class="grid gap-6 xl:grid-cols-2">
+        <div>
+          <h2 class="mb-3 text-xl font-bold text-gray-900 dark:text-white">dev.envrc</h2>
+          <label for="envrc-input" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">.envrc text</label>
+          <textarea id="envrc-input" rows="13" spellcheck="false" class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 font-mono text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400"></textarea>
+          <dl class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
+          <div class="rounded-lg bg-gray-50 p-3 dark:bg-gray-700"><dt class="text-xs font-medium uppercase text-gray-600 dark:text-gray-300">statements</dt><dd id="stat-statements" class="text-2xl font-bold text-gray-900 dark:text-white">-</dd></div>
+          <div class="rounded-lg bg-gray-50 p-3 dark:bg-gray-700"><dt class="text-xs font-medium uppercase text-gray-600 dark:text-gray-300">secret-like</dt><dd id="stat-secret" class="text-2xl font-bold text-gray-900 dark:text-white">-</dd></div>
+          <div class="rounded-lg bg-gray-50 p-3 dark:bg-gray-700"><dt class="text-xs font-medium uppercase text-gray-600 dark:text-gray-300">opaque</dt><dd id="stat-opaque" class="text-2xl font-bold text-gray-900 dark:text-white">-</dd></div>
+          <div class="rounded-lg bg-gray-50 p-3 dark:bg-gray-700"><dt class="text-xs font-medium uppercase text-gray-600 dark:text-gray-300">review</dt><dd id="stat-review" class="text-2xl font-bold text-gray-900 dark:text-white">-</dd></div>
+          <div class="rounded-lg bg-gray-50 p-3 dark:bg-gray-700"><dt class="text-xs font-medium uppercase text-gray-600 dark:text-gray-300">confidence</dt><dd id="stat-confidence" class="text-2xl font-bold text-gray-900 dark:text-white">-</dd></div>
+          </dl>
+        </div>
+        <div>
+          <h2 class="mb-3 text-xl font-bold text-gray-900 dark:text-white">plan.verify</h2>
+          <label for="steps-input" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Steps, one per line: <code class="font-mono">name: dependency, dependency</code></label>
+          <textarea id="steps-input" rows="6" spellcheck="false" class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 font-mono text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400"></textarea>
+          <label for="order-input" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white mt-4">Order to verify</label>
+          <input id="order-input" type="text" spellcheck="false" class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 font-mono text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400">
+          <p class="mt-4 text-sm text-gray-600 dark:text-gray-300">Result: <span id="plan-result">-</span></p>
+        </div>
+      </div>
+      <div class="mt-6 overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700">
+        <table class="w-full text-left text-sm text-gray-600 dark:text-gray-300">
+          <caption class="sr-only">Each statement dev.envrc classified</caption>
+          <thead class="bg-gray-50 text-xs uppercase text-gray-700 dark:bg-gray-700 dark:text-gray-300">
+            <tr>
+              <th scope="col" class="px-4 py-2">Line</th>
+              <th scope="col" class="px-4 py-2">Kind</th>
+              <th scope="col" class="px-4 py-2">What it declares</th>
+              <th scope="col" class="px-4 py-2">Secret-like</th>
+              <th scope="col" class="px-4 py-2">Conditional</th>
+              <th scope="col" class="px-4 py-2">Providers</th>
+            </tr>
+          </thead>
+          <tbody id="envrc-lines"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+<script type="module" src="<%= u(assigns, "assets/site/wasm-demo.js") %>"></script>

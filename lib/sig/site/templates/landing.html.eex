@@ -1,0 +1,80 @@
+<section class="bg-white dark:bg-gray-900">
+  <div class="mx-auto max-w-screen-xl px-4 py-8 text-center lg:px-12 lg:py-16">
+    <a href="<%= h(@facts.repo_url) %>/commit/<%= h(@facts.revision) %>" class="mb-7 inline-flex items-center justify-between rounded-full bg-gray-100 p-1 pr-4 text-sm text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-white dark:hover:bg-gray-700">
+      <span class="mr-3 rounded-full bg-primary-700 px-4 py-1.5 text-xs text-white">Production</span>
+      <span class="text-sm font-medium">GitHub Pages, built from <span class="font-mono"><%= h(String.slice(@facts.revision, 0, 7)) %></span></span>
+      <svg class="ml-2 h-5 w-5" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true"><path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd"></path></svg>
+    </a>
+    <h1 class="mb-4 text-4xl font-extrabold leading-none tracking-tight text-gray-900 md:text-5xl lg:text-6xl dark:text-white">Open-source intelligence over Czech public registries</h1>
+    <p class="mb-8 text-lg font-normal text-gray-600 sm:px-16 lg:text-xl xl:px-48 dark:text-gray-300">SIG searches <%= h(@facts.provider_counts.total) %> registry providers in parallel, coordinates its agents over a blackboard, and keeps its policy core in Rust, native and as wasm32, so the same decisions run on a server and in your browser.</p>
+    <div class="mb-8 flex flex-col space-y-4 sm:flex-row sm:justify-center sm:space-x-4 sm:space-y-0 lg:mb-16">
+      <a href="<%= u(assigns, "providers/") %>" class="inline-flex items-center justify-center rounded-lg bg-primary-700 px-5 py-3 text-center text-base font-medium text-white hover:bg-primary-800 focus:ring-4 focus:ring-primary-300 dark:bg-primary-600 dark:hover:bg-primary-700 dark:focus:ring-primary-800">
+        Browse the providers
+        <svg class="-mr-1 ml-2 h-5 w-5" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true"><path fill-rule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clip-rule="evenodd"></path></svg>
+      </a>
+      <a href="<%= u(assigns, "wasm/") %>" class="inline-flex items-center justify-center rounded-lg border border-gray-300 px-5 py-3 text-center text-base font-medium text-gray-900 hover:bg-gray-100 focus:ring-4 focus:ring-gray-100 dark:border-gray-700 dark:text-white dark:hover:bg-gray-700 dark:focus:ring-gray-800">
+        Run sig-core in your browser
+      </a>
+    </div>
+  </div>
+</section>
+
+<section class="bg-gray-50 dark:bg-gray-800" aria-label="SIG in numbers">
+  <div class="mx-auto max-w-screen-xl px-4 py-8 text-center lg:px-6 lg:py-16">
+    <dl class="mx-auto grid gap-8 text-gray-900 sm:grid-cols-2 lg:grid-cols-4 dark:text-white">
+      <%= for {value, label, href} <- [
+            {@facts.provider_counts.total, "OSINT providers", u(assigns, "providers/")},
+            {@facts.provider_counts.live, "live providers", u(assigns, "providers/#status=live")},
+            {@facts.provider_counts.stub, "provider stubs", u(assigns, "providers/#status=stub")},
+            {length(@adrs), "architecture decisions", u(assigns, "adrs/")},
+            {@facts.api_operations, "API operations", u(assigns, "api/")},
+            {@facts.exunit_tests, "ExUnit tests declared", tree(assigns, "test")},
+            {@facts.rust_tests, "Rust tests declared", tree(assigns, "crates")},
+            {@facts.liveview_routes, "LiveView routes", tree(assigns, "lib/sig_web/live")}
+          ] do %>
+      <div class="flex flex-col items-center justify-center">
+        <dt class="mb-2 text-3xl font-extrabold md:text-4xl"><a href="<%= href %>" class="hover:text-primary-700 hover:underline dark:hover:text-primary-300" data-stat="<%= h(label) %>"><%= h(value) %></a></dt>
+        <dd class="text-gray-600 dark:text-gray-300"><%= h(label) %></dd>
+      </div>
+      <% end %>
+    </dl>
+  </div>
+</section>
+
+<section class="bg-white dark:bg-gray-900">
+  <div class="mx-auto max-w-screen-xl px-4 py-8 sm:py-16 lg:px-6">
+    <div class="mb-8 max-w-screen-md lg:mb-16">
+      <h2 class="mb-4 text-4xl font-extrabold tracking-tight text-gray-900 dark:text-white">What SIG is made of</h2>
+      <p class="text-gray-600 sm:text-xl dark:text-gray-300">An Elixir/Phoenix LiveView application for due diligence on Czech companies and people, and a Rust agent that shares its policy core with the browser. Every number on this page is counted from the code at build time.</p>
+    </div>
+    <div class="space-y-8 md:grid md:grid-cols-2 md:gap-12 md:space-y-0 lg:grid-cols-3">
+      <%= for cap <- capabilities(assigns) do %>
+      <div>
+        <div class="mb-4 flex h-10 w-10 items-center justify-center rounded-full bg-primary-100 lg:h-12 lg:w-12 dark:bg-primary-900">
+          <svg class="h-5 w-5 text-primary-700 lg:h-6 lg:w-6 dark:text-primary-300" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="<%= cap.icon %>"></path></svg>
+        </div>
+        <h3 class="mb-2 text-xl font-bold dark:text-white"><%= h(cap.title) %></h3>
+        <p class="mb-3 text-gray-600 dark:text-gray-300"><%= h(cap.text) %></p>
+        <p class="flex flex-wrap gap-x-4 gap-y-1 text-sm font-medium">
+          <%= for {label, href} <- cap.links do %>
+          <a href="<%= href %>" class="text-primary-700 hover:underline dark:text-primary-300"><%= h(label) %></a>
+          <% end %>
+        </p>
+      </div>
+      <% end %>
+    </div>
+  </div>
+</section>
+
+<section class="bg-gray-50 dark:bg-gray-800">
+  <div class="mx-auto max-w-screen-xl px-4 py-8 sm:py-16 lg:px-6">
+    <div class="max-w-screen-md">
+      <h2 class="mb-4 text-4xl font-extrabold tracking-tight text-gray-900 dark:text-white">Run the whole application</h2>
+      <p class="mb-8 text-gray-600 sm:text-xl dark:text-gray-300">This site is static: the catalogue, the API reference, the decisions and the wasm core. The Phoenix application with its LiveViews and its API has no public host while Fly.io is dormant; it runs on your machine with Erlang, Elixir and PostgreSQL.</p>
+      <div class="flex flex-col space-y-4 sm:flex-row sm:space-x-4 sm:space-y-0">
+        <a href="<%= h(@facts.repo_url) %>#readme" class="inline-flex items-center justify-center rounded-lg bg-primary-700 px-5 py-3 text-center text-base font-medium text-white hover:bg-primary-800 focus:ring-4 focus:ring-primary-300 dark:bg-primary-600 dark:hover:bg-primary-700 dark:focus:ring-primary-800">Set it up from the README</a>
+        <a href="<%= adr(assigns, "ai-0003") %>" class="inline-flex items-center justify-center rounded-lg border border-gray-300 px-5 py-3 text-center text-base font-medium text-gray-900 hover:bg-gray-100 focus:ring-4 focus:ring-gray-100 dark:border-gray-700 dark:text-white dark:hover:bg-gray-700 dark:focus:ring-gray-800">Why GitHub Pages (ADR 0003)</a>
+      </div>
+    </div>
+  </div>
+</section>
