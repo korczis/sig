@@ -630,6 +630,130 @@ fn the_blackboard_tools_write_the_wal_and_answer_from_it() {
     );
 }
 
+/// `Blackboard.ApiService` (and its contract `Blackboard.Api.Behaviour`) operation by operation,
+/// as the `bb_*` tools: emit, query with since and limit, subscription by polling from
+/// `next_seq`, the latest entries, health and statistics, and invalid parameters.
+#[test]
+fn the_blackboard_api_service_operations_are_the_bb_tools() {
+    let h = home();
+    let ttl = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs()
+        + 3600;
+    let emit = |id: &str, topic: &str| {
+        json!({"doc": {"id": id, "ns": "agents", "bb_id": topic, "kind": "api_message",
+                       "meta": {"tags": ["api"], "ttl": ttl, "actor": "api_client"},
+                       "value": {"text": format!("hello {id}")}}})
+    };
+    let out = session(
+        h.path(),
+        &[
+            call(1, "bb_put", emit("m1", "coordination")),
+            call(2, "bb_put", emit("m2", "coordination")),
+            call(3, "bb_put", emit("t1", "tasks")),
+            call(
+                4,
+                "bb_list",
+                json!({"ns": "agents", "topic": "coordination"}),
+            ),
+            call(
+                5,
+                "bb_list",
+                json!({"ns": "agents", "topic": "coordination",
+                                      "since": 0, "limit": 1}),
+            ),
+            call(6, "bb_put", emit("m3", "coordination")),
+            call(
+                7,
+                "bb_list",
+                json!({"ns": "agents", "topic": "coordination", "since": 2}),
+            ),
+            call(8, "bb_list", json!({"limit": 2})),
+            call(9, "bb_verify", json!({})),
+            call(10, "bb_stats", json!({})),
+            call(11, "bb_list", json!({"limit": 501})),
+            call(12, "bb_put", json!({"doc": {"ns": "agents"}})),
+        ],
+    );
+    // emit_message: the id, ns, topic, seq and inserted_at of what was stored
+    let d = &ok(&out[0])["doc"];
+    assert_eq!(
+        (
+            d["id"].as_str(),
+            d["ns"].as_str(),
+            d["bb_id"].as_str(),
+            d["seq"].as_u64()
+        ),
+        (Some("m1"), Some("agents"), Some("coordination"), Some(1))
+    );
+    assert!(d["inserted_at"].as_i64().unwrap() > 0);
+    assert_eq!(
+        (d["meta"]["ttl"].as_u64(), d["kind"].as_str()),
+        (Some(ttl), Some("api_message"))
+    );
+    assert_eq!(d["meta"]["tags"], json!(["api"]));
+    assert_eq!(
+        ok(&out[2])["doc"]["seq"],
+        1,
+        "a sequence is per ns and topic"
+    );
+    // query_messages: oldest first, the default limit 100, next_seq after the newest
+    let q = ok(&out[3]);
+    let ids: Vec<&str> = q["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|d| d["id"].as_str().unwrap())
+        .collect();
+    assert_eq!(ids, ["m1", "m2"]);
+    assert_eq!(
+        q["pagination"],
+        json!({"next_seq": 3, "total_count": 2, "has_more": false, "limit": 100})
+    );
+    let first = ok(&out[4]);
+    assert_eq!(first["items"][0]["id"], "m1");
+    assert_eq!(
+        (
+            first["pagination"]["has_more"].as_bool(),
+            first["pagination"]["next_seq"].as_u64()
+        ),
+        (Some(true), Some(2))
+    );
+    // prepare_subscription: polling from where the last page ended gives only what is new
+    let polled = ok(&out[6]);
+    assert_eq!(polled["items"].as_array().unwrap().len(), 1);
+    assert_eq!(polled["items"][0]["id"], "m3");
+    assert_eq!(polled["pagination"]["next_seq"], 4);
+    // list_entries: the latest documents across every topic
+    let latest = ok(&out[7]);
+    assert_eq!(latest["items"].as_array().unwrap().len(), 2);
+    assert_eq!(latest["pagination"]["total_count"], 4);
+    // get_health_info and get_statistics
+    let health = ok(&out[8]);
+    assert_eq!(
+        (health["outcome"].as_str(), health["last_seq"].as_u64()),
+        (Some("ok"), Some(4))
+    );
+    let stats = ok(&out[9]);
+    assert_eq!(stats["docs"], 4);
+    assert_eq!(
+        stats["topics"],
+        json!({"agents:coordination": {"count": 3, "last_seq": 3},
+               "agents:tasks": {"count": 1, "last_seq": 1}})
+    );
+    assert!(stats["engine"].as_str().unwrap().ends_with("+wal"));
+    assert!(stats["avg_doc_bytes"].as_f64().unwrap() > 0.0);
+    // invalid_params: refused before anything runs, the WAL untouched
+    assert_eq!(out[10]["error"]["code"], -32602);
+    assert_eq!(
+        out[11]["error"]["message"],
+        "arguments.doc: missing required property 'value'"
+    );
+    let wal = h.path().join("blackboard/default.wal.jsonl");
+    assert_eq!(std::fs::read_to_string(wal).unwrap().lines().count(), 4);
+}
+
 #[test]
 fn the_server_acts_as_its_subject_under_the_policy() {
     let h = home();

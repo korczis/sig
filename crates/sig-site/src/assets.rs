@@ -17,6 +17,8 @@ use std::process::Command;
 /// (`templates/api.html.jinja`, `assets/js/site/swagger-init.js`): the Phoenix app's `/swagger`
 /// page, which loaded it from a CDN, over the static API's `api/openapi.json`, with "Try it
 /// out" on its GET operations (every one: a static file answers nothing else).
+///
+/// port: SigWeb.SwaggerController, SigWeb.SwaggerHTML
 const SWAGGER_FILES: [&str; 2] = ["swagger-ui-bundle.js", "swagger-ui.css"];
 
 /// The wasm module the site serves.

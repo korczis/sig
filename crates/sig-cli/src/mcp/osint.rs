@@ -3,6 +3,15 @@
 //! process environment and the layered HTTP transport with retries, a rate limit and a cache)
 //! made once per call, and the coordinator, unified report, health probes, statistics and
 //! contract check called with structured options, so an argument is never read as a flag.
+//!
+//! The live operations of `SigWeb.API.OSINTController` are these tools: `POST /api/osint/search`
+//! is `osint_search`, whose input schema is `SearchRequest`'s (`query`, `providers`, and the
+//! options `timeout` as `timeout_ms`, `max_results` as `max`, `search_type` as `type`; an object
+//! query such as `{"ico": ...}` is `osint_report`'s input), and `GET /api/osint/entity/:id`,
+//! `/relationships` and `/documents` are `osint_entity`, `osint_relationships` and
+//! `osint_documents`. Its read endpoints are the static API's files ([`crate::api`]).
+//!
+//! port: SigWeb.Schemas.API.OSINTSchemas.SearchRequest
 
 use super::tools::Refusal;
 use super::Ctx;

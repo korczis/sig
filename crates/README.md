@@ -249,23 +249,29 @@ Or in a project's `.mcp.json`:
 | `bb_list` | `ns`, `topic`, `kind`, `filters`, `since`, `limit` (max 500), `board` | `{items, pagination}` (port of `messages` and `entries`; poll from `next_seq` instead of the SSE `subscribe`) |
 | `bb_search` | **`query`**, `filters`, `limit`, `board` | `{items}`, most matches first |
 | `bb_verify` | `board` | the WAL's integrity, `outcome` ok or failed |
-| `bb_stats` | `board` | documents, engine, topics, WAL (port of `health` and `stats`) |
+| `bb_stats` | `board` | documents, bytes and average size, engine, per `ns:topic` count and last sequence, WAL (port of `health` and `stats`) |
 | `port_status` | `area`, `full` | the port ledger: totals, waves, areas, check (an area's modules, or everything) |
 | `dev_envrc` | **`text`** | the `.envrc` read as data: names and value kinds, never values |
 | `plan_verify` | **`steps`**, **`order`** | `{ok, edges}` or `{ok: false, error}` |
 
 The Blackboard tools go through `sig bb`'s own path (the WAL in `$SIG_HOME/blackboard/`, its
-lock, the policy) and act as the subject the server was started with (`--as`, default
-`owner`), never one a caller names; a filter the store does not know is refused rather than
-ignored. Every tool's arguments are checked against its input schema before it runs (a failure is
-JSON-RPC `-32602`, as an unknown tool is); its answer is `structuredContent` (with the same
-JSON as text) conforming to its output schema, redacted as `sig dev` redacts; a refusal is a
-result with `isError: true` and `{"error": ...}`. Resources: `sig://osint/providers`,
-`sig://port/ledger`. `crates/sig-cli/tests/mcp.rs` drives the binary over stdio: the
-handshake, every tool's happy and error path, malformed JSON-RPC, batches and resources; the
-OSINT tools go through `sig osint`'s host (the coordinator, retries, rate limit and cache) and
-in the tests ask a recorded ARES on loopback (`SIG_SHARE` pointing at a copy of its provider
-file), never the network.
+lock, the policy) and act as the subject the server was started with (`--as`, default `owner`),
+never one a caller names; a filter the store does not know is refused rather than ignored. Every
+tool's arguments are checked against its input schema before it runs (a failure is JSON-RPC
+`-32602`, as an unknown tool is); its answer is `structuredContent` (with the same JSON as text)
+conforming to its output schema, redacted as `sig dev` redacts; a refusal is a result with
+`isError: true` and `{"error": ...}`. The Blackboard tools are also the port of
+`Blackboard.ApiService` and its contract `Blackboard.Api.Behaviour` (area `blackboard-api`):
+emit is `bb_put`, query and latest entries `bb_list`, a subscription `bb_list` polled from
+`next_seq`, health `bb_verify` with `bb_stats`, statistics `bb_stats`; `invalid_params` is
+`-32602` and the failure codes are refusals. Their output schemas take the place of
+`SigWeb.Schemas.Blackboard` (the stored document, the page with its pagination, the statistics),
+and a unit test checks every answer against them. Resources: `sig://osint/providers`,
+`sig://port/ledger`, `sig://api/openapi.json` (the static API's document).
+`crates/sig-cli/tests/mcp.rs` drives the binary over stdio: the handshake, every tool's happy
+and error path, malformed JSON-RPC, batches and resources; the OSINT tools go through `sig
+osint`'s host (the coordinator, retries, rate limit and cache) and in the tests ask a recorded
+ARES on loopback (`SIG_SHARE` pointing at a copy of its provider file), never the network.
 
 ## Static JSON API (`sig api`)
 
@@ -297,6 +303,13 @@ site's API page renders `api/openapi.json` in Swagger UI with "Try it out" on ev
 conformance, that every OpenAPI path has its file (in the built site too), that
 `api/health.json` names the site's commit, determinism and path safety; the Playwright suite
 proves it on production (`e2e/tests/api-files.spec.ts`).
+
+What it ports (`sig port status`, areas `api-read` and `api-swagger`): `SigWeb.ApiSpec`, the
+read actions of `SigWeb.API.OSINTController` (its search and entity actions are the `osint_*`
+tools of `sig mcp`), `SigWeb.HealthController` and their schemas. Dropped with a reason in
+`share/port/map.yaml`: the Meilisearch search controller, `SigWeb.JSONSafe`, the OpenApiSpex
+field builders, the node's readiness and liveness probes (`api-server-only`), and the schemas
+of the live search and entity responses (`api-osint-response-schemas`).
 
 ## LLM access (`sig llm`)
 

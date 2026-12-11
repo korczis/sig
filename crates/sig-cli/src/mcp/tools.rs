@@ -66,6 +66,47 @@ fn filters_prop() -> Value {
                {\"tags_in\": [s]}, {\"index\": [key, value]}, {\"index_in\": [key, [values]]}."})
 }
 
+/// A stored Blackboard document: `SigWeb.Schemas.Blackboard.BbMessage` (id, bb_id, ns, kind,
+/// meta with its revision and times, value), plus the sequence and insertion time the store
+/// gave it (`EmitResponse`'s `seq` and `inserted_at`).
+fn doc_schema() -> Value {
+    let meta = shape(
+        json!({"rev": {"type": "integer"}, "created_at": {"type": "integer"},
+               "updated_at": {"type": "integer"}, "ttl": {"type": ["integer", "null"]},
+               "tags": {"type": "array", "items": {"type": "string"}}}),
+        &["rev", "created_at", "updated_at"],
+    );
+    shape(
+        json!({"id": {"type": "string"}, "bb_id": {"type": "string"}, "ns": {"type": "string"},
+               "kind": {"type": "string"}, "meta": meta, "value": {},
+               "seq": {"type": "integer", "minimum": 1}, "inserted_at": {"type": "integer"}}),
+        &[
+            "id",
+            "bb_id",
+            "ns",
+            "kind",
+            "meta",
+            "value",
+            "seq",
+            "inserted_at",
+        ],
+    )
+}
+
+/// `SigWeb.Schemas.Blackboard.MessagesResponse`: a page and where the next one starts.
+fn page_schema() -> Value {
+    shape(
+        json!({"items": {"type": "array", "items": doc_schema()},
+               "pagination": shape(
+                   json!({"next_seq": {"type": "integer", "minimum": 1},
+                          "total_count": {"type": "integer", "minimum": 0},
+                          "has_more": {"type": "boolean"},
+                          "limit": {"type": "integer", "minimum": 1, "maximum": 500}}),
+                   &["next_seq", "total_count", "has_more", "limit"])}),
+        &["items", "pagination"],
+    )
+}
+
 pub const TOOLS: &[Tool] = &[
     Tool {
         name: "osint_providers",
@@ -301,7 +342,7 @@ pub const TOOLS: &[Tool] = &[
         },
         output: || {
             shape(
-                json!({"doc": {"type": "object"}, "wal_seq": {"type": "integer"}}),
+                json!({"doc": doc_schema(), "wal_seq": {"type": "integer", "minimum": 1}}),
                 &["doc", "wal_seq"],
             )
         },
@@ -320,7 +361,7 @@ pub const TOOLS: &[Tool] = &[
                 &["id"],
             )
         },
-        output: || shape(json!({"doc": {"type": "object"}}), &["doc"]),
+        output: || shape(json!({"doc": doc_schema()}), &["doc"]),
         read_only: true,
         destructive: false,
         open_world: false,
@@ -346,12 +387,7 @@ pub const TOOLS: &[Tool] = &[
                 &[],
             )
         },
-        output: || {
-            shape(
-                json!({"items": {"type": "array"}, "pagination": {"type": "object"}}),
-                &["items", "pagination"],
-            )
-        },
+        output: page_schema,
         read_only: true,
         destructive: false,
         open_world: false,
@@ -369,7 +405,12 @@ pub const TOOLS: &[Tool] = &[
                 &["query"],
             )
         },
-        output: || shape(json!({"items": {"type": "array"}}), &["items"]),
+        output: || {
+            shape(
+                json!({"items": {"type": "array", "items": doc_schema()}}),
+                &["items"],
+            )
+        },
         read_only: true,
         destructive: false,
         open_world: false,
@@ -396,9 +437,31 @@ pub const TOOLS: &[Tool] = &[
         name: "bb_stats",
         title: "Blackboard: statistics",
         description: "The board's statistics (sig bb stats; the port of GET \
-            /api/blackboard/health and /stats): documents, engine, topics and the WAL.",
+            /api/blackboard/health and /stats): documents, their bytes and average size, the \
+            engine, documents and last sequence per ns:topic, and the WAL's last sequence and \
+            head.",
         input: || object(json!({"board": board_prop()}), &[]),
-        output: || shape(json!({}), &[]),
+        output: || {
+            shape(
+                json!({"docs": {"type": "integer", "minimum": 0},
+                       "memory_bytes": {"type": "integer", "minimum": 0},
+                       "avg_doc_bytes": {"type": "number", "minimum": 0},
+                       "engine": {"type": "string"},
+                       "topics": {"type": "object"},
+                       "wal": shape(
+                           json!({"last_seq": {"type": "integer"},
+                                  "head": {"type": "string"}}),
+                           &["last_seq", "head"])}),
+                &[
+                    "docs",
+                    "memory_bytes",
+                    "avg_doc_bytes",
+                    "engine",
+                    "topics",
+                    "wal",
+                ],
+            )
+        },
         read_only: true,
         destructive: false,
         open_world: false,
@@ -572,6 +635,39 @@ fn run(ctx: &Ctx, name: &str, a: &Value) -> Result<Value, Refusal> {
 }
 
 /// A Blackboard tool through `sig bb`'s own path (WAL, lock, policy), as the server's subject.
+///
+/// `Blackboard.ApiService` and its contract `Blackboard.Api.Behaviour` were the service layer
+/// between the Blackboard's HTTP controller and the board; here the tools are that layer:
+///
+/// - `emit_message` (ns, topic, payload, ttl, metadata kind/tags/actor) is `bb_put` with
+///   `{ns, bb_id, value, kind, meta: {tags, ttl}}`; its answer's `doc` holds the id, ns, topic
+///   (`bb_id`), `seq` and `inserted_at` (`ttl` is absolute, Unix seconds).
+/// - `query_messages` (since_seq, a limit of at most 500, default 100) is `bb_list` with `ns`,
+///   `topic`, `since` and `limit`; `list_entries` (the latest across every topic) is `bb_list`
+///   without filters.
+/// - `prepare_subscription` is `bb_list` polled from `pagination.next_seq`: stdio holds no
+///   PubSub topic, so its ns/topic format check (a PubSub topic name) has nothing to guard.
+/// - `get_health_info` is `bb_verify` (the WAL's integrity, last sequence and head) with
+///   `bb_stats`; `get_statistics` (documents, bytes, engine, per-topic count and last
+///   sequence, average size) is `bb_stats`. The throughput and latency it returned were
+///   constant 0.0 placeholders and are not carried.
+/// - The error codes: `invalid_params` is JSON-RPC `-32602` from the input schema, before
+///   anything runs; `emit_failed`, `query_failed` and `internal_error` are a result with
+///   `isError: true` and `{"error": ...}` (a policy denial, a corrupt WAL, an unknown filter).
+///
+/// The output schemas are `SigWeb.Schemas.Blackboard`'s: `BbMessage` the stored document,
+/// `EmitRequest` and `EmitResponse` `bb_put`'s input and answer, `MessagesResponse` `bb_list`'s
+/// page, `HealthResponse` and `StatsResponse` `bb_verify` and `bb_stats`, `ErrorResponse` the
+/// refusal.
+///
+/// The telemetry spans and audit log lines the contract asked for are the WAL itself: every
+/// write is a hash-chained record (`sig bb tail`, `bb_verify`).
+///
+/// port: Blackboard.ApiService, Blackboard.Api.Behaviour
+/// port: SigWeb.Schemas.Blackboard, SigWeb.Schemas.Blackboard.BbMessage
+/// port: SigWeb.Schemas.Blackboard.EmitRequest, SigWeb.Schemas.Blackboard.EmitResponse
+/// port: SigWeb.Schemas.Blackboard.MessagesResponse, SigWeb.Schemas.Blackboard.ErrorResponse
+/// port: SigWeb.Schemas.Blackboard.HealthResponse, SigWeb.Schemas.Blackboard.StatsResponse
 fn bb(ctx: &Ctx, name: &str, a: &Value) -> Result<Value, Refusal> {
     let cmd = name.trim_start_matches("bb_");
     let operand = match cmd {
@@ -726,6 +822,51 @@ mod tests {
             assert!(bad.is_empty(), "{bad:?}");
             assert_eq!((t.input)()["type"], "object");
             assert_eq!((t.output)()["type"], "object");
+            schema::unsupported(&(t.output)(), t.name, &mut bad);
+            assert!(bad.is_empty(), "{bad:?}");
         }
+    }
+
+    /// Every Blackboard tool's answer conforms to its output schema, the schemas that take the
+    /// place of `SigWeb.Schemas.Blackboard` (an empty board and one with documents).
+    #[test]
+    fn the_blackboard_answers_conform_to_their_output_schemas() {
+        let tmp = tempfile::tempdir().unwrap();
+        let repo = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let ctx = Ctx {
+            home: tmp.path().to_path_buf(),
+            share: repo.join("share"),
+            root: repo.clone(),
+            subject: "owner".into(),
+            board: "default".into(),
+        };
+        let conforms = |name: &str, args: Value| -> Value {
+            let reply = call(&ctx, &json!({"name": name, "arguments": args})).unwrap();
+            assert_eq!(reply["isError"], false, "{name}: {reply}");
+            let v = reply["structuredContent"].clone();
+            let tool = TOOLS.iter().find(|t| t.name == name).unwrap();
+            schema::check(&(tool.output)(), &v, name).unwrap_or_else(|e| panic!("{e}: {v}"));
+            v
+        };
+        let empty = conforms("bb_stats", json!({}));
+        assert_eq!(
+            (empty["docs"].as_u64(), empty["avg_doc_bytes"].as_f64()),
+            (Some(0), Some(0.0))
+        );
+        assert_eq!(empty["topics"], json!({}));
+        conforms("bb_list", json!({}));
+        let doc = json!({"id": "m1", "ns": "agents", "bb_id": "coordination",
+                         "kind": "api_message", "meta": {"tags": ["api"]},
+                         "value": {"text": "hello"}});
+        conforms("bb_put", json!({"doc": doc}));
+        conforms("bb_get", json!({"id": "m1"}));
+        conforms("bb_list", json!({"ns": "agents", "topic": "coordination"}));
+        conforms("bb_search", json!({"query": "hello"}));
+        conforms("bb_verify", json!({}));
+        let stats = conforms("bb_stats", json!({}));
+        assert_eq!(
+            stats["topics"]["agents:coordination"],
+            json!({"count": 1, "last_seq": 1})
+        );
     }
 }

@@ -276,31 +276,87 @@ areas:
     reason: The versioned prompts under prompts/ (ADR-0012) stay; listing them becomes `sig prompts list`.
 
   # --- Wave 3: web surfaces.
+  - id: api-server-only
+    title: API helpers and node probes with no static or MCP counterpart
+    modules:
+      - SigWeb.Api.SearchController
+      - SigWeb.JSONSafe
+      - SigWeb.Schemas.Base
+      - SigWeb.Schemas.Health.ReadinessResponse
+      - SigWeb.Schemas.Health.LivenessResponse
+      - SigWeb.Schemas.Health.ErrorResponse
+    target: { kind: drop }
+    wave: 3
+    reason: >-
+      Server-only. SearchController is the HTTP face of the hosted Meilisearch server (area
+      search-engine, replaced by a static index searched in the browser); Pages answers no
+      query, the Blackboard's text search is `sig mcp`'s bb_search and registry search its
+      osint_search. JSONSafe projects BEAM terms (PIDs, tuples) to JSON, and a Rust document is
+      serde_json and JSON by construction. Schemas.Base builds OpenApiSpex fields, security
+      schemes and rate-limit headers of a server. The readiness, liveness and error responses
+      describe a running node's database and cache probes; the static site's health is
+      api/health.json, the commit it serves.
+
+  - id: api-osint-response-schemas
+    title: OpenAPI schemas of the live OSINT search and entity responses
+    modules:
+      - SigWeb.Schemas.API.OSINTSchemas.Address
+      - SigWeb.Schemas.API.OSINTSchemas.Entity
+      - SigWeb.Schemas.API.OSINTSchemas.EntityDetail
+      - SigWeb.Schemas.API.OSINTSchemas.Relationship
+      - SigWeb.Schemas.API.OSINTSchemas.Document
+      - SigWeb.Schemas.API.OSINTSchemas.SearchResponse
+      - SigWeb.Schemas.API.OSINTSchemas.RelationshipsResponse
+      - SigWeb.Schemas.API.OSINTSchemas.DocumentsResponse
+      - SigWeb.Schemas.API.OSINTSchemas.ErrorResponse
+    target: { kind: drop }
+    wave: 3
+    reason: >-
+      OpenApiSpex documentation of what the Phoenix controller answered for a search or an
+      entity, a fixed shape (IČO, DIČ, legal form, address) its providers did not all fill. A
+      static file answers no search; the live operations are `sig mcp`'s osint_* tools, which
+      answer sig-osint's records as each provider's response mapping in
+      share/osint/providers defines them (area osint, ported).
+
   - id: api-read
-    title: Read API (OSINT, search, health) and its OpenAPI schemas
+    title: Read API (OSINT providers, health) and its OpenAPI document and schemas
     modules:
       - SigWeb.API.**
-      - SigWeb.Api.**
       - SigWeb.ApiSpec
-      - SigWeb.Schemas.**
       - SigWeb.HealthController
-      - SigWeb.JSONSafe
-      - SigWeb.SwaggerController
-      - SigWeb.SwaggerHTML
+      - SigWeb.Schemas.API.**
+      - SigWeb.Schemas.Health.**
+    target: { kind: cli, command: sig api build }
+    wave: 3
+    reason: >-
+      A static product serves a generated JSON API with OpenAPI on its Pages: `sig api build`
+      (crates/sig-cli/src/api) writes the read endpoints as files with their OpenAPI 3.1
+      document, and `sig site build` publishes them under /api/; /api/openapi.json must not
+      regress. The search request is osint_search's input in `sig mcp`.
+
+  - id: api-swagger
+    title: Swagger UI page (/swagger)
+    modules: [SigWeb.SwaggerController, SigWeb.SwaggerHTML]
     target: { kind: static-site, crate: sig-site, page: /api/ }
     wave: 3
     reason: >-
-      A static product serves a generated JSON API with OpenAPI and Swagger UI on its Pages;
-      /api/openapi.json and /api/swagger must not regress.
+      The site's API page renders api/openapi.json in Swagger UI served from the site itself
+      (no CDN), with "Try it out" on its GET operations; /api/swagger must not regress.
 
   - id: api-live
-    title: Write and stream API (blackboard emit/subscribe, chat message, SSE)
-    modules: [SigWeb.BlackboardController, SigWeb.ChatController, SigWeb.SSE]
+    title: Write and stream API (blackboard emit/subscribe, chat message, SSE) and its schemas
+    modules:
+      - SigWeb.BlackboardController
+      - SigWeb.ChatController
+      - SigWeb.SSE
+      - SigWeb.Schemas.Blackboard.**
+      - SigWeb.Schemas.Chat.**
     target: { kind: cli, command: sig mcp }
     wave: 3
     reason: >-
       Pages cannot accept writes or hold streams; emitting to the blackboard, subscribing and
-      asking an LLM become tools of a stdio MCP server, `sig mcp`.
+      asking an LLM become tools of a stdio MCP server, `sig mcp`, whose input and output
+      schemas take the place of the controllers' OpenApiSpex schemas.
 
   - id: osint-pages
     title: OSINT pages (/osint, /osint/search)

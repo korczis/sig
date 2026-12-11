@@ -26,6 +26,27 @@
 //! link check: the site's `api/` directory is this module's output, and the site's API page
 //! renders its `api/openapi.json` in Swagger UI. Live and private data (the Blackboard in
 //! `$SIG_HOME`, searches) never land in a static file: they are `sig mcp`'s tools.
+//!
+//! What it ports from the Phoenix API (area `api-read` of `share/port/map.yaml`):
+//!
+//! - `SigWeb.ApiSpec`: [`openapi`], the OpenAPI document, now of the files the site serves.
+//! - `SigWeb.API.OSINTController`: `list_providers` and `get_provider` are
+//!   `api/osint/providers.json` and `api/osint/providers/<id>.json` ([`provider`],
+//!   [`provider_detail`]); its search and entity actions need a request and are `sig mcp`'s
+//!   `osint_*` tools (`crate::mcp::osint`).
+//! - `SigWeb.HealthController`: `GET /api/health` is `api/health.json`, which names the commit
+//!   the site was built from; production verification (`e2e/tests/api-files.spec.ts`) proves
+//!   that it is the commit Pages serves. `/health/live` and `/health/ready` probed a BEAM
+//!   node's database and cache: a static site has neither, and is live when it answers.
+//! - `SigWeb.Schemas.API.OSINTSchemas` (`Provider`, `ProviderDetail`, `ProvidersResponse`) and
+//!   `SigWeb.Schemas.Health` (`HealthResponse`): the component [`schemas`] every file is
+//!   checked against.
+//!
+//! port: SigWeb.ApiSpec, SigWeb.API.OSINTController, SigWeb.HealthController
+//! port: SigWeb.Schemas.API.OSINTSchemas, SigWeb.Schemas.API.OSINTSchemas.Provider
+//! port: SigWeb.Schemas.API.OSINTSchemas.ProviderDetail
+//! port: SigWeb.Schemas.API.OSINTSchemas.ProvidersResponse
+//! port: SigWeb.Schemas.Health, SigWeb.Schemas.Health.HealthResponse
 
 use crate::mcp::schema;
 use serde_json::{json, Map, Value};
