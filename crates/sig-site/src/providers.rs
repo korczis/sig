@@ -8,9 +8,6 @@ use serde::Serialize;
 use serde_json::Value;
 use std::path::Path;
 
-/// `generated_from` of `api/providers.json`.
-pub const GENERATED_FROM: &str = "share/osint/providers/*.yaml (sig-site)";
-
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Provider {
     pub id: String,

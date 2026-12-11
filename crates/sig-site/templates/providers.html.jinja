@@ -7,7 +7,7 @@
       </ol>
     </nav>
     <h1 class="mb-2 text-xl font-semibold text-gray-900 sm:text-2xl dark:text-white">OSINT providers</h1>
-    <p class="mb-6 max-w-3xl text-gray-600 dark:text-gray-300">{{ facts.provider_counts.total }} providers, one file each in <a href="{{ tree("share/osint/providers") }}" class="font-mono font-medium text-primary-700 underline dark:text-primary-300">share/osint/providers</a>: {{ facts.provider_counts.live }} with a live data source and {{ facts.provider_counts.stub }} generated stubs, which return no records and answer only when a search names them. The same catalogue is <a href="{{ u("api/providers.json") }}" class="font-medium text-primary-700 underline dark:text-primary-300">providers.json</a>.</p>
+    <p class="mb-6 max-w-3xl text-gray-600 dark:text-gray-300">{{ facts.provider_counts.total }} providers, one file each in <a href="{{ tree("share/osint/providers") }}" class="font-mono font-medium text-primary-700 underline dark:text-primary-300">share/osint/providers</a>: {{ facts.provider_counts.live }} with a live data source and {{ facts.provider_counts.stub }} generated stubs, which return no records and answer only when a search names them. The same catalogue is <a href="{{ u("api/osint/providers.json") }}" class="font-medium text-primary-700 underline dark:text-primary-300">api/osint/providers.json</a>.</p>
 
     <div class="relative overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
       <form id="provider-filters" class="flex flex-col items-stretch gap-3 p-4 md:flex-row md:items-center" role="search">

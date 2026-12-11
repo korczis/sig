@@ -1,7 +1,7 @@
 //! The static GitHub Pages site of SIG (`.ai/repo/adrs/0003`), built by `sig site build`.
 //!
 //! It writes a complete site: the landing page with numbers derived from the repository
-//! ([`facts`]), the provider catalogue as a page and as `api/providers.json`, the static JSON
+//! ([`facts`]), the provider catalogue as a page (its JSON is the API's `api/osint/providers.json`), the static JSON
 //! API the host hands in ([`Options::api`]: `sig api build`'s files, its OpenAPI document
 //! among them) with Swagger UI over it, the ADRs of both collections ([`adrs`]), the ExDoc
 //! output under `docs/api/`, an interactive demo of `sig_core.wasm`, the port ledger page
@@ -26,7 +26,7 @@ pub mod port;
 pub mod providers;
 
 use serde::Serialize;
-use serde_json::{json, Value};
+use serde_json::Value;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -158,15 +158,6 @@ fn write_data(
         let text = serde_json::to_string_pretty(data).map_err(|e| e.to_string())? + "\n";
         fsutil::write(&out.join(path), text)?;
     }
-    json_file(
-        &out.join("api/providers.json"),
-        &json!({
-            "generated_from": providers::GENERATED_FROM,
-            "revision": facts.revision,
-            "counts": facts.provider_counts,
-            "providers": facts.providers,
-        }),
-    )?;
     json_file(&out.join("wasm/federation.json"), federation)?;
     fsutil::write(&out.join("revision.txt"), format!("{}\n", facts.revision))?;
     fsutil::write(&out.join(".nojekyll"), "")?;

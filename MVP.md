@@ -32,8 +32,8 @@ The Sig MVP demonstrates a **functional multi-agent cognitive architecture** tha
   `_site/`: a Flowbite landing whose numbers
   (providers live and stub, ADRs, API operations, declared ExUnit and Rust tests, LiveView
   routes, LLM backends) are derived from the code at build time; the provider catalogue as a
-  filterable page and `api/providers.json`; `api/openapi.json` with a self-hosted Swagger UI
-  (documentation only: the Phoenix app has no public host); every ADR of `docs/adrs` and
+  filterable page (its JSON is `api/osint/providers.json`); `api/openapi.json` with a
+  self-hosted Swagger UI (documentation only: the Phoenix app has no public host); every ADR of `docs/adrs` and
   `.ai/repo/adrs` rendered to HTML; the ExDoc output under `docs/api/`; a `sig_core.wasm`
   demo (`dev.envrc`, `plan.verify`) that runs in the browser with its state in the URL hash;
   the port ledger (`port/`, `api/port.json`: waves, areas, modules, progress, filters in the

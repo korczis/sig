@@ -106,7 +106,6 @@ fn writes_every_page_and_data_file() {
         "api/health.json",
         "api/index.json",
         "api/osint/providers.json",
-        "api/providers.json",
         "api/port.json",
         "wasm/index.html",
         "wasm/sig_core.wasm",
@@ -195,27 +194,25 @@ fn the_api_must_hold_its_openapi_document_and_stay_under_api() {
 }
 
 #[test]
-fn providers_json_matches_the_catalogue_scanned_from_the_sources() {
-    let json: Value = serde_json::from_str(&read("api/providers.json")).unwrap();
+fn the_provider_facts_are_the_catalogue_scanned_from_the_sources() {
+    let f = &built().summary.facts;
     let catalogue = sig_site::providers::catalogue(&built().root).unwrap();
     let live = catalogue.iter().filter(|p| p.live).count();
-    assert_eq!(json["revision"], fixture::REVISION);
-    assert_eq!(json["providers"].as_array().unwrap().len(), catalogue.len());
+    assert_eq!(f.providers, catalogue);
     assert_eq!(
-        json["counts"],
+        serde_json::to_value(f.provider_counts).unwrap(),
         json!({"total": catalogue.len(), "live": live, "stub": catalogue.len() - live})
     );
     assert!(live > 0 && live < catalogue.len());
-    let ares = json["providers"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|p| p["id"] == "ares")
-        .unwrap();
-    assert_eq!(ares["live"], true);
-    assert_eq!(ares["country"], "CZ");
-    assert_eq!(ares["source"], "share/osint/providers/ares.yaml");
-    assert!(ares.get("module").is_none());
+    let ares = catalogue.iter().find(|p| p.id == "ares").unwrap();
+    assert!(ares.live);
+    assert_eq!(ares.country.as_deref(), Some("CZ"));
+    assert_eq!(
+        ares.source.as_deref(),
+        Some("share/osint/providers/ares.yaml")
+    );
+    assert!(!built().out.join("api/providers.json").exists());
+    assert!(read("providers/index.html").contains("/sig/api/osint/providers.json"));
 }
 
 #[test]

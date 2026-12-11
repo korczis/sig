@@ -67,7 +67,7 @@
         <li><a href="{{ u(n.path) }}" class="mr-4 hover:underline md:mr-6">{{ n.label }}</a></li>
         {% endfor %}
         <li><a href="{{ u("api/openapi.json") }}" class="mr-4 hover:underline md:mr-6">openapi.json</a></li>
-        <li><a href="{{ u("api/providers.json") }}" class="hover:underline">providers.json</a></li>
+        <li><a href="{{ u("api/osint/providers.json") }}" class="hover:underline">providers.json</a></li>
       </ul>
       <span class="text-sm text-gray-600 dark:text-gray-300">SIG, <a href="{{ facts.repo_url }}" class="underline">{{ repo_host }}</a>. Production is this GitHub Pages site; the Phoenix app has no public host while Fly.io is dormant (<a href="{{ adr("ai-0003") }}" class="underline">ADR 0003</a>).</span>
     </div>
