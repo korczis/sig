@@ -20,7 +20,8 @@
 //! board, runs one operation and appends the records it committed (fsynced, under a lock
 //! file). Nothing is written into the repository. The policy is
 //! `$SIG_HOME/blackboard/policy.yaml` when it exists, `share/blackboard/policy.yaml`
-//! otherwise; projections likewise. A refusal answers `"outcome": "failed"` (exit 10).
+//! otherwise; projections likewise (`projections.yaml` declared, `projections.rhai` scripted).
+//! A refusal answers `"outcome": "failed"` (exit 10).
 
 use serde_json::{json, Value};
 use sig_blackboard::doc::Filter;
@@ -310,7 +311,9 @@ pub fn main(home: &Path, share: &Path, args: &[String]) -> Result<Option<Value>,
                         .map(|row| json!({"projection": p.name, "row": row}))
                 })
                 .collect();
-            json!({"id": doc.id, "rows": rows, "meili": project::to_meili(&doc), "kuzu": project::to_kuzu(&doc)})
+            let rhai = rhai_projection(&data_file(home, share, "projections.rhai"), &doc)?;
+            json!({"id": doc.id, "rows": rows, "rhai": rhai, "meili": project::to_meili(&doc),
+                   "kuzu": project::to_kuzu(&doc)})
         }
         "replay" => {
             json!({"wal": path, "integrity": integrity, "replay": replay, "docs": board.store.len(),
@@ -325,6 +328,28 @@ pub fn main(home: &Path, share: &Path, args: &[String]) -> Result<Option<Value>,
     };
     append(&path, &board.wal, before + 1)?;
     Ok(Some(answer))
+}
+
+/// `project(doc)` from the Rhai rules file, when there is one: a row, or `null` when the script
+/// skips the document. The engine has no I/O and a bounded number of operations.
+fn rhai_projection(path: &Path, doc: &sig_blackboard::Doc) -> Result<Value, String> {
+    if !path.exists() {
+        return Ok(Value::Null);
+    }
+    let mut engine = rhai::Engine::new();
+    engine.set_max_operations(100_000);
+    engine.on_print(|_| {});
+    let ast = engine
+        .compile_file(path.to_path_buf())
+        .map_err(|e| format!("{}: {e}", path.display()))?;
+    let arg = rhai::serde::to_dynamic(doc).map_err(|e| e.to_string())?;
+    let out: rhai::Dynamic = engine
+        .call_fn(&mut rhai::Scope::new(), &ast, "project", (arg,))
+        .map_err(|e| format!("{}: project: {e}", path.display()))?;
+    if out.is_unit() {
+        return Ok(Value::Null);
+    }
+    rhai::serde::from_dynamic(&out).map_err(|e| format!("{}: project: {e}", path.display()))
 }
 
 fn tail(path: &Path, wal: &Wal, n: usize, follow: bool) -> Result<Option<Value>, String> {

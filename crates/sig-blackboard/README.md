@@ -30,6 +30,8 @@ Behaviour as data, under `share/blackboard/`:
   `$SIG_HOME/blackboard/policy.yaml` replaces it.
 - `projections.yaml`: projections declared as filters plus field paths (a task board, agent
   status, a timeline).
+- `projections.rhai`: optional projection rules as a Rhai `project(doc)` function, run by
+  the host (`sig bb project`), not by this crate, which stays free of a script engine.
 
 ## The `bb.*` operations
 

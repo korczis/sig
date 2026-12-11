@@ -216,6 +216,15 @@ fn tail_prints_wal_records_and_project_applies_the_shipped_projections() {
     assert_eq!(p["rows"][0]["projection"], "task-board");
     assert_eq!(p["rows"][0]["row"]["title"], "Ship");
     assert_eq!(p["kuzu"][1][2], "t1");
+    assert_eq!(
+        p["rhai"],
+        json!({"id": "t1", "open": true, "claimed": false, "edits": 0, "age_ms": 0})
+    );
+    assert_eq!(
+        ok(&h.path, &["project", "t2"])["rhai"],
+        Value::Null,
+        "the script skips non-tasks"
+    );
     let stats = ok(&h.path, &["stats", "--board", "default"]);
     assert_eq!(
         (stats["docs"].as_u64(), stats["wal"]["last_seq"].as_u64()),

@@ -23,7 +23,7 @@ repository.
 | `share/intents/<kind>.rhai` | The intent's steps as Rhai functions (`majordomus.start` runs `majordomus_start`). |
 | `share/config.example.yaml` | The private configuration's shape, with placeholder values. |
 | `share/port/map.yaml` | The port of the Elixir application to Rust as rules (module globs to a crate, `sig` subcommand, Pages page or drop, with a wave and a reason); `sig port status` derives the ledger from it (`share/port/README.md`, ADR 0004). |
-| `share/blackboard/policy.yaml`, `projections.yaml` | The Blackboard's policy (who may do what on which namespace) and its declared projections, as data. |
+| `share/blackboard/policy.yaml`, `projections.yaml`, `projections.rhai` | The Blackboard's policy (who may do what on which namespace) and its projections, declared as data and scripted in Rhai. |
 | `share/dev/federation.yaml` | The SIG Dev Federation as data: file families and how each is read, secret names, providers (detect, probe, resolve), integrations, tenants, capability dependencies. |
 | `$SIG_HOME` (default `~/.local/share/sig`) | Private: `config.yaml`, `templates/`, `ledger/` (a git repository with a Majordomus layer, one task per run), `evidence/<run>.jsonl`, `notes/`, `blackboard/<board>.wal.jsonl` (the Blackboard's WAL; optional private `policy.yaml`, `projections.yaml`). |
 
@@ -129,7 +129,7 @@ sig bb update <id> '<patch-json>' [--rev N]   # CAS on the revision
 sig bb delete <id>
 sig bb list [--filters '<json>'] [--since N] [--limit N]
 sig bb search <query> [--filters '<json>']
-sig bb project <id>                  # declared projections, search and graph shapes
+sig bb project <id>                  # declared and Rhai projections, search and graph shapes
 sig bb tail [-n N] [--follow]        # WAL records, one JSON line each
 sig bb replay | verify | repair | stats
 # common: --board NAME (default `default`), --as SUBJECT (default `owner`)
