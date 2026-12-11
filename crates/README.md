@@ -17,6 +17,7 @@ repository.
 | Path | What it is |
 | --- | --- |
 | `crates/sig-core` | Pure core (no I/O): source-scoped policy, draft composition, redaction, plan verification. One entry point, `eval(json)`, also exported as a wasm32 C ABI (`sig_alloc`, `sig_eval`, `sig_free`, `sig_contract`). |
+| `crates/sig-blackboard` | The Blackboard, ported from Elixir (ADR-0010): envelopes, an in-memory store, a bus, policies, a hash-chained WAL with replay, projections; pure, native and wasm32. sig-core's `eval` routes `bb.*` to it. See its README. |
 | `crates/sig-cli` | The `sig` host: private config, sources, Majordomus CLI, AlgoGlyph MCP client (stdio), Rhai engine, evidence. |
 | `share/intents/<kind>.yaml` | An intent as data: requested domains, output, Majordomus task and scope, steps with dependencies. |
 | `share/intents/<kind>.rhai` | The intent's steps as Rhai functions (`majordomus.start` runs `majordomus_start`). |

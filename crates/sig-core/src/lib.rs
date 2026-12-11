@@ -5,6 +5,7 @@
 //! * [`draft`]: message composition from a template and policy-cleared facts.
 //! * [`redact`]: token shapes and the home directory out of anything recorded.
 //! * [`plan`]: dependency edges of declared steps and independent verification of an order.
+//! * `bb.*` operations: the Blackboard ([`sig_blackboard`]), one live board per name.
 
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -296,6 +297,9 @@ enum Request {
 /// One JSON request in, one JSON answer out: the whole core behind a single entry point, the
 /// same natively and through the wasm32 C ABI.
 pub fn eval(request: &str) -> Result<String, String> {
+    if let Some(answer) = blackboard::route(request) {
+        return answer;
+    }
     let req: Request = serde_json::from_str(request).map_err(|e| format!("bad_request: {e}"))?;
     let answer: Value = match req {
         Request::Read {
@@ -335,6 +339,27 @@ pub fn eval(request: &str) -> Result<String, String> {
         }
     };
     Ok(answer.to_string())
+}
+
+mod blackboard {
+    //! The Blackboard behind `eval`: every `bb.*` request goes to `sig_blackboard::ops`, the
+    //! boards living for the life of the module (a page in the browser, a process natively).
+    //! Kept in its own section; the other operations are untouched.
+
+    use serde_json::Value;
+    use sig_blackboard::ops::{eval, Boards};
+    use std::sync::Mutex;
+
+    static BOARDS: Mutex<Boards> = Mutex::new(Boards::new());
+
+    pub fn route(request: &str) -> Option<Result<String, String>> {
+        let req: Value = serde_json::from_str(request).ok()?;
+        if !req.get("op")?.as_str()?.starts_with("bb.") {
+            return None;
+        }
+        let mut boards = BOARDS.lock().unwrap_or_else(|e| e.into_inner());
+        Some(eval(&mut boards, &req).map(|a| a.to_string()))
+    }
 }
 
 #[cfg(test)]
@@ -462,5 +487,18 @@ mod tests {
         assert_eq!(out["decision"], "deny");
         assert!(eval("{\"op\":\"nope\"}").is_err());
         assert_eq!(sha256_hex(b"abc").len(), 64);
+    }
+
+    #[test]
+    fn eval_routes_bb_ops_to_a_live_board() {
+        let call =
+            |v: Value| -> Value { serde_json::from_str(&eval(&v.to_string()).unwrap()).unwrap() };
+        let put = call(json!({"op": "bb.put", "board": "core-test", "now": 1000,
+                              "doc": {"bb_id": "chat", "value": {"text": "hi"}}}));
+        assert_eq!(put["ok"], true);
+        let id = put["doc"]["id"].as_str().unwrap();
+        let got = call(json!({"op": "bb.get", "board": "core-test", "id": id}));
+        assert_eq!(got["doc"]["value"]["text"], "hi");
+        assert!(eval("{\"op\":\"bb.nope\"}").is_err());
     }
 }

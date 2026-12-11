@@ -37,8 +37,50 @@ const cases = [
     (r) => r.lines[0].statement.name === "API_TOKEN" && r.lines[0].statement.secret_like && !JSON.stringify(r).includes("s3cr3t")],
 ];
 
+// The Blackboard (bb.*): a live board in the module, the same answers as the native tests.
+// Stateful and in order: later cases read what earlier ones wrote.
+const policy = {
+  default: "deny",
+  rules: [
+    { name: "owner-all", subjects: ["owner"], effect: "allow" },
+    { name: "agents-own-ns", subjects: ["agent:*"], actions: ["put", "update"], ns: ["${subject}"], effect: "allow" },
+    { name: "read-all", actions: ["get", "match", "subscribe"], effect: "allow" },
+  ],
+};
+let wal = [];
+const bb = [
+  [{ op: "bb.contract" }, (r) => r.contract === "sig.blackboard/1" && r.ops.some((o) => o.op === "bb.replay")],
+  [{ op: "bb.reset", board: "w", policy }, (r) => r.ok],
+  [{ op: "bb.subscribe", board: "w", as: "owner", topic: "chat*" }, (r) => r.ok && r.sub === 1],
+  [{ op: "bb.put", board: "w", as: "owner", now: 1000, doc: { id: "m1", bb_id: "chat", ns: "talk", value: { text: "hello agents" }, indexes: { author: "ann" } } },
+    (r) => r.ok && r.doc.seq === 1 && r.wal_seq === 1 && r.doc.meta.rev === 0],
+  [{ op: "bb.put", board: "w", as: "agent:w1", now: 1001, doc: { bb_id: "chat", ns: "talk", value: 1 } },
+    (r) => !r.ok && r.error === "forbidden" && r.ctx.reason === "default"],
+  [{ op: "bb.put", board: "w", as: "agent:w1", now: 1002, doc: { id: "s1", bb_id: "chat", ns: "agent:w1", value: { status: "idle" } } }, (r) => r.ok],
+  [{ op: "bb.update", board: "w", as: "owner", id: "m1", precondition_rev: 0, patch: { value: { lang: "en" } } },
+    (r) => r.ok && r.doc.meta.rev === 1 && r.doc.value.text === "hello agents" && r.doc.value.lang === "en"],
+  [{ op: "bb.update", board: "w", as: "owner", id: "m1", precondition_rev: 0, patch: { value: {} } },
+    (r) => !r.ok && r.error === "conflict" && r.ctx.expected === 1],
+  [{ op: "bb.match", board: "w", filters: [{ index: ["author", "ann"] }] }, (r) => r.items.length === 1 && r.items[0].id === "m1"],
+  [{ op: "bb.search", board: "w", query: "HELLO agents" }, (r) => r.items.length === 1],
+  [{ op: "bb.list", board: "w", limit: 1 }, (r) => r.items.length === 1 && r.pagination.total_count === 2 && r.pagination.has_more],
+  [{ op: "bb.drain", board: "w", sub: 1 }, (r) => r.events.map((e) => e.wal_seq).join() === "1,2,3"],
+  [{ op: "bb.wal", board: "w" }, (r) => { wal = r.lines; return r.last_seq === 3 && wal.length === 3; }],
+  [{ op: "bb.kv.write", board: "w", key: "k", value: { lab: 1 } }, (r) => r.ok],
+  [{ op: "bb.kv.read", board: "w", key: "k" }, (r) => r.value.lab === 1],
+  [{ op: "bb.project", board: "w", id: "m1", target: "kuzu" }, (r) => r.projection[2][0] === "edge_upsert"],
+];
+const bbLate = [
+  [() => ({ op: "bb.replay", board: "w2", wal }), (r) => r.ok && r.replay.count === 3 && r.docs === 2],
+  [{ op: "bb.get", board: "w2", id: "m1" }, (r) => r.doc.value.lang === "en" && r.doc.inserted_at === 1000],
+  [() => ({ op: "bb.verify", wal: wal.map((l) => l.replace("hello", "HELLO")) }),
+    (r) => !r.ok && r.integrity.errors[0].reason === "checksum_mismatch"],
+];
+cases.push(...bb, ...bbLate);
+
 let failed = 0;
-for (const [request, expect] of cases) {
+for (const [make, expect] of cases) {
+  const request = typeof make === "function" ? make() : make;
   const answer = evaluate(request);
   const ok = expect(answer);
   if (!ok) failed++;

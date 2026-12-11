@@ -460,6 +460,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "sig-blackboard"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "serde_yaml",
+ "sha2",
+]
+
+[[package]]
 name = "sig-cli"
 version = "0.1.0"
 dependencies = [
@@ -480,6 +490,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+ "sig-blackboard",
 ]
 
 [[package]]
