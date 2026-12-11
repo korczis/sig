@@ -1,6 +1,7 @@
 // Runs every function of assets/js/site/sig-core.mjs against a built site's sig_core.wasm
-// and federation.json (crates/sig-site/tests/build.rs and pages.yml pass their paths). Exit 1
-// on any failure.
+// and federation.json (crates/sig-site/tests/build.rs and pages.yml pass their paths). The
+// module must declare the contract crates/sig-core declares (`pub const CONTRACT`), read from
+// its source here rather than pinned. Exit 1 on any failure.
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import {
@@ -11,7 +12,10 @@ import {
 const [wasmPath, federationPath] = process.argv.slice(2);
 const core = await createCore(readFileSync(wasmPath));
 const federation = JSON.parse(readFileSync(federationPath, 'utf8'));
-assert.equal(core.contract, 1);
+const declared = readFileSync(new URL('../../sig-core/src/lib.rs', import.meta.url), 'utf8')
+  .match(/pub const CONTRACT: u32 = (\d+);/);
+assert.ok(declared, 'crates/sig-core/src/lib.rs declares pub const CONTRACT');
+assert.equal(core.contract, Number(declared[1]), 'the contract crates/sig-core declares');
 
 // the sample: names and kinds, never the fake values
 const result = analyzeEnvrc(core, SAMPLE_ENVRC, federation);
