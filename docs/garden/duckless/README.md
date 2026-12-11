@@ -50,7 +50,7 @@ docs/garden/duckless/
 ## Documentation
 
 - **[📋 Capability Overview](capability-overview.md)** - Complete technical and strategic analysis
-- **[📁 Source Project](../../../garden/duckless/)** - Original project files (read-only)
+- **[📁 Source Project](https://github.com/korczis/sig/tree/d76fcddf199df11e60d112683da19c62a6c504f9/garden/duckless)** - Original project files (read-only)
 
 ## Navigation
 

@@ -20,6 +20,15 @@ struct Built {
 
 /// A ledger with two waves, three areas and their modules, in the shape of
 /// `sig.port.ledger/v1`.
+/// The commit a frozen record counted (`retired.elixir_commit`).
+const ELIXIR: &str = "fedcba9876543210fedcba9876543210fedcba98";
+
+/// The repository's port record.
+fn record() -> Value {
+    let text = std::fs::read_to_string(fixture::repo().join("share/port/ledger.json")).unwrap();
+    serde_json::from_str(&text).unwrap()
+}
+
 fn ledger() -> Value {
     let counts = |modules: u64, lines: u64, done: f64, ported: f64, dropped: f64| {
         json!({"modules": modules, "files": modules, "lines": lines, "done_percent": done,
@@ -54,7 +63,10 @@ fn ledger() -> Value {
             {"module": "C.Three", "file": "lib/c.ex", "line": 1, "lines": 100, "area": "gamma",
              "status": "dropped", "reachable": true}
         ],
-        "check": {"ok": true, "failures": [], "warnings": ["a warning"]}
+        "check": {"ok": true, "failures": [], "warnings": ["a warning"]},
+        "retired": {"elixir_commit": ELIXIR, "decision": "d.md"},
+        // the former routes of the repository's record: the 404 page and redirects use them
+        "routes": record()["routes"]
     })
 }
 
@@ -416,10 +428,18 @@ fn the_port_page_and_the_landing_show_the_ledger_numbers() {
         assert!(page.contains(&format!(r#"data-modules-of="{id}""#)));
     }
     assert!(page.contains(r#"data-module="A.One""#));
+    // a module of the frozen record links to its file at the commit the record counted, its
+    // evidence at the built commit
     assert!(page.contains(&format!(
-        "https://github.com/korczis/sig/blob/{}/lib/a.ex#L1",
+        "https://github.com/korczis/sig/blob/{ELIXIR}/lib/a.ex#L1"
+    )));
+    assert!(page.contains(&format!(
+        "https://github.com/korczis/sig/blob/{}/crates/sig-alpha/src/lib.rs",
         fixture::REVISION
     )));
+    assert!(page.contains(r#"id="port-retired""#));
+    assert!(page.contains(&format!("/tree/{ELIXIR}/lib")));
+    assert!(landing.contains("then retired"));
     assert!(page.contains("a warning"));
     assert!(!page.contains(r#"id="port-failures""#));
 }

@@ -274,9 +274,8 @@ ADR_COMPLIANCE_LEVEL   # ADR compliance status
 - [All ADRs](../docs/adrs/) - Complete architectural decision documentation
 
 ### Development Resources
-- [Environment Guide](../docs/ENVIRONMENT.md) - Comprehensive environment setup
-- [Development Tooling](../lib/mix/TOOLING.md) - Complete tooling documentation
-- [Component Documentation](../lib/) - Individual component guides
+- [Environment contract](../share/dev/environment.yaml) - what `sig dev doctor --env` judges
+- [Rust workspace](../crates/README.md) - the crates and the `sig` commands
 
 ### Usage Examples
 - [Development Prompts](development/) - Feature development, bug fixing, refactoring

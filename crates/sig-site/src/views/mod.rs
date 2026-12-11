@@ -10,7 +10,6 @@ pub mod quality;
 pub mod redirects;
 pub mod search;
 
-use crate::fsutil;
 use crate::pages::{json_script, Ctx, Page, Renderer};
 use minijinja::{context, Value as Jv};
 use serde::Serialize;
@@ -68,29 +67,18 @@ pub struct Data {
     pub labs: Vec<labs::Category>,
 }
 
-/// The former routes: the ledger's `routes` (a frozen record holds them), else the router's.
-fn routes(root: &Path, ledger: &Value) -> Result<Vec<redirects::Route>, String> {
-    if ledger["routes"].is_array() {
-        return serde_json::from_value(ledger["routes"].clone())
-            .map_err(|e| format!("the port ledger's routes: {e}"));
+/// The former routes: the port record's `routes` (none without a record).
+fn routes(ledger: &Value) -> Result<Vec<redirects::Route>, String> {
+    if ledger["routes"].is_null() {
+        return Ok(vec![]);
     }
-    let router = fsutil::read(&root.join("lib/sig_web/router.ex"))?;
-    let redirector = root.join("lib/sig_web/controllers/redirect_controller.ex");
-    let redirector = if redirector.is_file() {
-        fsutil::read(&redirector)?
-    } else {
-        String::new()
-    };
-    Ok(redirects::resolve(
-        redirects::routes(&router),
-        "SigWeb.RedirectController",
-        &redirector,
-    ))
+    serde_json::from_value(ledger["routes"].clone())
+        .map_err(|e| format!("the port record's routes: {e}"))
 }
 
 /// Reads the repository under `root` for these pages; `ledger` is the port ledger.
 pub fn derive(root: &Path, ledger: &Value) -> Result<Data, String> {
-    let routes = routes(root, ledger)?;
+    let routes = routes(ledger)?;
     Ok(Data {
         redirects: redirects::rules(&routes, ledger, &module_pages()),
         collections: docs::discover(root)?,

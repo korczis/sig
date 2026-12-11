@@ -61,7 +61,7 @@ docs/garden/crisstal/
 ## Documentation
 
 - **[📋 Capability Overview](capability-overview.md)** - Complete technical and strategic analysis
-- **[📁 Source Project](../../../garden/crisstal/)** - Original project files (read-only)
+- **[📁 Source Project](https://github.com/korczis/sig/tree/d76fcddf199df11e60d112683da19c62a6c504f9/garden/crisstal)** - Original project files (read-only)
 
 ## Navigation
 

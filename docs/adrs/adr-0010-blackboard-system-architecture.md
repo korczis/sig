@@ -417,7 +417,7 @@ Blackboard events automatically propagate to:
 
 - [AGENTS.md](../../AGENTS.md) - Agent development guidelines and blackboard usage
 - PLAN.md - Current development priorities and coordination
-- [TOOLING_SUMMARY.md](../../TOOLING_SUMMARY.md) - Development and debugging tools
+- [TOOLING_SUMMARY.md](https://github.com/korczis/sig/blob/d76fcddf199df11e60d112683da19c62a6c504f9/TOOLING_SUMMARY.md) - Development and debugging tools
 
 ## Conclusion
 

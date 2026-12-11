@@ -219,7 +219,7 @@ Requires comprehensive code analysis to determine value and adoption potential.
 ## References and Links
 
 ### Documentation Links
-- [Crisstal Repository](../../../garden/crisstal/)
+- [Crisstal Repository](https://github.com/korczis/sig/tree/d76fcddf199df11e60d112683da19c62a6c504f9/garden/crisstal)
 - [Project GitLab](https://gitlab.com/korczis/crisstal)
 
 ### Related Projects

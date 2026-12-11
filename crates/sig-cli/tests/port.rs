@@ -1,7 +1,7 @@
 //! `sig port status` end to end: the fixture application under `tests/fixtures/port` (a small
 //! Elixir tree, a Rust workspace with port markers and a map), copied to a temporary
-//! directory and changed per case; and the repository itself, whose map must cover every
-//! module of `lib/` (the gate that keeps new Elixir code from appearing unmapped).
+//! directory and changed per case; and the repository itself, whose frozen record must still
+//! hold against the tree.
 
 use serde_json::Value;
 use std::path::{Path, PathBuf};
@@ -428,16 +428,19 @@ fn bad_invocations_and_bad_maps_exit_2() {
 }
 
 #[test]
-fn the_repository_map_covers_every_elixir_module() {
+fn the_repositorys_record_holds() {
     let o = sig(&["port", "status", "--root", REPO, "--check", "--json"]);
     assert!(
         o.status.success(),
-        "share/port/map.yaml must map every module of lib/:\n{}",
+        "share/port/ledger.json must still hold against the tree:\n{}",
         stderr(&o)
     );
     let l: Value = serde_json::from_slice(&o.stdout).unwrap();
     assert_eq!(l["check"]["ok"], true);
-    assert_eq!(l["totals"]["unmapped"]["modules"], 0);
+    assert_eq!(l["sources"]["record"], "share/port/ledger.json");
+    assert_eq!(l["totals"]["done_percent"], 100.0);
+    assert!(l["retired"]["elixir_commit"].is_string());
+    assert!(!l["routes"].as_array().unwrap().is_empty());
     // The derived default root is this repository.
     let d = sig(&["port", "status", "--json"]);
     assert_eq!(d.stdout, o.stdout);

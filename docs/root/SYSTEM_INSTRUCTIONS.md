@@ -399,7 +399,7 @@ Export last scenario/report in chosen format (replay/log friendly)
 
 ### Mix Task Integration
 
-**ADR Management**: Use [`mix adr.*`](../../lib/mix/README.md) commands
+**ADR Management**: Use [`mix adr.*`](https://github.com/korczis/sig/blob/d76fcddf199df11e60d112683da19c62a6c504f9/lib/mix/README.md) commands
 
 - `mix adr.validate` - Validate ADR references
 - `mix adr.list` - Show ADR status
@@ -521,7 +521,7 @@ Export last scenario/report in chosen format (replay/log friendly)
 
 - [Project Instructions](PROJECT_INSTRUCTIONS.md) - Detailed workflow and collaboration guidelines
 - [Agent Rules](AGENTS.md) - Development standards and Phoenix 1.8 guidelines
-- [Documentation Standards](DOCUMENTATION_STANDARDS.md) - Formatting and cross-referencing standards
+- [Documentation Standards](https://github.com/korczis/sig/blob/d76fcddf199df11e60d112683da19c62a6c504f9/docs/root/DOCUMENTATION_STANDARDS.md) - Formatting and cross-referencing standards
 - Project Plan - Multi-agent coordination and current status
 
 ### Architecture Decisions
@@ -534,8 +534,8 @@ Export last scenario/report in chosen format (replay/log friendly)
 
 ### Development Tools
 
-- [Mix Tasks](../../lib/mix/README.md) - Custom development utilities and ADR validation
-- [Blackboard System](../../lib/blackboard/README.md) - Communication backbone implementation
+- [Mix Tasks](https://github.com/korczis/sig/blob/d76fcddf199df11e60d112683da19c62a6c504f9/lib/mix/README.md) - Custom development utilities and ADR validation
+- [Blackboard System](https://github.com/korczis/sig/blob/d76fcddf199df11e60d112683da19c62a6c504f9/lib/blackboard/README.md) - Communication backbone implementation
 
 ---
 

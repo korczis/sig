@@ -26,8 +26,7 @@ pub fn repo() -> PathBuf {
 pub fn create(dir: &Path) -> Result<PathBuf, String> {
     let repo = repo();
     let root = dir.join("repo");
-    let copies: [(&str, &Keep); 12] = [
-        ("lib", &|_| true),
+    let copies: [(&str, &Keep); 11] = [
         ("docs/requirements", &|n| n.ends_with(".md")),
         ("docs/ideas", &|n| n.ends_with(".md")),
         ("docs/garden", &|n| n.ends_with(".md")),

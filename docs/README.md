@@ -1,5 +1,11 @@
 # Documentation Index
 
+> **The Elixir/Phoenix application this index was written for is retired**
+> ([ADR 0005](../.ai/repo/adrs/0005-sig-retires-the-phoenix-application-the-port-ledger-becomes-a-record.md)):
+> SIG is the Rust workspace under [`crates/`](../crates/README.md). Entries below that name
+> `lib/`, Mix tasks or LiveView pages describe that history; the record of what was ported and
+> what was dropped is [`share/port/`](../share/port/README.md).
+
 > **Evidence-Based Documentation System** — Every claim backed by auditable sources, following Comtesse principles of zero hallucination and complete traceability.
 
 ---
@@ -30,8 +36,8 @@
 
 #### **CI/CD & Operations**
 
-- [**CI/CD Pipeline**](./CI_CD_PIPELINE.md) — GitHub Actions CI (`elixir`, `rust`, `wasm`,
-  `assets` jobs) and the GitHub Pages deploy
+- [**CI/CD Pipeline**](./CI_CD_PIPELINE.md) — GitHub Actions CI (`rust`, `wasm`, `privacy`
+  jobs) and the GitHub Pages deploy
   - _Evidence:_ [`.github/workflows/ci.yml`](https://github.com/korczis/sig/blob/main/.github/workflows/ci.yml)
 
 - [**Documentation Ecosystem Dashboard (DocsLive)**](https://github.com/korczis/sig/blob/main/lib/sig_web/live/docs_live.ex) — Real-time health monitoring and validation system
@@ -40,17 +46,10 @@
   - _Status:_ ✅ Production-ready with comprehensive regression tests
   - _Features:_ Interactive health monitoring, automated validation, file organization analysis
 
-- [**Documentation Tooling Summary**](./DOCUMENTATION_TOOLING_SUMMARY.md) — Complete validation and compliance system
-  - _Evidence:_ `lib/mix/tasks/docs_validate.ex`, `ci:validation:jobs`
-  - _Metrics:_ 100% link validation, ADR compliance enforcement
-  - _Status:_ ✅ Fully implemented
-
 #### **Environment & Setup**
 
-- [**Environment Configuration**](./ENVIRONMENT.md) — Development environment setup and validation
-  - _Evidence:_ `.envrc`, `mix:env.check`, `scripts:setup`
-  - _Metrics:_ Environment validation passes
-  - _Status:_ ✅ Maintained
+- **Environment contract** — [`share/dev/environment.yaml`](../share/dev/environment.yaml),
+  judged by `sig dev doctor --env` (`just sig-env`); names only, no values
 
 ### 📈 **Changelog & Versioning**
 
@@ -218,9 +217,9 @@ mix version.bump minor
 
 1. Read [ADR-0001 (Core System Instructions)](./adrs/adr-0001-core-system-instructions.md)
 2. Review [ADR-0002 (Project Workflow)](./adrs/adr-0002-project-instructions-and-workflow.md)
-3. Set up development environment: [Environment Setup](./ENVIRONMENT.md)
-4. Install pre-commit hooks: `./scripts/install-precommit-hooks.sh`
-5. Validate setup: `mix env.check && mix precommit`
+3. Set up the development environment: the toolchains of `.tool-versions` and `.node-version`,
+   then `just sig-env` judges it against [`share/dev/environment.yaml`](../share/dev/environment.yaml)
+4. Validate a change: `just sig-verify` (fmt, clippy, tests, the wasm proof)
 
 ### **For Documentation Changes**
 

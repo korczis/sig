@@ -505,7 +505,7 @@ And **never** do this:
 - README.md - Project overview and quick start guide
 - [Project Instructions](PROJECT_INSTRUCTIONS.md) - Detailed workflow and collaboration guidelines
 - [System Instructions](SYSTEM_INSTRUCTIONS.md) - Foundational system instructions for all contributors
-- [Documentation Standards](DOCUMENTATION_STANDARDS.md) - Unified formatting and cross-referencing standards
+- [Documentation Standards](https://github.com/korczis/sig/blob/d76fcddf199df11e60d112683da19c62a6c504f9/docs/root/DOCUMENTATION_STANDARDS.md) - Unified formatting and cross-referencing standards
 - Project Plan - Multi-agent coordination and current status
 
 ### Architecture Decisions
@@ -514,10 +514,10 @@ And **never** do this:
 
 ### Environment and Development
 
-- [Environment Guide](../ENVIRONMENT.md) - Comprehensive environment setup documentation (635+ lines)
-- [Environment Setup Summary](../../ENVIRONMENT_SETUP.md) - Implementation overview and quick reference
-- [Development Tooling](../../lib/mix/TOOLING.md) - Comprehensive tooling documentation (496+ lines)
-- [Setup Script](../../scripts/setup-env.sh) - Automated environment setup (725 lines)
+- [Environment Guide](https://github.com/korczis/sig/blob/d76fcddf199df11e60d112683da19c62a6c504f9/docs/ENVIRONMENT.md) - Comprehensive environment setup documentation (635+ lines)
+- [Environment Setup Summary](https://github.com/korczis/sig/blob/d76fcddf199df11e60d112683da19c62a6c504f9/ENVIRONMENT_SETUP.md) - Implementation overview and quick reference
+- [Development Tooling](https://github.com/korczis/sig/blob/d76fcddf199df11e60d112683da19c62a6c504f9/lib/mix/TOOLING.md) - Comprehensive tooling documentation (496+ lines)
+- [Setup Script](https://github.com/korczis/sig/blob/d76fcddf199df11e60d112683da19c62a6c504f9/scripts/setup-env.sh) - Automated environment setup (725 lines)
 
 ### Architecture Decisions
 
@@ -530,8 +530,8 @@ And **never** do this:
 
 ### Implementation Documentation
 
-- [Blackboard System](../../lib/blackboard/README.md) - Communication backbone implementation
-- [Mix Tasks](../../lib/mix/README.md) - Development utilities and comprehensive tooling
+- [Blackboard System](https://github.com/korczis/sig/blob/d76fcddf199df11e60d112683da19c62a6c504f9/lib/blackboard/README.md) - Communication backbone implementation
+- [Mix Tasks](https://github.com/korczis/sig/blob/d76fcddf199df11e60d112683da19c62a6c504f9/lib/mix/README.md) - Development utilities and comprehensive tooling
 - [Changelog](../../CHANGELOG.md) - Generated project changelog with conventional commits
 
 ### Quick Reference Commands

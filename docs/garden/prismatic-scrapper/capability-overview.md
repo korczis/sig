@@ -8,7 +8,7 @@
 
 - **🎯 [Strategic Analysis](../garden-analysis-summary.md)** - Portfolio-wide strategic assessment
 - **📋 [Provenance Log](../provenance.md)** - Adoption tracking and attribution
-- **📁 [Garden Directory](../../../garden/prismatic-scrapper/)** - Source project (read-only)
+- **📁 [Garden Directory](https://github.com/korczis/sig/tree/d76fcddf199df11e60d112683da19c62a6c504f9/garden/prismatic-scrapper)** - Source project (read-only)
 
 ### Related Garden Projects
 

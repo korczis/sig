@@ -38,7 +38,7 @@ docs/changelog/
 
 ### Documentation
 - **[Global Changelog](../../CHANGELOG.md)** - Complete project changelog
-- **[Release Management Guide](../../lib/mix/TOOLING.md#release-management)** - How releases are created
+- **[Release Management Guide](https://github.com/korczis/sig/blob/d76fcddf199df11e60d112683da19c62a6c504f9/lib/mix/TOOLING.md#release-management)** - How releases are created
 - **[Contributing Guidelines](../../README.md#contributing)** - How to contribute
 
 ### Version Types

@@ -1,7 +1,7 @@
 {
   "name": "sig-assets",
   "version": "2.0.0",
-  "description": "Front-end packages for the Sig Phoenix app; `mix assets.build` bundles them",
+  "description": "Front-end packages of the static site (sig site build)",
   "private": true,
   "license": "UNLICENSED",
   "packageManager": "yarn@1.22.22",
