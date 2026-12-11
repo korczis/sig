@@ -1117,7 +1117,17 @@ dependencies = [
  "serde_json",
  "sha2",
  "sig-blackboard",
+ "sig-llm",
  "sig-osint",
+]
+
+[[package]]
+name = "sig-llm"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "serde_yaml",
 ]
 
 [[package]]

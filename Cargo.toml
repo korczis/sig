@@ -9,6 +9,7 @@ members = [
     "crates/sig-cli",
     "crates/sig-blackboard",
     "crates/sig-site",
+    "crates/sig-llm",
 ]
 
 [workspace.package]

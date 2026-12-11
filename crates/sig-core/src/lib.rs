@@ -8,6 +8,8 @@
 //! * `bb.*` operations: the Blackboard ([`sig_blackboard`]), one live board per name.
 //! * `osint.*` operations: the OSINT core ([`sig_osint`]): providers, query normalisation,
 //!   request plans, response parsing and result merging.
+//! * `llm.*` operations: LLM access ([`sig_llm::ops`]): requests, responses, breakers, retry
+//!   decisions and the test backend; no network, no key.
 
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -303,12 +305,11 @@ pub fn eval(request: &str) -> Result<String, String> {
     if let Some(answer) = blackboard::route(request) {
         return answer;
     }
-    let raw: Value = serde_json::from_str(request).map_err(|e| format!("bad_request: {e}"))?;
-    if raw["op"]
-        .as_str()
-        .is_some_and(|op| op.starts_with("osint."))
-    {
-        return sig_osint::eval(&raw).map(|answer| answer.to_string());
+    if let Some(answer) = route_prefix(request, "osint.", sig_osint::eval) {
+        return answer;
+    }
+    if let Some(answer) = route_prefix(request, "llm.", sig_llm::ops::eval) {
+        return answer;
     }
     let req: Request = serde_json::from_str(request).map_err(|e| format!("bad_request: {e}"))?;
     let answer: Value = match req {
@@ -349,6 +350,19 @@ pub fn eval(request: &str) -> Result<String, String> {
         }
     };
     Ok(answer.to_string())
+}
+
+/// Route a request whose `op` starts with `prefix` to a crate's JSON surface.
+fn route_prefix(
+    request: &str,
+    prefix: &str,
+    eval: fn(&Value) -> Result<Value, String>,
+) -> Option<Result<String, String>> {
+    let req: Value = serde_json::from_str(request).ok()?;
+    if !req.get("op")?.as_str()?.starts_with(prefix) {
+        return None;
+    }
+    Some(eval(&req).map(|a| a.to_string()))
 }
 
 mod blackboard {
@@ -515,5 +529,20 @@ mod tests {
         let got = call(json!({"op": "bb.get", "board": "core-test", "id": id}));
         assert_eq!(got["doc"]["value"]["text"], "hi");
         assert!(eval("{\"op\":\"bb.nope\"}").is_err());
+    }
+
+    #[test]
+    fn eval_routes_llm_ops_to_the_pure_llm_core() {
+        let call = |v: serde_json::Value| -> serde_json::Value {
+            serde_json::from_str(&eval(&v.to_string()).unwrap()).unwrap()
+        };
+        let req = call(json!({"op": "llm.request", "backend": "anthropic", "prompt": "Hi"}));
+        assert_eq!(
+            req["request"]["url"],
+            "https://api.anthropic.com/v1/messages"
+        );
+        let done = call(json!({"op": "llm.complete", "prompt": "hello"}));
+        assert_eq!(done["response"]["content"], "Hi there!");
+        assert!(eval("{\"op\":\"llm.nope\"}").is_err());
     }
 }

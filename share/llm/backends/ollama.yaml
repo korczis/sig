@@ -1,0 +1,76 @@
+# A local Ollama server, as data (crates/sig-llm, `spec`). Ported from
+# Sig.LLM.Impl.OllamaBackend: a bare prompt goes to /api/generate, a conversation to /api/chat.
+# No key. Its cost is an estimate of local compute (`local_cost`).
+schema: sig.llm.backend/v1
+name: ollama
+title: Ollama (local)
+kind: http
+base_url: http://localhost:11434
+timeout_ms: 120000
+headers:
+  user-agent: sig-llm/0.1
+defaults:
+  model: llama3.2
+  max_tokens: 1000
+  temperature: 0.7
+limits:
+  temperature: [0.0, null]
+local_cost:
+  - { contains: [70b, 65b], per_token: 0.0001, memory_gb: 40.0 }
+  - { contains: [30b, 33b], per_token: 0.00005, memory_gb: 20.0 }
+  - { contains: [13b], per_token: 0.00002, memory_gb: 8.0 }
+  - { contains: [7b], per_token: 0.00002, memory_gb: 4.0 }
+  - { contains: [], per_token: 0.00001, memory_gb: 2.0 }
+request:
+  method: POST
+  path: /api/chat
+  system: inline
+  stop: list_or_string
+  body:
+    model: "{model}"
+    messages: "{messages}"
+    stream: false
+    options:
+      temperature: "{temperature?}"
+      top_p: "{top_p?}"
+      top_k: "{top_k?}"
+      stop: "{stop?}"
+      num_predict: "{max_tokens?}"
+prompt_request:
+  method: POST
+  path: /api/generate
+  body:
+    model: "{model}"
+    prompt: "{prompt}"
+    stream: false
+    options:
+      temperature: "{temperature?}"
+      top_p: "{top_p?}"
+      top_k: "{top_k?}"
+      stop: "{stop?}"
+      num_predict: "{max_tokens?}"
+response:
+  text: [response, message.content]
+  input_tokens: prompt_eval_count
+  output_tokens: eval_count
+  finish: done_reason
+  finish_map: { stop: stop, length: length }
+  provider:
+    ollama_model: model
+    ollama_done_reason: done_reason
+    ollama_total_duration: total_duration
+errors:
+  require: error
+  message: error
+  rules:
+    - { status: [404], message_contains: model, reason: model_not_found }
+    - { status: [404], reason: not_found }
+    - { status: [400], reason: invalid_request }
+    - { status: [500, 502, 503], reason: service_unavailable }
+models_request:
+  path: /api/tags
+  list: models
+  id: name
+health:
+  service_unavailable: { error: ollama_not_running }
+  connection_refused: { error: ollama_not_accessible }

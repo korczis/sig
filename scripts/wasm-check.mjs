@@ -102,6 +102,34 @@ const bbLate = [
 ];
 cases.push(...bb, ...bbLate);
 
+// LLM access (llm.*): request building, response parsing, breakers, retry and the test
+// backend, the same answers as crates/sig-llm/tests/parity.rs. No network, no key.
+const llm = [
+  [{ op: "llm.contract" }, (r) => r.contract === "sig.llm/1" && r.ops.some((o) => o.op === "llm.breaker")],
+  [{ op: "llm.backends" }, (r) => ["anthropic", "openai", "ollama", "lm_studio", "test"].every((n) => r.backends.some((b) => b.name === n))
+    && r.backends.find((b) => b.name === "anthropic").key_env === "ANTHROPIC_API_KEY"],
+  [{ op: "llm.request", backend: "anthropic", prompt: [{ role: "system", content: "Be terse." }, "Hi"], context: { temperature: 0.2, max_tokens: 50 } },
+    (r) => r.ok && r.request.url === "https://api.anthropic.com/v1/messages" && r.request.body.system === "Be terse."
+      && r.request.body.max_tokens === 50 && !("temperature" in r.request.body)
+      && r.request.headers.some((h) => h.value.secret && h.value.secret.env === "ANTHROPIC_API_KEY")],
+  [{ op: "llm.parse", backend: "anthropic", model: "claude-sonnet-5-5", status: 200,
+     body: { content: [{ type: "text", text: "Paris." }], stop_reason: "end_turn", usage: { input_tokens: 1000, output_tokens: 500 } } },
+    (r) => r.ok && r.response.content === "Paris." && r.response.metadata.estimated_cost_usd === 0.007],
+  [{ op: "llm.parse", backend: "anthropic", status: 402, body: { error: { type: "billing_error", message: "pay" } } },
+    (r) => !r.ok && r.error.code === "insufficient_quota" && r.classified.code === "quota_exceeded" && r.classified.http_status === 429],
+  [{ op: "llm.complete", prompt: "Who are you?" }, (r) => r.ok && r.response.content.startsWith("I am a test LLM backend")],
+  [{ op: "llm.complete", prompt: "hello", options: { error_rate: 1.0 }, roll: 0.0 }, (r) => !r.ok && r.error.code === "timeout"],
+  [{ op: "llm.classify", error: { code: "circuit_breaker_open" } }, (r) => r.code === "unavailable" && r.fallback],
+  [{ op: "llm.breaker", config: { failure_threshold: 2, recovery_timeout_ms: 100 },
+     events: [{ at: 0, kind: "call_err" }, { at: 1, kind: "call_err" }, { at: 2, kind: "admit" }, { at: 150, kind: "call_ok" }] },
+    (r) => r.steps[1].state === "open" && r.steps[2].answer === "reject" && r.steps[3].answer === "test" && r.breaker.state === "closed"],
+  [{ op: "llm.retry", policy: "default", attempt: 2, error: { code: "api_error", status: 503 }, jitter: 0.5 },
+    (r) => r.decision.decision === "retry" && r.decision.delay_ms === 2000],
+  [{ op: "llm.cost", backend: "anthropic", prompt: "abcd".repeat(1000), context: { model: "claude-sonnet-5-5", max_tokens: 500 } },
+    (r) => r.estimated_cost_usd === 0.007 && r.confidence === "high"],
+];
+cases.push(...llm);
+
 let failed = 0;
 for (const [make, expect] of cases) {
   const request = typeof make === "function" ? make() : make;

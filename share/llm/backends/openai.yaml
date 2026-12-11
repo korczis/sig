@@ -1,0 +1,84 @@
+# OpenAI chat completions, as data (crates/sig-llm, `spec`). Ported from
+# Sig.LLM.Impl.OpenAIBackend; the key comes from `auth.env` at run time, never from a file.
+schema: sig.llm.backend/v1
+name: openai
+title: OpenAI (chat completions)
+kind: http
+base_url: https://api.openai.com/v1
+timeout_ms: 60000
+auth:
+  header: authorization
+  scheme: "Bearer "
+  env: OPENAI_API_KEY
+  prefix: sk-
+  min_length: 21
+headers:
+  user-agent: sig-llm/0.1
+defaults:
+  model: gpt-4
+  max_tokens: 1000
+  temperature: 0.7
+limits:
+  temperature: [0.0, 2.0]
+# OpenAI's prices are per thousand tokens in the Elixir backend's table.
+price_unit: 1000
+models:
+  - { id: gpt-4, input: 0.03, output: 0.06 }
+  - { id: gpt-4-0613, input: 0.03, output: 0.06 }
+  - { id: gpt-4-32k, input: 0.06, output: 0.12 }
+  - { id: gpt-4-turbo-preview, input: 0.01, output: 0.03 }
+  - { id: gpt-4-vision-preview, input: 0.01, output: 0.03 }
+  - { id: gpt-3.5-turbo, input: 0.0015, output: 0.002 }
+  - { id: gpt-3.5-turbo-16k, input: 0.003, output: 0.004 }
+request:
+  method: POST
+  path: /chat/completions
+  system: inline
+  roles: [system, user, assistant, function]
+  images: image_url
+  stop: list_or_string
+  body:
+    model: "{model}"
+    messages: "{messages}"
+    max_tokens: "{max_tokens}"
+    temperature: "{temperature}"
+    top_p: "{top_p?}"
+    functions: "{tools?}"
+    stop: "{stop?}"
+response:
+  require: choices.0
+  text: [choices.0.message.content]
+  input_tokens: usage.prompt_tokens
+  output_tokens: usage.completion_tokens
+  total_tokens: usage.total_tokens
+  finish: choices.0.finish_reason
+  finish_map:
+    stop: stop
+    length: length
+    content_filter: content_filter
+    tool_calls: tool_calls
+    function_call: function_call
+  provider:
+    openai_response_id: id
+    openai_model: model
+    openai_created: created
+    openai_finish_reason: choices.0.finish_reason
+errors:
+  require: error
+  message: error.message
+  rules:
+    - { match: { error.code: model_not_found }, reason: model_not_found }
+    - { status: [401], reason: invalid_api_key }
+    - { status: [403], reason: insufficient_quota }
+    - { status: [429], match: { error.type: insufficient_quota }, reason: quota_exceeded }
+    - { status: [429], match: { error.code: insufficient_quota }, reason: quota_exceeded }
+    - { status: [429], reason: rate_limit_exceeded }
+    - { status: [400], reason: invalid_request }
+    - { status: [500, 502, 503], reason: service_unavailable }
+models_request:
+  path: /models
+  list: data
+health:
+  invalid_api_key: { error: authentication_failed }
+  rate_limit_exceeded: { degraded: rate_limited }
+  service_unavailable: { degraded: service_unavailable }

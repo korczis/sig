@@ -22,3 +22,6 @@ sha2 = "0.10"
 regex = { version = "1", default-features = false, features = ["std", "unicode-perl", "unicode-case"] }
 # The Blackboard: `bb.*` operations route to it (see `blackboard` in lib.rs).
 sig-blackboard = { path = "../sig-blackboard" }
+# LLM access: `llm.*` operations route to it (request building, response parsing, breakers,
+# retry decisions, the test backend), never a network or a key.
+sig-llm = { path = "../sig-llm" }
