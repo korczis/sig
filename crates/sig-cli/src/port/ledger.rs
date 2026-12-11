@@ -95,8 +95,8 @@ impl Counts {
             Some(Status::InProgress) => self.in_progress.add(m.lines),
             Some(Status::Ported) => self.ported.add(m.lines),
             Some(Status::Dropped) => self.dropped.add(m.lines),
-            Some(Status::Empty) => {}
-            None => self.unmapped.add(m.lines),
+            // A module is never `empty` (only an area is); both count as unmapped.
+            Some(Status::Empty) | None => self.unmapped.add(m.lines),
         }
         if !m.reachable && !target_drops {
             self.unreachable.add(m.lines);
@@ -252,12 +252,11 @@ pub fn build(root: &Path, m: &map::Map) -> Ledger {
         if !is_template {
             continue;
         }
-        if let Some(owner) = template_owner(&t, &file_set) {
-            if let Some(first) = mods.iter_mut().find(|x| x.file == owner) {
-                let ns = first.name.split('.').next().unwrap_or("").to_string();
-                let refs = elixir::template_refs(&read(root, p), &ns);
-                first.refs.extend(refs);
-            }
+        let owner = template_owner(&t, &file_set);
+        if let Some(first) = owner.and_then(|o| mods.iter_mut().find(|x| x.file == o)) {
+            let ns = first.name.split('.').next().unwrap_or("").to_string();
+            let refs = elixir::template_refs(&read(root, p), &ns);
+            first.refs.extend(refs);
         }
     }
 
@@ -329,14 +328,13 @@ pub fn build(root: &Path, m: &map::Map) -> Ledger {
     // Rust markers.
     let marker_re = Regex::new(MARKER).unwrap();
     let item_re = Regex::new(ITEM).unwrap();
+    let rust_dir = root.join(&m.sources.rust);
     let mut rs = vec![];
-    walk(root, &root.join(&m.sources.rust), &mut rs);
-    let rust_prefix = format!("{}/", m.sources.rust.trim_end_matches('/'));
+    walk(&rust_dir, &rust_dir, &mut rs);
+    let rust_prefix = m.sources.rust.trim_end_matches('/');
     let mut markers: Vec<Marker> = vec![];
-    for p in rs.iter().map(|p| rel(p)) {
-        let Some(inside) = p.strip_prefix(&rust_prefix) else {
-            continue;
-        };
+    for inside in rs.iter().map(|p| rel(p)) {
+        let p = format!("{rust_prefix}/{inside}");
         let mut parts = inside.splitn(3, '/');
         let (Some(krate), Some("src"), Some(_)) = (parts.next(), parts.next(), parts.next()) else {
             continue;
@@ -386,11 +384,21 @@ pub fn build(root: &Path, m: &map::Map) -> Ledger {
     let mut rows: Vec<ModuleRow> = vec![];
     for (i, x) in mods.iter().enumerate() {
         let area = m.areas.iter().find(|a| a.takes(&x.name, reached[i]));
-        let evidence = markers.iter().find(|k| glob::module(&k.glob, &x.name));
+        let claims: Vec<&Marker> = markers
+            .iter()
+            .filter(|k| glob::module(&k.glob, &x.name))
+            .collect();
+        let evidence = area.and_then(|a| {
+            claims.iter().find(|k| {
+                k.has_code
+                    && a.target.kind != map::Kind::Drop
+                    && a.target.evidence_crate() == Some(k.krate.as_str())
+            })
+        });
         let status = area.map(|a| {
             if a.target.kind == map::Kind::Drop {
                 Status::Dropped
-            } else if evidence.is_some_and(|e| e.has_code) {
+            } else if evidence.is_some() {
                 Status::Ported
             } else if started(&a.target) {
                 Status::InProgress
@@ -398,17 +406,31 @@ pub fn build(root: &Path, m: &map::Map) -> Ledger {
                 Status::Todo
             }
         });
-        match (area, evidence) {
-            (None, _) => failures.push(format!(
+        let Some(a) = area else {
+            failures.push(format!(
                 "unmapped: {} ({}:{}) matches no area in the port map",
                 x.name, x.file, x.line
-            )),
-            (Some(a), Some(e)) if a.target.kind == map::Kind::Drop => failures.push(format!(
-                "{}:{}: marks {} as ported, but area {} drops it",
-                e.file, e.line, x.name, a.id
-            )),
-            (Some(a), Some(e)) if a.target.evidence_crate() != Some(e.krate.as_str()) => failures
-                .push(format!(
+            ));
+            rows.push(ModuleRow {
+                module: x.name.clone(),
+                file: x.file.clone(),
+                line: x.line,
+                lines: x.lines,
+                area: None,
+                status: None,
+                reachable: reached[i],
+                evidence: None,
+            });
+            continue;
+        };
+        for e in &claims {
+            if a.target.kind == map::Kind::Drop {
+                failures.push(format!(
+                    "{}:{}: marks {} as ported, but area {} drops it",
+                    e.file, e.line, x.name, a.id
+                ));
+            } else if a.target.evidence_crate() != Some(e.krate.as_str()) {
+                failures.push(format!(
                     "{}:{}: ports {} into crate {}, but area {} targets {}",
                     e.file,
                     e.line,
@@ -416,15 +438,15 @@ pub fn build(root: &Path, m: &map::Map) -> Ledger {
                     e.krate,
                     a.id,
                     a.target.label()
-                )),
-            _ => {}
+                ));
+            }
         }
         rows.push(ModuleRow {
             module: x.name.clone(),
             file: x.file.clone(),
             line: x.line,
             lines: x.lines,
-            area: area.map(|a| a.id.clone()),
+            area: Some(a.id.clone()),
             status,
             reachable: reached[i],
             evidence: evidence.map(|e| e.file.clone()),

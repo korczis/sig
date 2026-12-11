@@ -1,0 +1,1 @@
+Not Elixir: the root glob config/*.exs skips this file (App.Dead stays dead).

@@ -1,0 +1,3 @@
+#!/bin/sh
+# the release migration entry point
+exec ./app eval App.Release.migrate

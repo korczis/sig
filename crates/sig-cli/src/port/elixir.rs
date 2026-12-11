@@ -325,6 +325,17 @@ defprotocol Sig.Proto do
 end
 
 defmodule Sig.OneLiner, do: def(x, do: 1)
+
+defmodule Sig.Self do
+  alias __MODULE__.Helper
+  alias Sig.Trailing.{A, }
+
+  defmodule __MODULE__.Helper do
+    def h, do: Helper.h() && A.a()
+  end
+end
+
+defmodule Sig.NoDo
 "#;
 
     fn names(ms: &[Module]) -> Vec<(&str, usize, usize)> {
@@ -339,11 +350,22 @@ defmodule Sig.OneLiner, do: def(x, do: 1)
         assert_eq!(
             names(&ms),
             vec![
-                ("Sig.Outer", 1, 17),
+                ("Sig.Outer", 1, 20),
                 ("Sig.Outer.Inner", 13, 3),
                 ("Sig.Proto", 20, 3),
                 ("Sig.OneLiner", 24, 1),
+                ("Sig.Self", 26, 5),
+                ("Sig.Self.Helper", 30, 3),
             ]
+        );
+        let helper = &ms[5].refs;
+        assert!(
+            helper.iter().any(|c| c[0] == "Sig.Self.Helper"),
+            "{helper:?}"
+        );
+        assert!(
+            helper.iter().any(|c| c[0] == "Sig.Trailing.A"),
+            "{helper:?}"
         );
         assert_eq!(
             ms.iter().map(|m| m.lines).sum::<usize>(),

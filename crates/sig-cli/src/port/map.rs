@@ -256,6 +256,13 @@ areas:
             let err = parse(&OK.replace(from, to)).unwrap_err();
             assert!(err.contains(want), "{want}: {err}");
         }
+        let waves = OK.replace(
+            "waves: [{wave: 1, title: t, goal: g}]",
+            "waves: [{wave: 1, title: t, goal: g}, {wave: 1, title: u, goal: h}]",
+        );
+        assert!(parse(&waves)
+            .unwrap_err()
+            .contains("wave number is declared twice"));
         let twice = format!("{OK}  - {{id: a, title: A, modules: [Y], wave: 1, reason: r, target: {{kind: drop}}}}\n");
         assert!(parse(&twice).unwrap_err().contains("declared twice"));
     }
