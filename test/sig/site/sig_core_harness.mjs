@@ -7,10 +7,10 @@ import {
   defaultState, describeStatement, encodeState, envrcRows, parseSteps, verifyPlan,
 } from '../../../assets/js/site/sig-core.mjs';
 
-const [wasmPath, federationPath] = process.argv.slice(2);
+const [wasmPath, federationPath, expectedContract] = process.argv.slice(2);
 const core = await createCore(readFileSync(wasmPath));
 const federation = JSON.parse(readFileSync(federationPath, 'utf8'));
-assert.equal(core.contract, 1);
+assert.equal(core.contract, Number(expectedContract), 'the contract crates/sig-core declares');
 
 // the sample: names and kinds, never the fake values
 const result = analyzeEnvrc(core, SAMPLE_ENVRC, federation);

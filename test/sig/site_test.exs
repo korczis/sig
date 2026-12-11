@@ -162,7 +162,8 @@ defmodule Sig.SiteTest do
           [
             "test/sig/site/sig_core_harness.mjs",
             Path.join(out, "wasm/sig_core.wasm"),
-            Path.join(out, "wasm/federation.json")
+            Path.join(out, "wasm/federation.json"),
+            sig_core_contract()
           ],
           stderr_to_stdout: true
         )
@@ -313,5 +314,14 @@ defmodule Sig.SiteTest do
         LinkCheck.ensure!([%{page: "index.html", link: "/a/"}])
       end
     end
+  end
+
+  # The wasm contract the Rust core declares (`pub const CONTRACT` in crates/sig-core), so the
+  # harness follows a contract bump instead of pinning a number.
+  defp sig_core_contract do
+    [_, contract] =
+      Regex.run(~r/pub const CONTRACT: u32 = (\d+);/, File.read!("crates/sig-core/src/lib.rs"))
+
+    contract
   end
 end
