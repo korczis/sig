@@ -7,7 +7,7 @@ description: The public GitHub repository and every commit of its history carry 
 statement: No secret, token, credential or private value is committed, in any commit of the history; the CI privacy job (gitleaks over the full git history) passes on every change, and its allowlist names only placeholders that are fake by construction, by exact file and exact value.
 status: active
 class: blocking
-depends_on: [project.sig-private-by-default]
+depends_on: [project.sig-private-by-default@1]
 tags: [security, privacy, ci]
 ---
 
