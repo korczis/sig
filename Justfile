@@ -796,6 +796,10 @@ sig-verify:
 sig-install:
     cargo install --path crates/sig-cli --locked
 
+# SIG: the derived Elixir-to-Rust port ledger (share/port/README.md); fails on an unmapped module
+sig-port *args:
+    cargo run --quiet -p sig-cli -- port status --check {{args}}
+
 # SIG: configuration, capability integrity and every intent's step graph
 sig-check:
     cargo run --quiet -p sig-cli -- check
@@ -821,7 +825,7 @@ help command="":
         echo "  🚀 Services:    services-start, services-stop, services-restart"
         echo "  📊 Monitor:     monitor, diagnose"
         echo "  🛠️  Utility:    version, env, health, report"
-        echo "  🦀 SIG agent:   sig-test, sig-wasm, sig-verify, sig-install, sig-check, sig-dev-scan"
+        echo "  🦀 SIG agent:   sig-test, sig-wasm, sig-verify, sig-install, sig-check, sig-port, sig-dev-scan"
         echo ""
         echo "Use 'just help <command>' for detailed help on specific commands."
         echo "Use 'just --list' to see all available commands."

@@ -21,6 +21,7 @@ repository.
 | `share/intents/<kind>.yaml` | An intent as data: requested domains, output, Majordomus task and scope, steps with dependencies. |
 | `share/intents/<kind>.rhai` | The intent's steps as Rhai functions (`majordomus.start` runs `majordomus_start`). |
 | `share/config.example.yaml` | The private configuration's shape, with placeholder values. |
+| `share/port/map.yaml` | The port of the Elixir application to Rust as rules (module globs to a crate, `sig` subcommand, Pages page or drop, with a wave and a reason); `sig port status` derives the ledger from it (`share/port/README.md`, ADR 0004). |
 | `share/dev/federation.yaml` | The SIG Dev Federation as data: file families and how each is read, secret names, providers (detect, probe, resolve), integrations, tenants, capability dependencies. |
 | `$SIG_HOME` (default `~/.local/share/sig`) | Private: `config.yaml`, `templates/`, `ledger/` (a git repository with a Majordomus layer, one task per run), `evidence/<run>.jsonl`, `notes/`. |
 
@@ -95,6 +96,23 @@ of its right-hand side (literal, reference, command, empty), a remote URL loses 
 
 The private overlay `$SIG_HOME/dev/federation.yaml` adds tenants and grants; lists are
 prepended, so its tenant rules win.
+
+## Port ledger (`sig port`)
+
+The Elixir/Phoenix application under `lib/` moves to these crates in waves (ADR 0004). Its
+progress is derived, never typed: `sig port status` scans `lib/**/*.ex` (modules, owned lines,
+the names their code mentions), judges reachability from the roots `share/port/map.yaml`
+declares, reads port markers (`//! port: <module glob>`) in `crates/<crate>/src`, and sums per
+area, wave and in total.
+
+```sh
+sig port status            # table in wave order, with the totals
+sig port status --json     # the ledger (sig.port.ledger/v1) for the Pages site
+sig port status --check    # exit 10 on an unmapped module or a port claim without Rust evidence
+```
+
+`crates/sig-cli/tests/port.rs` proves it on a fixture application and runs the check on this
+repository, so `cargo test` fails when a new Elixir module matches no area.
 
 ## Setup
 
