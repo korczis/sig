@@ -98,7 +98,17 @@ fn initialize_negotiates_and_lists_the_tools_with_schemas() {
     assert_eq!(out[2]["result"], json!({}));
     let tools = out[3]["result"]["tools"].as_array().unwrap();
     let names: Vec<&str> = tools.iter().map(|t| t["name"].as_str().unwrap()).collect();
-    for want in ["osint_providers", "port_status", "dev_envrc", "plan_verify"] {
+    for want in [
+        "osint_providers",
+        "osint_normalize",
+        "osint_search",
+        "osint_entity",
+        "osint_relationships",
+        "osint_documents",
+        "port_status",
+        "dev_envrc",
+        "plan_verify",
+    ] {
         assert!(names.contains(&want), "{want} in {names:?}");
     }
     for t in tools {
@@ -359,4 +369,158 @@ fn a_bad_flag_is_a_usage_error() {
         .unwrap();
     assert_eq!(o.status.code(), Some(2));
     assert!(String::from_utf8_lossy(&o.stderr).contains("usage"));
+}
+
+/// A recorded registry on loopback: ARES's subject body for IČO 00177041, a 404 for any
+/// other IČO, and the search answer for a name. Answers every connection it gets.
+fn recorded_ares() -> String {
+    use std::io::{BufRead, BufReader, Read};
+    let subject = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../sig-osint/tests/fixtures/ares_subject.json"
+    ))
+    .unwrap();
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    std::thread::spawn(move || {
+        for stream in listener.incoming() {
+            let mut stream = stream.unwrap();
+            let mut reader = BufReader::new(stream.try_clone().unwrap());
+            let mut head = String::new();
+            let mut length = 0usize;
+            loop {
+                let mut line = String::new();
+                if reader.read_line(&mut line).unwrap() == 0 || line == "\r\n" {
+                    break;
+                }
+                if let Some(v) = line.to_ascii_lowercase().strip_prefix("content-length:") {
+                    length = v.trim().parse().unwrap();
+                }
+                head.push_str(&line);
+            }
+            let mut body = vec![0; length];
+            reader.read_exact(&mut body).unwrap();
+            let (status, answer) = if head.starts_with("GET ") && head.contains("/00177041 ") {
+                ("200 OK", subject.clone())
+            } else if head.starts_with("GET ") {
+                ("404 Not Found", "{}".to_string())
+            } else {
+                let found = format!("{{\"pocetCelkem\":1,\"ekonomickeSubjekty\":[{subject}]}}");
+                ("200 OK", found)
+            };
+            let reply = format!(
+                "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\
+                 Connection: close\r\n\r\n{answer}",
+                answer.len()
+            );
+            stream.write_all(reply.as_bytes()).unwrap();
+        }
+    });
+    base
+}
+
+/// A share holding only ARES, its endpoints moved to `base`.
+fn share_with_ares(dir: &Path, base: &str) -> std::path::PathBuf {
+    let share = dir.join("share");
+    std::fs::create_dir_all(share.join("osint/providers")).unwrap();
+    let ares = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../share/osint/providers/ares.yaml"
+    ))
+    .unwrap();
+    std::fs::write(
+        share.join("osint/providers/ares.yaml"),
+        ares.replace("https://ares.gov.cz", base),
+    )
+    .unwrap();
+    share
+}
+
+#[test]
+fn osint_search_and_entity_over_a_recorded_registry() {
+    let h = home();
+    let share = share_with_ares(h.path(), &recorded_ares());
+    let lines: Vec<String> = [
+        call(1, "osint_search", json!({"query": "00177041"})),
+        call(
+            2,
+            "osint_search",
+            json!({"query": "Škoda Auto", "providers": ["ares"], "max": 5,
+                                       "timeout_ms": 10000, "strategy": "any"}),
+        ),
+        call(
+            3,
+            "osint_search",
+            json!({"query": "00177041", "providers": ["nope"]}),
+        ),
+        call(4, "osint_search", json!({"query": "x", "strategy": "some"})),
+        call(
+            5,
+            "osint_entity",
+            json!({"id": "00177041", "provider": "ares"}),
+        ),
+        call(
+            6,
+            "osint_entity",
+            json!({"id": "00000019", "provider": "ares"}),
+        ),
+        call(
+            7,
+            "osint_entity",
+            json!({"id": "00177041", "provider": "nope"}),
+        ),
+        call(
+            8,
+            "osint_relationships",
+            json!({"id": "00177041", "provider": "ares", "max": 3}),
+        ),
+        call(
+            9,
+            "osint_documents",
+            json!({"id": "00177041", "provider": "ares"}),
+        ),
+        call(10, "osint_documents", json!({"id": "00177041"})),
+        call(11, "osint_normalize", json!({"query": " CZ00177041 "})),
+        call(12, "osint_normalize", json!({})),
+    ]
+    .iter()
+    .map(Value::to_string)
+    .collect();
+    let out = session_with(h.path(), &[("SIG_SHARE", &share)], &[], &lines);
+    let by_ico = ok(&out[0]);
+    assert_eq!(by_ico["query"], "00177041");
+    assert_eq!(by_ico["results"][0]["ico"], "00177041");
+    assert_eq!(by_ico["results"][0]["name"], "Škoda Auto a.s.");
+    assert_eq!(by_ico["results"][0]["__provider__"], "ares");
+    assert_eq!(by_ico["metadata"]["providers_successful"], 1);
+    assert_eq!(by_ico["providers"]["ares"]["status"], "ok");
+    let by_name = ok(&out[1]);
+    assert_eq!(by_name["metadata"]["strategy"], "any");
+    assert_eq!(by_name["results"][0]["dic"], "CZ00177041");
+    assert!(refused(&out[2])["error"].as_str().unwrap().contains("nope"));
+    assert_eq!(out[3]["error"]["code"], -32602);
+    let entity = ok(&out[4]);
+    assert_eq!(
+        (entity["ico"].as_str(), entity["provider"].as_str()),
+        (Some("00177041"), Some("ares"))
+    );
+    assert_eq!(refused(&out[5])["error"], "not_found");
+    assert!(refused(&out[6])["error"].as_str().unwrap().contains("nope"));
+    let rel = ok(&out[7]);
+    assert_eq!(
+        (rel["count"].as_u64(), rel["provider"].as_str()),
+        (Some(0), Some("ares"))
+    );
+    assert_eq!(rel["relationships"], json!([]));
+    assert_eq!(ok(&out[8])["documents"], json!([]));
+    assert_eq!(
+        out[9]["error"]["message"],
+        "arguments: missing required property 'provider'"
+    );
+    let n = ok(&out[10]);
+    assert_eq!(
+        (n["type"].as_str(), n["ico"].as_str()),
+        (Some("dic"), Some("00177041"))
+    );
+    assert_eq!(out[11]["error"]["code"], -32602);
 }

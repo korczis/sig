@@ -26,6 +26,30 @@ fn shape(props: Value, required: &[&str]) -> Value {
     json!({"type": "object", "properties": props, "required": required})
 }
 
+/// The three per-entity tools share their input: an id, one provider, a result cap.
+macro_rules! entity_tool {
+    ($name:literal, $title:literal, $description:literal) => {
+        Tool {
+            name: $name,
+            title: $title,
+            description: $description,
+            input: || {
+                object(
+                    json!({
+                        "id": {"type": "string", "minLength": 1, "description": "The entity's id at the provider."},
+                        "provider": {"type": "string", "minLength": 1, "description": "A provider id (ares)."},
+                        "max": {"type": "integer", "minimum": 1, "maximum": 100},
+                    }),
+                    &["id", "provider"],
+                )
+            },
+            output: || shape(json!({}), &[]),
+            read_only: true,
+            open_world: true,
+        }
+    };
+}
+
 pub const TOOLS: &[Tool] = &[
     Tool {
         name: "osint_providers",
@@ -52,6 +76,79 @@ pub const TOOLS: &[Tool] = &[
         read_only: true,
         open_world: false,
     },
+    Tool {
+        name: "osint_normalize",
+        title: "Classify an OSINT query",
+        description: "Classify a query as the OSINT core does before it plans a search: \
+            ico (with the IČO check digit judged), dic, email, url, phone, address, name or \
+            empty, with the trimmed value and the region and IČO it names.",
+        input: || {
+            object(
+                json!({"query": {"type": "string", "description": "The query (00177041, CZ00177041, a name)."}}),
+                &["query"],
+            )
+        },
+        output: || {
+            shape(
+                json!({"type": {"type": "string"}, "value": {"type": "string"}}),
+                &["type", "value"],
+            )
+        },
+        read_only: true,
+        open_world: false,
+    },
+    Tool {
+        name: "osint_search",
+        title: "Search OSINT providers",
+        description: "Search public registries in parallel (sig osint search): every live \
+            provider, or the ones named (a stub answers only when named, with no results). \
+            Answers the merged, deduplicated results (each with __provider__), the metadata \
+            (totals, successful and failed providers) and each provider's status, count and \
+            error. Makes HTTP requests to the providers' public endpoints.",
+        input: || {
+            object(
+                json!({
+                    "query": {"type": "string", "minLength": 1, "description": "An IČO, DIČ or name."},
+                    "providers": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1},
+                                  "description": "Provider ids (default: every live provider)."},
+                    "max": {"type": "integer", "minimum": 1, "maximum": 100, "description": "Results per provider."},
+                    "timeout_ms": {"type": "integer", "minimum": 1, "maximum": 120000, "description": "Deadline of the whole search (default 30000)."},
+                    "strategy": {"type": "string", "enum": ["all", "any"], "description": "all waits for every provider; any stops at the first with results."},
+                }),
+                &["query"],
+            )
+        },
+        output: || {
+            shape(
+                json!({"query": {"type": "string"}, "results": {"type": "array"},
+                       "metadata": {"type": "object"}, "providers": {"type": "object"}}),
+                &["query", "results", "metadata", "providers"],
+            )
+        },
+        read_only: true,
+        open_world: true,
+    },
+    entity_tool!(
+        "osint_entity",
+        "OSINT entity",
+        "One entity by its id (an IČO for ARES) from \
+        one provider (sig osint entity): the first record the provider's entity operation \
+        yields; not_found is a refusal."
+    ),
+    entity_tool!(
+        "osint_relationships",
+        "OSINT relationships",
+        "An entity's relationships \
+        from one provider (sig osint relationships): {provider, id, count, relationships}; a \
+        provider without the operation answers none."
+    ),
+    entity_tool!(
+        "osint_documents",
+        "OSINT documents",
+        "An entity's documents from one \
+        provider (sig osint documents): {provider, id, count, documents}; a provider without \
+        the operation answers none."
+    ),
     Tool {
         name: "port_status",
         title: "Port ledger",
@@ -208,6 +305,33 @@ fn run(ctx: &Ctx, name: &str, a: &Value) -> Result<Value, Refusal> {
             }
             Ok(sig_osint::eval(&req)?)
         }
+        "osint_normalize" => Ok(json!(sig_osint::query::normalize(
+            a["query"].as_str().unwrap_or_default()
+        ))),
+        "osint_search" => {
+            let mut args = vec!["search".to_string(), str(a, "query")];
+            for p in a["providers"].as_array().into_iter().flatten() {
+                args.extend(["--provider".into(), p.as_str().unwrap_or_default().into()]);
+            }
+            for (k, flag) in [("max", "--max"), ("timeout_ms", "--timeout")] {
+                if let Some(n) = a[k].as_u64() {
+                    args.extend([flag.to_string(), n.to_string()]);
+                }
+            }
+            if let Some(s) = a["strategy"].as_str() {
+                args.extend(["--strategy".into(), s.into()]);
+            }
+            Ok(crate::osint::main(&ctx.share, &args)?)
+        }
+        "osint_entity" | "osint_relationships" | "osint_documents" => {
+            let op = name.trim_start_matches("osint_");
+            let mut args = vec![op.to_string(), str(a, "id"), "--provider".into()];
+            args.push(str(a, "provider"));
+            if let Some(n) = a["max"].as_u64() {
+                args.extend(["--max".into(), n.to_string()]);
+            }
+            Ok(crate::osint::main(&ctx.share, &args)?)
+        }
         "port_status" => port_status(ctx, a),
         "dev_envrc" => {
             let spec = crate::dev::spec::load(&ctx.share, &ctx.home)?;
@@ -249,6 +373,10 @@ fn run(ctx: &Ctx, name: &str, a: &Value) -> Result<Value, Refusal> {
         }
         other => Err(format!("unknown tool {other}").into()),
     }
+}
+
+fn str(a: &Value, k: &str) -> String {
+    a[k].as_str().unwrap_or_default().to_string()
 }
 
 fn port_status(ctx: &Ctx, a: &Value) -> Result<Value, Refusal> {

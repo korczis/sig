@@ -231,6 +231,10 @@ Or in a project's `.mcp.json`:
 | Tool | Input (required in bold) | Answer |
 | --- | --- | --- |
 | `osint_providers` | `live`, `country`, `feature` | `{count, providers}`: summaries, env variable names only |
+| `osint_normalize` | **`query`** | the query's class (`ico` with the check digit judged, `dic`, `name`, ...) |
+| `osint_search` | **`query`**, `providers`, `max`, `timeout_ms`, `strategy` | the merged search: `results`, `metadata`, per-provider `providers` |
+| `osint_entity` | **`id`**, **`provider`**, `max` | one entity; `not_found` is a refusal |
+| `osint_relationships`, `osint_documents` | **`id`**, **`provider`**, `max` | `{provider, id, count, relationships \| documents}` |
 | `port_status` | `area`, `full` | the port ledger: totals, waves, areas, check (an area's modules, or everything) |
 | `dev_envrc` | **`text`** | the `.envrc` read as data: names and value kinds, never values |
 | `plan_verify` | **`steps`**, **`order`** | `{ok, edges}` or `{ok: false, error}` |
@@ -240,7 +244,9 @@ JSON-RPC `-32602`, as an unknown tool is); its answer is `structuredContent` (wi
 JSON as text) conforming to its output schema, redacted as `sig dev` redacts; a refusal is a
 result with `isError: true` and `{"error": ...}`. Resources: `sig://osint/providers`,
 `sig://port/ledger`. `crates/sig-cli/tests/mcp.rs` drives the binary over stdio: the
-handshake, every tool's happy and error path, malformed JSON-RPC, batches and resources.
+handshake, every tool's happy and error path, malformed JSON-RPC, batches and resources; the
+OSINT tools ask a recorded ARES on loopback (`SIG_SHARE` pointing at a copy of its provider
+file), never the network.
 
 ## Setup
 
