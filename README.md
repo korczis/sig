@@ -10,7 +10,8 @@ records this, and https://korczis.github.io/sig/ explains it. A worker, person o
 at [AGENTS.md](AGENTS.md) (Claude Code at [CLAUDE.md](CLAUDE.md)), which leads to the rules
 under `.ai/`.
 
-Answering from the `.ai/` layers is the next piece. What runs today is the runtime below it.
+Answering from the `.ai/` layers is the next piece. What runs today is the runtime below it
+and the knowledge base it will answer from (`sig know`).
 
 ## The runtime
 
@@ -30,13 +31,13 @@ repository.
 
 | Path | What it is |
 | --- | --- |
-| `crates/sig-core` | Pure core (no I/O): source-scoped policy, draft composition, redaction, plan verification. One entry point, `eval(json)`, also exported as a wasm32 C ABI (`sig_alloc`, `sig_eval`, `sig_free`, `sig_contract`). |
+| `crates/sig-core` | Pure core (no I/O): source-scoped policy, draft composition, redaction, plan verification, knowledge records. One entry point, `eval(json)`, also exported as a wasm32 C ABI (`sig_alloc`, `sig_eval`, `sig_free`, `sig_contract`). |
 | `crates/sig-cli` | The `sig` host: private config, sources, Majordomus CLI, AlgoGlyph MCP client (stdio), Rhai engine, evidence. |
 | `share/intents/<kind>.yaml` | An intent as data: requested domains, output, Majordomus task and scope, steps with dependencies. |
 | `share/intents/<kind>.rhai` | The intent's steps as Rhai functions (`majordomus.start` runs `majordomus_start`). |
 | `share/config.example.yaml` | The private configuration's shape, with placeholder values. |
 | `share/dev/federation.yaml` | The SIG Dev Federation as data: file families and how each is read, secret names, providers (detect, probe, resolve), integrations, tenants, capability dependencies. |
-| `$SIG_HOME` (default `~/.local/share/sig`) | Private: `config.yaml`, `templates/`, `ledger/` (a git repository with a Majordomus layer, one task per run), `evidence/<run>.jsonl`, `notes/`. |
+| `$SIG_HOME` (default `~/.local/share/sig`) | Private: `config.yaml`, `templates/`, `ledger/` (a git repository with a Majordomus layer, one task per run), `evidence/<run>.jsonl`, `notes/`, `dev/` (the federation registry), `know/` (the knowledge index). |
 
 A new intent is a YAML file plus a Rhai file. It needs no Rust change.
 
@@ -109,6 +110,47 @@ of its right-hand side (literal, reference, command, empty), a remote URL loses 
 
 The private overlay `$SIG_HOME/dev/federation.yaml` adds tenants and grants; lists are
 prepended, so its tenant rules win.
+
+### Knowledge base (`sig know`)
+
+What the owner's repositories document about themselves in their Majordomus `.ai/repo` layers,
+read into one private index, each layer in one domain (ADR 0006).
+
+```sh
+sig know scan [--root DIR]...  # every layer under each root -> $SIG_HOME/know/index.json
+sig know layers                # repositories with their domain and record counts by kind
+sig know rollback              # restore the previous index
+```
+
+- **Roots:** `--root`, repeatable, else `knowledge.roots` in the private config, else `~/dev`.
+  Repositories are found by the federation's bounded walk (`share/dev/federation.yaml`: depths
+  and skipped directories); a linked worktree (`*-wt/`, or a `.git` file into `worktrees/`) is
+  never entered and a symbolic link never followed.
+- **What is read:** in a repository with `.ai/manifest.yaml`, only files `git ls-files .ai/repo`
+  lists: Markdown, and the plan's `project/milestones/*.yaml` and `project/issues/*.yaml`. Never
+  `.ai/local/`, never an untracked file, never the vendored rules (`rules/vendor/`, the same in
+  every repository), never a file whose name is a secret name (Majordomus's `scope.yaml` list,
+  then the federation's), never a symbolic link. A skipped file is listed with its reason.
+- **Records:** `sig-core`'s `know.parse` (also the wasm32 operation of the same name) reads one
+  document into `{id, kind, title, summary, text, path}`: kind `context`, `adr`, `rule`,
+  `knowledge` (a curated note), `milestone`, `issue` or `document`; the summary is the
+  `description`, `statement`, `objective` or `outcome`, else the first paragraph. Malformed
+  front matter is an error naming the path, kept in the layer's `errors`; the scan goes on.
+- **Domains:** `knowledge.domains` is an ordered list of `{glob, domain}` over the
+  repository's path under its root (`*` crosses `/`); the first match wins, no match is
+  `personal`, and every domain must be one `domains` declares. A client-class domain (named
+  `client`, or `class: client`) keeps its repositories: a configuration whose rule order would
+  classify a client's repository public, personal or another client's is refused before
+  anything is read, and so is a repository that would be. Every record carries its domain.
+- **Index:** deterministic JSON (sorted, no clock in the body) with the SHA-256 of its canonical
+  body (`index.body.json`, checked by `shasum -a 256 -c index.sha256`), readable by the owner
+  only; each scan keeps the previous index as `index.prev.json`, and an edited index is refused.
+
+`crates/sig-cli/tests/know.rs` proves it on repositories built with `git init` in a temporary
+directory: nested repositories, worktrees skipped, `.ai/local`, untracked, secret-named and
+linked files never read, deterministic output, an idempotent rescan that writes nothing under
+the root, rollback, the default `personal`, a glob to a client domain, a client repository
+mapped to public refused, and an unknown domain refused.
 
 ### Setup
 
