@@ -123,16 +123,18 @@ run `gitleaks git --redact --log-opts=--all .` before a push). Toolchains come o
 `main` (`pages.yml`, behind `ci.yml`); no workflow deploys to Fly.io. `docs/CI_CD_PIPELINE.md`
 has the details and the GitLab gates that were dropped.
 
-Production is https://korczis.github.io/sig/, built by `mix site.build` (`lib/sig/site*`) after
+Production is https://korczis.github.io/sig/, built by `sig site build` (`crates/sig-site`) after
 `mix docs` and deployed by `pages.yml` on every push to `main`: ci → build → deploy → verify
 (`verify.yml`, Playwright against the served site). Locally:
-`yarn --cwd assets install && mix docs && mix site.build --base / && python3 -m http.server -d _site 8099`;
-it needs Node, and Rust with the `wasm32-unknown-unknown` target (`scripts/wasm.sh`).
-`mix site.build` fails on any broken internal link, ExDoc pages included, so a Markdown extra
+`yarn --cwd assets install && mix docs && cargo run -p sig-cli -- site build --base / && python3 -m http.server -d _site 8099`;
+it needs Node, and Rust with the `wasm32-unknown-unknown` target (`scripts/wasm.sh`); the
+tailwind CLI is fetched and checksummed by `scripts/tailwind.sh` (pinned by `.tailwind-version`).
+`sig site build` fails on any broken internal link, ExDoc pages included, so a Markdown extra
 links to a file ExDoc does not publish by its `https://github.com/korczis/sig/blob/main/...`
 URL (and a README contents item may do so too, `mix docs.sync` reads its link text).
-`mix test test/sig/site_test.exs` builds the site into a tmp dir and checks every internal link;
-the `elixir` CI job therefore sets up Node, the yarn packages and Rust wasm32 before the suite.
+`cargo test -p sig-site` builds the whole site into a tmp dir with stand-ins for the toolchain
+and checks every internal link. The site reads the OpenAPI document from
+`share/api/openapi.json`; after an API change run `scripts/openapi.sh` (CI runs `--check`).
 
 <!-- majordomus:begin 4fe564d9100b f2d9a1017395dba3 -->
 # CLAUDE.md

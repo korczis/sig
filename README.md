@@ -281,9 +281,10 @@ mix deploy.validate --endpoint=http://localhost:4000
 ### GitHub Pages
 
 Production is [https://korczis.github.io/sig/](https://korczis.github.io/sig/), the static
-site `mix site.build` writes after `mix docs`: the landing page with numbers derived from the
-code, the provider catalogue, the ADRs, the ExDoc API reference, the OpenAPI document with
-Swagger UI and the `sig_core.wasm` demo. A push to `main` runs `pages.yml`: **ci → build →
+site `sig site build` (`crates/sig-site`) writes after `mix docs`: the landing page with numbers
+derived from the code, the provider catalogue, the ADRs, the ExDoc API reference, the OpenAPI
+document with Swagger UI, the `sig_core.wasm` demo, a live blackboard on the wasm core and the
+port ledger (Elixir to Rust, by wave, area and module). A push to `main` runs `pages.yml`: **ci → build →
 deploy → verify**. It calls the CI workflow (`.github/workflows/ci.yml`: every Mix gate and
 the Elixir suite, the Rust workspace, the wasm32 module, the production asset build, and a
 gitleaks scan of the whole history), builds
@@ -292,16 +293,18 @@ the site, deploys it to GitHub Pages, and verifies the served site in a real bro
 lists the jobs.
 
 Build and serve it locally (needs Node with Yarn, and Rust with the `wasm32-unknown-unknown`
-target for `scripts/wasm.sh`; the tailwind CLI is downloaded on first use):
+target for `scripts/wasm.sh`; `scripts/tailwind.sh` downloads the tailwind CLI pinned by
+`.tailwind-version` on first use and checks its sha256):
 
 ```bash
-yarn --cwd assets install && mix docs && mix site.build --base / && python3 -m http.server -d _site 8099
+yarn --cwd assets install && mix docs && cargo run -p sig-cli -- site build --base / && python3 -m http.server -d _site 8099
 ```
 
-`mix site.build` fails on any broken internal link, the ExDoc pages included. A Markdown
+`sig site build` fails on any broken internal link, the ExDoc pages included. A Markdown
 document that links to a file ExDoc does not publish uses its GitHub URL
-(`https://github.com/korczis/sig/blob/main/...`). `mix test test/sig/site_test.exs` builds the
-site into a tmp dir and checks every internal link.
+(`https://github.com/korczis/sig/blob/main/...`). `cargo test -p sig-site` builds the site into
+a tmp dir and checks every internal link. The OpenAPI document the site publishes is
+`share/api/openapi.json`, written by `scripts/openapi.sh` from `SigWeb.ApiSpec`.
 
 ### Fly.io (dormant)
 

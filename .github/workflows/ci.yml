@@ -107,42 +107,6 @@ jobs:
         run: scripts/openapi.sh --check
       - name: Node.js pins
         run: mix node.validate
-      # test/sig/site_test.exs builds the whole Pages site into a tmp dir: the yarn packages
-      # (Flowbite, Swagger UI), scripts/wasm.sh (Rust with the wasm32 target, then Node), and
-      # tailwind, whose pinned CLI Tailwind.install_and_run/2 downloads on first use.
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .node-version
-      - name: Node is the pinned version
-        run: |
-          test "v$(cat .node-version)" = "$(node --version)" \
-            || { echo "node $(node --version) is not .node-version $(cat .node-version)"; exit 1; }
-      - name: Yarn (the packageManager of assets/package.json)
-        run: |
-          yarn_version="$(node -p 'require("./assets/package.json").packageManager.split("@")[1]')"
-          npm install --global "yarn@$yarn_version"
-          test "$(yarn --version)" = "$yarn_version"
-      - name: JavaScript packages from assets/yarn.lock
-        run: cd assets && yarn install --frozen-lockfile --non-interactive
-      - name: Rust toolchain from .tool-versions, with the wasm32 target
-        run: |
-          rust="$(awk '$1 == "rust" {print $2}' .tool-versions)"
-          test -n "$rust" || { echo ".tool-versions pins no rust"; exit 1; }
-          rustup toolchain install "$rust" --profile minimal --target wasm32-unknown-unknown --no-self-update
-          rustup default "$rust"
-          test "$(rustc --version | cut -d' ' -f2)" = "$rust"
-          echo "RUST_VERSION=$rust" >> "$GITHUB_ENV"
-      - name: Cache cargo registry and target
-        uses: actions/cache@v6
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: cargo-wasm-${{ runner.os }}-${{ env.RUST_VERSION }}-${{ hashFiles('Cargo.lock') }}
-          restore-keys: cargo-wasm-${{ runner.os }}-${{ env.RUST_VERSION }}-
-      - name: Tailwind CLI (the version config/config.exs pins)
-        run: mix tailwind.install --if-missing
       # mix test through ExCoveralls: the same run, with the coverage threshold of mix.exs and a
       # Cobertura report (ADR-0052: test results and coverage are CI artifacts, not app pages)
       - name: Test suite (warnings are errors) with coverage

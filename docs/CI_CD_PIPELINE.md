@@ -41,7 +41,7 @@ graph LR
 | Workflow | When | What |
 |----------|------|------|
 | [`ci.yml`](https://github.com/korczis/sig/blob/main/.github/workflows/ci.yml) | pull request, push to a branch other than `main`, on demand, and called by `pages.yml` | every gate below; the same jobs judge a merge and a deployment |
-| `pages.yml` | push to `main` | runs `ci.yml`, builds the site, deploys GitHub Pages |
+| `pages.yml` | push to `main` | runs `ci.yml`, builds the site (`mix docs`, then `sig site build` from a release build of sig-cli, then `sig_core_harness.mjs` on the built module), deploys GitHub Pages |
 | `verify.yml` | after a deploy | Playwright checks of the served site |
 
 ### Stage Details
@@ -53,7 +53,7 @@ version of its own, and each job checks the toolchain it got.
 
 | Job | Steps |
 |-----|-------|
-| `elixir` | Postgres 18 service; `mix deps.get`; `mix compile --warnings-as-errors --force`; `mix format --check-formatted`; `mix deps.unlock --check-unused`; `mix deps.audit`; `mix hex.audit`; `mix credo --strict --only=warning,error`; `mix naming.validate`; `mix validate.dot.notation --strict`; `mix validate`; `mix docs.validate --strict`; `mix adr.validate --strict`; `mix docs.sync --check`; `mix osint.validate_providers --strict`; `mix osint.generate_providers --check`; `mix routes.test_coverage --check-coverage`; `mix node.validate`; Node from `.node-version`, the Yarn of `packageManager` and `yarn install --frozen-lockfile`, Rust with the wasm32 target and `mix tailwind.install --if-missing` (`test/sig/site_test.exs` builds the whole Pages site); `mix coveralls.cobertura --warnings-as-errors` (the whole suite through `mix test`, with the coverage threshold of `mix.exs`; `MIX_ENV=test`, `MIX_TEST_PARTITION=_ci`, database `sig_test_ci`), the report uploaded as the `coverage` artifact |
+| `elixir` | Postgres 18 service; `mix deps.get`; `mix compile --warnings-as-errors --force`; `mix format --check-formatted`; `mix deps.unlock --check-unused`; `mix deps.audit`; `mix hex.audit`; `mix credo --strict --only=warning,error`; `mix naming.validate`; `mix validate.dot.notation --strict`; `mix validate`; `mix docs.validate --strict`; `mix adr.validate --strict`; `mix docs.sync --check`; `mix osint.validate_providers --strict`; `mix osint.generate_providers --check`; `mix routes.test_coverage --check-coverage`; `mix node.validate`; `scripts/openapi.sh --check` (`share/api/openapi.json`, which the site publishes, is what `SigWeb.ApiSpec` declares); `mix coveralls.cobertura --warnings-as-errors` (the whole suite through `mix test`, with the coverage threshold of `mix.exs`; `MIX_ENV=test`, `MIX_TEST_PARTITION=_ci`, database `sig_test_ci`), the report uploaded as the `coverage` artifact |
 | `rust` | toolchain from `.tool-versions`; `cargo fmt --all -- --check`; `cargo clippy --workspace --all-targets --locked -- -D warnings`; `cargo test --workspace --locked` (the end-to-end tests in `crates/sig-cli/tests/e2e.rs` skip without `majordomus` and an AlgoGlyph install, with the reason printed) |
 | `wasm` | node from `.node-version`; the `wasm32-unknown-unknown` target; `./scripts/wasm.sh` (builds `sig-core` as a wasm32 module and proves it in Node) |
 | `assets` | node from `.node-version` and the Yarn of `assets/package.json`'s `packageManager`; `yarn install --frozen-lockfile`; `MIX_ENV=prod`: `mix deps.get --only prod`, `mix compile --warnings-as-errors --force`, `mix assets.setup`, `mix assets.deploy` (as the Dockerfiles build the assets) |

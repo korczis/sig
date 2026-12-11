@@ -1,18 +1,17 @@
 //! The static GitHub Pages site of SIG (`.ai/repo/adrs/0003`), built by `sig site build`.
 //!
-//! port: Sig.Site.**, Mix.Tasks.Site.**
-//!
 //! It writes a complete site: the landing page with numbers derived from the repository
 //! ([`facts`]), the provider catalogue as a page and as `api/providers.json`, the OpenAPI
 //! document (`share/api/openapi.json`) with Swagger UI, the ADRs of both collections
 //! ([`adrs`]), the ExDoc output under `docs/api/`, an interactive demo of `sig_core.wasm`,
 //! the port ledger (`port/`, `api/port.json`), a live blackboard on the wasm core
-//! (`blackboard/`), `revision.txt` (the commit) and `.nojekyll`. Every internal link is checked against the
-//! output under the base path ([`link_check`]), the ExDoc pages included: a broken one fails
-//! the build.
+//! (`blackboard/`), `revision.txt` (the commit) and `.nojekyll`. Every internal link is
+//! checked against the output under the base path ([`link_check`]), the ExDoc pages included:
+//! a broken one fails the build.
 //!
-//! Nothing here asks the BEAM: what `mix site.build` read from the running application
-//! (provider registry, API spec, router, LLM backend modules) is read from files.
+//! Nothing here asks the BEAM: what the Elixir `mix site.build` it replaces read from the
+//! running application (provider registry, API spec, router, LLM backend modules) is read from
+//! files.
 
 pub mod adrs;
 pub mod assets;

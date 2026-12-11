@@ -97,14 +97,9 @@ lib/mix/
 - `mix osint.validate_providers --strict` ✅ - Check every provider against the provider
   contract (metadata keys, `provider_info/0`, unique ids, no fabricated results, stub contract)
 
-### Site Tasks (`mix site.*`)
-- `mix site.build` ✅ - Build the static GitHub Pages site (production, `.ai/repo/adrs/0003`)
-  into `_site/` with `Sig.Site`: landing with derived numbers, provider catalogue and
-  `providers.json`, `openapi.json` with Swagger UI, rendered ADRs, the ExDoc output (run
-  `mix docs` first), the `sig_core.wasm` demo, `revision.txt`. `--base /` for a local server
-  (`python3 -m http.server -d _site 8099`), `--out DIR`, `--docs DIR`. Needs `yarn install` in
-  `assets/`, Rust with the `wasm32-unknown-unknown` target and Node. Fails on any broken
-  internal link outside the ExDoc output; `.github/workflows/pages.yml` runs it on main.
+### Site
+The static GitHub Pages site is built by `sig site build` (`crates/sig-site`, the Rust port of
+the former `mix site.build`); run `mix docs` first, its output is served at `docs/api/`.
 
 ### Planned Tasks
 - `mix hooks.*` 📋 - Git hooks installation and management

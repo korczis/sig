@@ -27,14 +27,18 @@ The Sig MVP demonstrates a **functional multi-agent cognitive architecture** tha
 
 ### Static GitHub Pages Site (2026-12-11)
 
-- [x] `mix site.build` (`Sig.Site`, ADR 0003 of `.ai/repo/adrs`) writes production, the static
-  site at https://korczis.github.io/sig/, into `_site/`: a Flowbite landing whose numbers
+- [x] `sig site build` (`crates/sig-site`, ported from the Elixir `mix site.build`; ADR 0003 of
+  `.ai/repo/adrs`) writes production, the static site at https://korczis.github.io/sig/, into
+  `_site/`: a Flowbite landing whose numbers
   (providers live and stub, ADRs, API operations, declared ExUnit and Rust tests, LiveView
   routes, LLM backends) are derived from the code at build time; the provider catalogue as a
   filterable page and `api/providers.json`; `api/openapi.json` with a self-hosted Swagger UI
   (documentation only: the Phoenix app has no public host); every ADR of `docs/adrs` and
-  `.ai/repo/adrs` rendered with MDEx; the ExDoc output under `docs/api/`; a `sig_core.wasm`
+  `.ai/repo/adrs` rendered to HTML; the ExDoc output under `docs/api/`; a `sig_core.wasm`
   demo (`dev.envrc`, `plan.verify`) that runs in the browser with its state in the URL hash;
+  the port ledger (`port/`, `api/port.json`: waves, areas, modules, progress, filters in the
+  hash) with a "Port to Rust" section on the landing; a live blackboard on the wasm core
+  (`blackboard/`: put, list, search, verify and replay, its WAL in the URL hash);
   `revision.txt` and `.nojekyll`. Every internal link is checked under the base path.
 - [x] `.github/workflows/pages.yml` deploys it on every push to main: CI, build, deploy to
   GitHub Pages, then the production verification (`verify.yml`).

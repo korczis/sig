@@ -1,6 +1,6 @@
 // sig_core.wasm in the browser (and in Node, for the tests): the C ABI of
 // crates/sig-core/src/wasm.rs, the demo's state codec and its samples. No DOM here, so
-// test/sig/site/sig_core_harness.mjs runs every function against the built module.
+// crates/sig-site/tests/sig_core_harness.mjs runs every function against the built module.
 //
 //   ptr = sig_alloc(len); write request JSON at ptr
 //   out = sig_eval(ptr, len)        // -> [status u8][len u32 LE][bytes]

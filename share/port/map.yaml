@@ -45,8 +45,8 @@ waves:
     title: Data core and the Pages site
     goal: >-
       The OSINT providers, the coordinator and the blackboard run as Rust crates, and the
-      static site that GitHub Pages serves is built by Rust. In progress: sig-osint and
-      sig-blackboard are being ported now.
+      static site that GitHub Pages serves is built by Rust (done: `sig site build`, and the
+      Elixir generator is deleted). In progress: sig-osint and sig-blackboard.
   - wave: 2
     title: LLM access and agents
     goal: >-
@@ -194,15 +194,6 @@ areas:
     reason: >-
       The multi-agent communication backbone (ADR-0010) is shared by OSINT, agents and the
       labs; its ETS store becomes an in-memory and file-backed Rust store.
-
-  - id: site
-    title: The GitHub Pages site generator (`mix site.build`)
-    modules: [Sig.Site.**, Mix.Tasks.Site.**]
-    target: { kind: crate, crate: sig-site }
-    wave: 1
-    reason: >-
-      Pages is the only deploy target (ADR 0003); the generator that renders the landing, the
-      port ledger page and the static API moves to Rust so the deployed build needs no BEAM.
 
   # --- Drops decided by content, before the derived dead-code rule so the reason is exact.
   - id: business-plans
