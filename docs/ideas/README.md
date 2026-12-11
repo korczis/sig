@@ -11,8 +11,8 @@ The Ideas System provides comprehensive innovation management for the Sig projec
 | [IDEA-0003](idea-0003-irc-style-agent-communication-protocol.md)           | IRC-Style Agent Communication Protocol                                      | Draft     | Medium   | Agent-Capability        | @system     |
 | [IDEA-0004](idea-0004-accessibility-and-internationalization-standards.md) | Accessibility and Internationalization Standards                            | Draft     | High     | Quality                 | @system     |
 | [IDEA-0005](idea-0005-prismatic-multi-domain-application-ecosystem.md)     | **Prismatic Multi-Domain Application Ecosystem**                            | **Draft** | **High** | **Architecture**        | **@system** |
-| [IDEA-0012](IDEA-0012-prismatic-trait-engine-comprehensive.md)             | **🧬 Prismatic Trait Engine - Comprehensive Cognitive Architecture**        | **Draft** | **High** | **System Architecture** | **@system** |
-| [IDEA-0013](IDEA-0013-modalities-system-architecture.md)                   | **🎭 Modalities System Architecture - Comprehensive Behavioral Expression** | **Draft** | **High** | **System Architecture** | **@system** |
+| [IDEA-0012](idea-0012-prismatic-trait-engine-comprehensive.md)             | **🧬 Prismatic Trait Engine - Comprehensive Cognitive Architecture**        | **Draft** | **High** | **System Architecture** | **@system** |
+| [IDEA-0013](idea-0013-modalities-system-architecture.md)                   | **🎭 Modalities System Architecture - Comprehensive Behavioral Expression** | **Draft** | **High** | **System Architecture** | **@system** |
 
 ## 🌟 Strategic Application Domains
 
