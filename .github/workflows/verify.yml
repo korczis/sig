@@ -1,0 +1,99 @@
+name: Verify production
+
+# Proves, from a GitHub runner (another host than the server, as a reader sees it), that GitHub
+# Pages serves the given commit and that the site works in a real browser: e2e/ crawls every page
+# reachable from the landing page, drives the wasm demo, Swagger UI and the providers page, and
+# runs axe. The suite pins itself to the served commit (revision.txt) at its start and voids the
+# run if production redeploys before its end. It passes on its exit code alone.
+#
+# Called by pages.yml after every deploy; run by hand to check production at any time:
+#   gh workflow run verify.yml -f sha="$(git rev-parse origin/main)" \
+#     -f base_url=https://korczis.github.io/sig/
+on:
+  workflow_call:
+    inputs:
+      sha:
+        description: Commit production must serve (40-hex)
+        type: string
+        required: true
+      base_url:
+        description: Site root, ending in / (https://korczis.github.io/sig/)
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Commit production must serve (40-hex)
+        type: string
+        required: true
+      base_url:
+        description: Site root, ending in /
+        type: string
+        required: true
+        default: https://korczis.github.io/sig/
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify production
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      EXPECTED_SHA: ${{ inputs.sha }}
+      BASE_URL: ${{ inputs.base_url }}
+      CI: 'true'
+    steps:
+      # The suite of the commit being judged, so the checks match the site they read.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.sha }}
+      # Pages takes a while to serve a fresh deploy; wait for it here so that the suite's own pin
+      # is strict. Ten minutes without the commit is a failed deploy, not a slow one.
+      - name: Production serves the commit
+        run: |
+          case "$BASE_URL" in */) ;; *) BASE_URL="$BASE_URL/" ;; esac
+          echo "$EXPECTED_SHA" | grep -Eqx '[0-9a-f]{40}' \
+            || { echo "::error::sha must be a 40-hex commit, got '$EXPECTED_SHA'"; exit 1; }
+          for attempt in $(seq 1 40); do
+            served="$(curl -fsS "${BASE_URL}revision.txt?nocache=${EXPECTED_SHA}-${attempt}" \
+              | tr -d '[:space:]' || true)"
+            if [ "$served" = "$EXPECTED_SHA" ]; then
+              echo "production serves $EXPECTED_SHA (attempt $attempt)"
+              exit 0
+            fi
+            echo "attempt $attempt: production serves '${served:-nothing}'"
+            sleep 15
+          done
+          echo "::error::${BASE_URL} does not serve ${EXPECTED_SHA} after 10 minutes"
+          exit 1
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: yarn
+          cache-dependency-path: e2e/yarn.lock
+      - name: yarn install
+        working-directory: e2e
+        run: |
+          command -v yarn >/dev/null || npm install -g yarn@1.22.22
+          yarn install --frozen-lockfile
+      - name: Typecheck the suite
+        working-directory: e2e
+        run: yarn typecheck
+      - name: Install Chromium
+        working-directory: e2e
+        run: npx playwright install --with-deps chromium
+      - name: Production checks (crawl, wasm demo, API, providers, axe; pinned to the commit)
+        working-directory: e2e
+        run: yarn test
+      - name: Upload the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-${{ inputs.sha }}
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+          retention-days: 14
+          if-no-files-found: ignore

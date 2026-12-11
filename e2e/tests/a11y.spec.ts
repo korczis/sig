@@ -1,0 +1,59 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { API, LANDING, WASM } from '../lib/contract';
+import { site } from '../lib/env';
+
+// axe on the pages a reader starts from, after their script finished: zero serious or critical
+// violations. Each violation is listed with its rule, impact and the elements it names.
+interface Checked {
+  name: string;
+  path: string;
+  ready: (page: Page) => Promise<void>;
+  /** Selectors axe skips, each with the reason in a comment where it is listed. */
+  exclude?: string[];
+}
+
+const PAGES: Checked[] = [
+  {
+    name: 'landing',
+    path: '',
+    ready: (page) => expect(page.locator(LANDING.stat).first()).toBeVisible(),
+  },
+  {
+    name: 'wasm demo',
+    path: 'wasm/',
+    ready: async (page) => {
+      await expect(page.locator(WASM.status)).toHaveText(WASM.ready);
+      await expect(page.locator(WASM.rows).first()).toBeVisible();
+    },
+  },
+  {
+    name: 'API reference (Swagger UI)',
+    path: 'api/',
+    ready: (page) => expect(page.locator(API.operation).first()).toBeVisible(),
+    // Swagger UI's own markup nests the tag's expand button inside its clickable tag heading
+    // (axe nested-interactive). It is the vendored library's DOM, not the site's. axe excludes a
+    // subtree, so the operation blocks inside these sections go unchecked as well; the site's
+    // layout, the page's own text and links, and Swagger UI's info header are still checked.
+    exclude: ['#swagger-ui .opblock-tag-section'],
+  },
+];
+
+for (const { name, path, ready, exclude = [] } of PAGES) {
+  test(`${name} has no serious or critical axe violations`, async ({ page }) => {
+    await page.goto(site(path));
+    await ready(page);
+    const axe = new AxeBuilder({ page });
+    for (const selector of exclude) axe.exclude(selector);
+    const results = await axe.analyze();
+    const severe = results.violations
+      .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+      .map((v) => ({
+        rule: v.id,
+        impact: v.impact,
+        help: v.help,
+        targets: v.nodes.map((n) => n.target.join(' ')),
+      }));
+    expect(severe, JSON.stringify(severe, null, 2)).toEqual([]);
+  });
+}
