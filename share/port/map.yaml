@@ -1,0 +1,410 @@
+# The port of SIG from Elixir to Rust, as rules (ADR 0004). This file never lists modules:
+# `sig port status` scans lib/**/*.ex for them and assigns each module to the FIRST area
+# below whose globs match it (and whose `reachable` filter, if any, agrees). A module that
+# matches no area fails `sig port status --check`, so new Elixir code cannot appear unmapped.
+#
+# Globs are over dotted module names: `**` is zero or more whole segments (`Sig.OSINT.**`
+# matches Sig.OSINT and everything under it), `*` stays inside one segment.
+#
+# Targets: `crate` (a Rust crate, optionally a module in it), `cli` (a `sig` subcommand in
+# sig-cli), `static-site` (a page of the GitHub Pages site, built by its crate), `drop`
+# (not ported; the reason says why). Evidence of a port is a marker in the target crate's
+# sources: `//! port: <module glob>` in a file that holds Rust code. See share/port/README.md.
+schema: sig.port.map/v1
+
+sources:
+  elixir: lib
+  templates: [heex, eex]
+  rust: crates
+
+# What runs without being named by another module. Everything these reach (through the
+# module names their code mentions, resolved through aliases) is reachable; the rest is dead.
+roots:
+  modules:
+    - Sig.Application # the OTP application: its supervision tree is what runs
+    - SigWeb.Endpoint
+    - SigWeb.Router # every route's controller and LiveView
+    - Mix.Tasks.** # every Mix task is an entry point of its own
+  files:
+    - config/*.exs # modules named in configuration (Oban, endpoint, error views)
+    - rel/overlays/bin/* # release scripts (`sig eval Sig.Release.migrate`)
+  dynamic:
+    - modules: Sig.OSINT.Providers.**
+      contains: '@behaviour\s+Sig\.OSINT\.(Behaviour|Provider)\b'
+      reason: >-
+        Sig.OSINT.ProviderRegistry registers the application's modules under
+        Sig.OSINT.Providers that declare a provider behaviour (Application.spec(:sig, :modules)).
+    - modules: SigWeb.*HTML
+      contains: '\bembed_templates\b'
+      reason: >-
+        Phoenix renders a controller's views through the module named after it by convention
+        (PageController -> PageHTML); no code names it.
+
+waves:
+  - wave: 1
+    title: Data core and the Pages site
+    goal: >-
+      The OSINT providers, the coordinator and the blackboard run as Rust crates, and the
+      static site that GitHub Pages serves is built by Rust. In progress: sig-osint and
+      sig-blackboard are being ported now.
+  - wave: 2
+    title: LLM access and agents
+    goal: >-
+      LLM backends with retries and circuit breakers, the agent registry, coordination engine,
+      traits, societies and chat run in Rust; the LLM and prompt Mix tasks become `sig`
+      subcommands.
+  - wave: 3
+    title: Every web surface on Pages
+    goal: >-
+      Each LiveView page a reader uses becomes a static or wasm page of the Pages site; the
+      read API becomes a generated JSON API with OpenAPI on Pages, the write and stream API a
+      stdio MCP server (`sig mcp`), and live LLM surfaces a `sig` subcommand.
+  - wave: 4
+    title: Governance tooling
+    goal: >-
+      The Mix tasks that still matter once the code is Rust become `sig` subcommands; those
+      that govern Elixir sources, Fly.io or GitLab are dropped (Majordomus, cargo and the
+      Pages workflow own that work now).
+  - wave: 5
+    title: Retire the Phoenix application
+    goal: >-
+      With its last live surface in Rust or wasm on Pages, the BEAM runtime (application,
+      endpoint, router, Ecto repo, telemetry, plugs) is deleted together with lib/ and mix.exs.
+
+areas:
+  # --- Wave 1: being ported now; their dead modules stay here for the porters to judge
+  #     (the ledger lists them as `unreachable`).
+  - id: osint
+    title: OSINT providers, registry, coordinator, unified search, storage
+    modules: [Sig.OSINT.**]
+    target: { kind: crate, crate: sig-osint }
+    wave: 1
+    reason: >-
+      The Czech public-registry providers and their fan-out are SIG's data core (ADR-0025);
+      providers become data plus Rust, discovered from a registry, not from BEAM modules.
+
+  - id: blackboard
+    title: Blackboard (envelopes, bus, WAL, storage, protocols) and its app facade
+    modules: [Blackboard, Blackboard.**, Sig.Blackboard]
+    target: { kind: crate, crate: sig-blackboard }
+    wave: 1
+    reason: >-
+      The multi-agent communication backbone (ADR-0010) is shared by OSINT, agents and the
+      labs; its ETS store becomes an in-memory and file-backed Rust store.
+
+  - id: site
+    title: The GitHub Pages site generator (`mix site.build`)
+    modules: [Sig.Site.**, Mix.Tasks.Site.**]
+    target: { kind: crate, crate: sig-site }
+    wave: 1
+    reason: >-
+      Pages is the only deploy target (ADR 0003); the generator that renders the landing, the
+      port ledger page and the static API moves to Rust so the deployed build needs no BEAM.
+
+  # --- Drops decided by content, before the derived dead-code rule so the reason is exact.
+  - id: business-plans
+    title: Business-plan modules (academia, clinical, compliance, enterprise, licensing, ...)
+    modules:
+      - Sig.Academia.**
+      - Sig.Clinical.**
+      - Sig.Compliance.**
+      - Sig.Enterprise.**
+      - Sig.Marketplace.**
+      - Sig.Revenue.**
+      - Sig.Training.**
+      - Sig.License.**
+      - SigWeb.RevenueLive
+    target: { kind: drop }
+    wave: 1
+    reason: >-
+      Business-plan prose in moduledocs over stub logic: no supervision child, route or task
+      reaches these modules (RevenueLive renders fixed figures). Nothing to port.
+
+  # --- Derived: whatever no root reaches is dead and dropped, wherever it lives (except the
+  #     wave-1 areas above). A module that becomes reachable leaves this rule by itself.
+  - id: dead-code
+    title: Unreachable modules (derived)
+    modules: ["**"]
+    reachable: false
+    target: { kind: drop }
+    wave: 1
+    reason: >-
+      Reached from no root: not from Sig.Application's supervision tree, the router, the
+      endpoint, a Mix task, configuration, a release script or run-time discovery, nor from
+      any module those reach. Dead code is deleted, not ported.
+
+  # --- Wave 2: LLM and agents.
+  - id: llm
+    title: LLM client, backends (Anthropic, OpenAI, Ollama, LM Studio), circuit breakers
+    modules:
+      - Sig.LLM.**
+      - Sig.CircuitBreaker
+      - Sig.CircuitBreakerSupervisor
+      - Sig.CallerBoundTask
+    target: { kind: crate, crate: sig-llm }
+    wave: 2
+    reason: >-
+      LLM access (ADR-0005) with retries and per-backend circuit breakers is what agents and
+      chat call; it becomes a Rust client over HTTP, with the test backend kept for tests.
+
+  - id: llm-tasks
+    title: LLM and model Mix tasks (health, models, test, benchmark, models.build/smoke)
+    modules: [Mix.Tasks.Llm.**, Mix.Tasks.Models.**]
+    target: { kind: cli, command: sig llm }
+    wave: 2
+    reason: >-
+      Checking, listing, testing and benchmarking LLM backends and local models stays an
+      operator need; it becomes `sig llm <health|models|test|benchmark|build|smoke>`.
+
+  - id: agents
+    title: Agents, coordination engine, traits, societies, chat, persistence
+    modules:
+      - Sig.Agents.**
+      - Sig.Traits
+      - Sig.Traits.**
+      - Sig.Orchestration.**
+      - Sig.Chat
+      - Sig.Chat.**
+      - Sig.Persistence.**
+    target: { kind: crate, crate: sig-agents }
+    wave: 2
+    reason: >-
+      Agents composed from traits (ADR-0003, ADR-0023) and investigation societies over the
+      blackboard (ADR-0055) are the product's behaviour; they move to Rust with Rhai for the
+      scripted parts, persisting to files instead of Postgres.
+
+  - id: prompts
+    title: Prompt listing (`mix prompts.list`)
+    modules: [Mix.Tasks.Prompts.**]
+    target: { kind: cli, command: sig prompts list }
+    wave: 2
+    reason: The versioned prompts under prompts/ (ADR-0012) stay; listing them becomes `sig prompts list`.
+
+  # --- Wave 3: web surfaces.
+  - id: api-read
+    title: Read API (OSINT, search, health) and its OpenAPI schemas
+    modules:
+      - SigWeb.API.**
+      - SigWeb.Api.**
+      - SigWeb.ApiSpec
+      - SigWeb.Schemas.**
+      - SigWeb.HealthController
+      - SigWeb.JSONSafe
+      - SigWeb.SwaggerController
+      - SigWeb.SwaggerHTML
+    target: { kind: static-site, crate: sig-site, page: /api/ }
+    wave: 3
+    reason: >-
+      A static product serves a generated JSON API with OpenAPI and Swagger UI on its Pages;
+      /api/openapi.json and /api/swagger must not regress.
+
+  - id: api-live
+    title: Write and stream API (blackboard emit/subscribe, chat message, SSE)
+    modules: [SigWeb.BlackboardController, SigWeb.ChatController, SigWeb.SSE]
+    target: { kind: cli, command: sig mcp }
+    wave: 3
+    reason: >-
+      Pages cannot accept writes or hold streams; emitting to the blackboard, subscribing and
+      asking an LLM become tools of a stdio MCP server, `sig mcp`.
+
+  - id: osint-pages
+    title: OSINT pages (/osint, /osint/search)
+    modules: [SigWeb.OsintLive.**, SigWeb.OSINTLive.**]
+    target: { kind: static-site, crate: sig-site, page: /osint/ }
+    wave: 3
+    reason: The unified registry search becomes a wasm page over sig-osint compiled to wasm32.
+
+  - id: labs-pages
+    title: Labs, demo and traits pages (/labs, /demo, /traits)
+    modules: [SigWeb.LabsLive.**, SigWeb.DemoLive.**, SigWeb.TraitsLive.**]
+    target: { kind: static-site, crate: sig-site, page: /labs/ }
+    wave: 3
+    reason: >-
+      The labs demonstrate scenarios the user drives; they become simulators (parameters,
+      state in the URL) running the Rust agents and blackboard in wasm32.
+
+  - id: blackboard-page
+    title: Blackboard page (/blackboard)
+    modules: [SigWeb.BlackboardLive.**]
+    target: { kind: static-site, crate: sig-site, page: /blackboard/ }
+    wave: 3
+    reason: The blackboard visualisation becomes a wasm page over sig-blackboard.
+
+  - id: docs-pages
+    title: Governance and documentation browsers (ADRs, requirements, docs, ideas, garden, licence)
+    modules:
+      - SigWeb.AdrsLive
+      - SigWeb.RequirementsLive
+      - SigWeb.DocsLive
+      - SigWeb.DocumentationController
+      - SigWeb.IdeasLive.**
+      - SigWeb.GardenLive.**
+      - SigWeb.LicenseLive.**
+      - Sig.Documentation
+      - Sig.Documentation.**
+    target: { kind: static-site, crate: sig-site, page: /docs/ }
+    wave: 3
+    reason: >-
+      Browsing Markdown records needs no server: the site renders ADRs, requirements, ideas,
+      the garden and the licence at build time, interlinked.
+
+  - id: landing
+    title: Landing page, layouts and shared components
+    modules:
+      - SigWeb
+      - SigWeb.PageController
+      - SigWeb.PageHTML
+      - SigWeb.Layouts
+      - SigWeb.CoreComponents
+      - SigWeb.Components.**
+      - SigWeb.LiveHelpers
+      - SigWeb.RedirectController
+    target: { kind: static-site, crate: sig-site, page: / }
+    wave: 3
+    reason: >-
+      The landing shows every capability (owner rule); its layout and components become the
+      site's Flowbite templates, and old URLs become static redirects.
+
+  - id: quality-page
+    title: Test coverage dashboard (/coverage)
+    modules: [SigWeb.CoverageLive]
+    target: { kind: static-site, crate: sig-site, page: /quality/ }
+    wave: 3
+    reason: Coverage, the existence matrix and this port ledger are build-time facts the site renders.
+
+  - id: chat-surfaces
+    title: Chat, direct messages and LLM management (/chat, /dm, /llm)
+    modules: [SigWeb.ChatLive, SigWeb.DirectMessageLive, SigWeb.LLMManagementLive]
+    target: { kind: cli, command: sig chat }
+    wave: 3
+    reason: >-
+      A live LLM conversation needs a key and a process; it becomes `sig chat` on the owner's
+      machine rather than a public page.
+
+  - id: node-dashboards
+    title: Dashboards of the running BEAM node (/dashboard, /health, /monitoring)
+    modules: [SigWeb.DashboardLive, SigWeb.HealthLive, SigWeb.MonitoringLive.**]
+    target: { kind: drop }
+    wave: 3
+    reason: >-
+      They monitor a running Phoenix node; Pages has no node, and production health is the
+      Playwright production check, so there is nothing to show.
+
+  - id: dev-tools
+    title: "Developer tools (dev_routes only: /dev, /dev/tools, /dev/tasks, /dev/ide)"
+    modules: [SigWeb.DevLive, SigWeb.DevToolsLive, SigWeb.DevTaskLive, SigWeb.IDELive.**]
+    target: { kind: drop }
+    wave: 3
+    reason: >-
+      They run Mix tasks and evaluate code in the running node; `just`, `sig` and Majordomus
+      replace them, and Elixir code will not exist to inspect.
+
+  - id: search-engine
+    title: Meilisearch client
+    modules: [Sig.MeiliSearch, Sig.MeiliSearch.**]
+    target: { kind: static-site, crate: sig-site, page: /search/ }
+    wave: 3
+    reason: A hosted search server is replaced by a static search index built with the site.
+
+  # --- Wave 4: Mix tasks.
+  - id: osint-tasks
+    title: OSINT provider generator and contract check
+    modules: [Mix.Tasks.Osint.**]
+    target: { kind: cli, command: sig osint providers }
+    wave: 4
+    reason: >-
+      Providers stay generated from one source and checked against one contract;
+      `sig osint providers [--check]` replaces both tasks.
+
+  - id: docs-tasks
+    title: Markdown checks (docs.validate links, docs.sync contents, docs.generate)
+    modules: [Mix.Tasks.Docs.**]
+    target: { kind: cli, command: sig docs check }
+    wave: 4
+    reason: Relative links and README contents sections are checked whatever language the code is in.
+
+  - id: env-tasks
+    title: Environment check (`mix env.check`)
+    modules: [Mix.Tasks.Env.**]
+    target: { kind: cli, command: sig dev doctor }
+    wave: 4
+    reason: The SIG Dev Federation already reads environment files and providers; `sig dev doctor` absorbs the check.
+
+  - id: elixir-governance
+    title: Tasks that govern Elixir sources and ExUnit (naming, dot notation, validators, coverage)
+    modules:
+      - Mix.Tasks.Naming.**
+      - Mix.Tasks.Validate
+      - Mix.Tasks.Validate.**
+      - Mix.Tasks.AntiProc.**
+      - Mix.Tasks.Routes.**
+      - Mix.Tasks.Test.**
+      - Mix.Tasks.Node.**
+    target: { kind: drop }
+    wave: 4
+    reason: >-
+      They judge .ex file names, Mix task notation, Phoenix routes and ExUnit results; with no
+      Elixir left, cargo fmt, clippy, the coverage gate and Majordomus rules do that work.
+
+  - id: records-tasks
+    title: ADR, idea, changelog and version tasks
+    modules:
+      - Mix.Tasks.Adr.**
+      - Mix.Tasks.Ideas.**
+      - Mix.Tasks.Changelog.**
+      - Mix.Tasks.Version.**
+    target: { kind: drop }
+    wave: 4
+    reason: >-
+      Majordomus owns decisions (.ai/repo/adrs, `majordomus decision`), intents, the changelog
+      and release versions; the Cargo workspace carries the version.
+
+  - id: git-and-host-tasks
+    title: Git, GitLab, archive and tunnel tasks
+    modules:
+      - Mix.Tasks.Git.**
+      - Mix.Tasks.Gitlab.**
+      - Mix.Tasks.Archive.**
+      - Mix.Tasks.Tunnel.**
+    target: { kind: drop }
+    wave: 4
+    reason: >-
+      Commits, hooks and worktrees belong to Majordomus and the repository's hooks; GitLab is
+      archived (ADR 0003); a public tunnel is not needed for a static site.
+
+  - id: deploy
+    title: Fly.io and Gigalixir deploy tasks and their validator
+    modules: [Mix.Tasks.Deploy.**, Sig.Deploy.**, Mix.Tasks.Health.**, Mix.Tasks.Dev.**]
+    target: { kind: drop }
+    wave: 4
+    reason: >-
+      Fly.io is dormant and Pages is the deploy target (ADR 0003): the GitHub Actions deploy
+      job and the production Playwright check replace the deploy, health and setup tasks.
+
+  # --- Wave 5: the Phoenix runtime itself.
+  - id: phoenix-runtime
+    title: BEAM and Phoenix runtime (application, endpoint, router, repo, telemetry, plugs)
+    modules:
+      - Sig
+      - Sig.Application
+      - Sig.Repo
+      - Sig.Release
+      - Sig.Mailer
+      - Sig.Cache
+      - Sig.Cache.**
+      - Sig.Telemetry.**
+      - Sig.Streaming.**
+      - Sig.Storage.**
+      - SigWeb.Endpoint
+      - SigWeb.Router
+      - SigWeb.Telemetry
+      - SigWeb.Gettext
+      - SigWeb.Plugs.**
+      - SigWeb.ErrorHTML
+      - SigWeb.ErrorJson
+    target: { kind: drop }
+    wave: 5
+    reason: >-
+      Supervision, the Ecto repo, the endpoint, telemetry and plugs exist to serve a Phoenix
+      node; the static site and the `sig` CLI have no server, so they are retired with the
+      application once its last live surface is on Pages.

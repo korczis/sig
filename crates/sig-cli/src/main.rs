@@ -8,11 +8,13 @@
 //! sig evidence <run>                print a run's evidence
 //! sig dev <scan|list|inspect|doctor|diff|capabilities|activate|verify|rollback>
 //!                                   the SIG Dev Federation (see `dev/mod.rs`)
+//! sig port status [--json] [--check] the derived Elixir-to-Rust port ledger (`port/mod.rs`)
 //! ```
 
 mod config;
 mod dev;
 mod host;
+mod port;
 mod run;
 
 use serde_json::{json, Value};
@@ -25,10 +27,14 @@ const USAGE: &str = "usage:
   sig run <kind> --text \"<intent>\"
   sig record <run> <step> <outcome> [key=value ...]
   sig evidence <run>
-  sig dev <scan|list|inspect|doctor|diff|capabilities|activate|verify|rollback>";
+  sig dev <scan|list|inspect|doctor|diff|capabilities|activate|verify|rollback>
+  sig port status [--root DIR] [--map FILE] [--json] [--out FILE] [--check]";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().map(String::as_str) == Some("port") {
+        return port::main(&args[1..]);
+    }
     let home = config::home();
     let result = match args.first().map(String::as_str) {
         Some("setup") => setup(&home),
