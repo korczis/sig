@@ -20,6 +20,15 @@ gates:
     job: privacy
     runs: gitleaks git --redact --exit-code 1 --config .gitleaks.toml --log-opts=--all .
     summary: no secret in any commit of the history (rule project.no-private-data-public)
+  # Rule fleet.capability-exists-on-every-surface: the derived existence matrix as a ratchet.
+  - id: existence
+    job: gates
+    runs: node scripts/gates/existence.mjs
+    summary: every feature of .ai/repo/features is tested, documented, enforced, on the page, deployed, and served by API and MCP, or its gap is in scripts/gates/existence-baseline.json, which may only shrink
+  - id: existence-self-test
+    job: gates
+    runs: node scripts/gates/existence.mjs --self-test
+    summary: the existence gate refuses a planted gap, a grown baseline and a stale entry in a temporary copy of the tree
   - id: published-test
     job: gates
     runs: bash scripts/gates/published.test.sh
@@ -35,4 +44,4 @@ gates:
 classes:
   - id: everything
     paths: ['**']
-    gates: [rust, wasm, site, privacy, published-test]
+    gates: [rust, wasm, site, privacy, existence, existence-self-test, published-test]
