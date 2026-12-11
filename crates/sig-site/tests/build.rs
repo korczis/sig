@@ -64,7 +64,7 @@ fn built() -> &'static Built {
         let tmp = tempfile::tempdir().unwrap();
         let root = fixture::create(tmp.path()).unwrap();
         let out = tmp.path().join("site");
-        let docs = tmp.path().join("exdoc");
+        let docs = tmp.path().join("rustdoc");
         let mut opts = sig_site::Options::new(&root, ledger());
         opts.out = out.clone();
         opts.base = "sig".into();
@@ -113,7 +113,10 @@ fn writes_every_page_and_data_file() {
         "blackboard/index.html",
         "port/index.html",
         "docs/api/index.html",
-        "docs/api/Sig.html",
+        "docs/api/sig_site/index.html",
+        "docs/api/sig/index.html",
+        "docs/api/src/sig_core/lib.rs.html",
+        "docs/api/static.files/rustdoc.js",
         "assets/site.css",
         "assets/flowbite.min.js",
         "assets/site/site.js",
@@ -151,7 +154,16 @@ fn writes_every_page_and_data_file() {
     }
     assert_eq!(b.summary.base, BASE);
     assert!(b.summary.pages.contains(&"port/index.html".to_string()));
-    assert!(read("docs/api/docs_config.js").contains(r#""url":"/sig/docs/api/""#));
+    // the index lists every crate of the workspace and leads to its rustdoc
+    let index = read("docs/api/index.html");
+    for c in sig_site::rustdoc::crates(&b.root).unwrap() {
+        assert!(
+            index.contains(&format!(r#"data-crate="{}""#, c.package)),
+            "{}",
+            c.package
+        );
+        assert!(index.contains(&format!(r#"href="/sig/docs/api/{}/""#, c.doc)));
+    }
 }
 
 #[test]
@@ -508,13 +520,13 @@ fn the_quality_page_shows_the_coverage_report_of_the_build() {
 }
 
 #[test]
-fn a_broken_link_inside_the_exdoc_output_fails_the_build() {
+fn a_broken_link_inside_the_rustdoc_output_fails_the_build() {
     let b = built();
     let tmp = tempfile::tempdir().unwrap();
-    let docs = tmp.path().join("exdoc-broken");
-    fsutil::write(&docs.join("index.html"), r#"<a href="Sig.html">Sig</a>"#).unwrap();
+    let docs = tmp.path().join("rustdoc-broken");
+    fsutil::copy_tree(&b.docs, &docs).unwrap();
     fsutil::write(
-        &docs.join("Sig.html"),
+        &docs.join("sig_core/Sig.html"),
         r#"<a href="../root/MISSING.md">x</a>"#,
     )
     .unwrap();
@@ -526,7 +538,7 @@ fn a_broken_link_inside_the_exdoc_output_fails_the_build() {
     let e = sig_site::build(&opts).unwrap_err();
     assert_eq!(
         e,
-        "1 broken internal link(s):\n  docs/api/Sig.html: ../root/MISSING.md"
+        "1 broken internal link(s):\n  docs/api/sig_core/Sig.html: ../root/MISSING.md"
     );
     // without a ledger the landing has no port section and the port page says nothing false
     let landing = fsutil::read(&tmp.path().join("broken-site/index.html")).unwrap();
@@ -556,13 +568,16 @@ fn a_revision_that_is_not_a_commit_is_refused() {
 fn the_real_build_runs_when_the_toolchain_is_here() {
     let repo = fixture::repo();
     let required = std::env::var("SIG_SITE_FULL").as_deref() == Ok("1");
-    let docs = repo.join("priv/static/docs/api");
+    let docs = repo.join("target/doc");
     let missing: Vec<&str> = [
         (
             "assets/node_modules",
             repo.join("assets/node_modules/swagger-ui-dist").is_dir(),
         ),
-        ("the ExDoc output", docs.join("index.html").is_file()),
+        (
+            "the rustdoc output",
+            docs.join("sig_site/index.html").is_file(),
+        ),
         ("node", which("node")),
         ("curl", which("curl")),
     ]

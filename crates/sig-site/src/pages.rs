@@ -3,7 +3,7 @@
 //! Flowbite Pro marketing navbar and footer around Pro blocks), compiled into the binary.
 //!
 //! The Phoenix web layer this replaces: `SigWeb` (the `use SigWeb, :live_view` glue) is
-//! [`environment`] and [`write_all`]; `SigWeb.Layouts` is `templates/layout.html.jinja`;
+//! `environment` and [`write_all`]; `SigWeb.Layouts` is `templates/layout.html.jinja`;
 //! `SigWeb.Components.Navigation` is [`nav`] (the navbar with its two menus and the
 //! breadcrumbs macro); `SigWeb.Components.MetaTags` is the layout's SEO, Open Graph and Twitter
 //! card tags, filled from each [`Page`]; `SigWeb.CoreComponents` is the macros of
@@ -31,7 +31,7 @@ use serde_json::Value;
 use std::collections::BTreeMap;
 use std::path::Path;
 
-const TEMPLATES: [(&str, &str); 11] = [
+const TEMPLATES: [(&str, &str); 12] = [
     ("layout", include_str!("../templates/layout.html.jinja")),
     (
         "components",
@@ -48,6 +48,7 @@ const TEMPLATES: [(&str, &str); 11] = [
     ),
     ("adr", include_str!("../templates/adr.html.jinja")),
     ("api", include_str!("../templates/api.html.jinja")),
+    ("rustdoc", include_str!("../templates/rustdoc.html.jinja")),
     ("wasm", include_str!("../templates/wasm.html.jinja")),
     ("port", include_str!("../templates/port.html.jinja")),
     (
@@ -163,12 +164,7 @@ pub fn menus() -> Vec<Menu> {
                 ),
                 ("ADRs", "adrs/", "adrs", "Every architecture decision"),
                 ("API", "api/", "api", "OpenAPI with Swagger UI"),
-                (
-                    "ExDoc",
-                    "docs/api/",
-                    "exdoc",
-                    "The reference of every module",
-                ),
+                ("Rust API", "docs/api/", "rustdoc", "rustdoc of every crate"),
             ]),
         },
     ]
@@ -473,13 +469,13 @@ pub fn capabilities(ctx: &Ctx) -> Result<Vec<Jv>, String> {
                 "A static JSON API of {} operations (health with the served commit, the OSINT \
                  providers, the port ledger) generated with the site by sig api build and \
                  described by OpenAPI 3.1; searches and Blackboard writes are tools of the \
-                 stdio MCP server sig mcp. Plus the ExDoc reference of every module.",
+                 stdio MCP server sig mcp. Plus the rustdoc reference of every crate.",
                 f.api_operations
             ),
             vec![
                 ("API reference", format!("{b}api/")),
                 ("openapi.json", format!("{b}api/openapi.json")),
-                ("ExDoc", format!("{b}docs/api/")),
+                ("Rust API", format!("{b}docs/api/")),
             ],
         ),
     ];
@@ -698,6 +694,13 @@ pub fn write_all(ctx: &Ctx, out: &Path) -> Result<Vec<String>, String> {
             render("api", context! {})?,
         ),
         Page::html(
+            "docs/api/index.html",
+            "Rust API reference",
+            Some("rustdoc"),
+            "The rustdoc of every crate of SIG's Rust workspace.",
+            render("rustdoc", context! {})?,
+        ),
+        Page::html(
             "wasm/index.html",
             "sig-core in your browser",
             Some("wasm"),
@@ -829,7 +832,7 @@ mod tests {
         keys.dedup();
         assert_eq!(keys.len(), all);
         assert_eq!(section("osint"), "explore");
-        assert_eq!(section("exdoc"), "docs");
+        assert_eq!(section("rustdoc"), "docs");
         assert_eq!(section("quality"), "quality");
     }
 }

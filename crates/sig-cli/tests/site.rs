@@ -21,7 +21,7 @@ fn site_build_writes_the_site_with_the_ledger_of_the_same_tree() {
     let tmp = tempfile::tempdir().unwrap();
     let root = sig_site::fixture::create(tmp.path()).unwrap();
     let out = tmp.path().join("out");
-    let docs = tmp.path().join("exdoc");
+    let docs = tmp.path().join("rustdoc");
     let o = sig(&[
         "site",
         "build",
@@ -127,7 +127,7 @@ fn site_usage_and_build_errors_exit_2_and_1() {
         tmp.path().join("nowhere").to_str().unwrap(),
     ]);
     assert_eq!(o.status.code(), Some(1));
-    assert!(String::from_utf8_lossy(&o.stderr).contains("run `mix docs` first"));
+    assert!(String::from_utf8_lossy(&o.stderr).contains("run `cargo doc --no-deps --workspace` first"));
     // the site and its API name one commit; a value that is not one builds neither
     let o = Command::new(env!("CARGO_BIN_EXE_sig"))
         .args(["site", "build", "--root", root.to_str().unwrap(), "--out"])

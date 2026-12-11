@@ -6,7 +6,7 @@ sig-cli calls `sig_site::build` with the port ledger it computes in-process.
 
 ```sh
 cargo build --release -p sig-cli
-mix docs                                   # the ExDoc output it copies (while Elixir exists)
+RUSTDOCFLAGS='-D warnings' cargo doc --no-deps --workspace   # target/doc, served at docs/api/
 (cd assets && yarn install --frozen-lockfile)
 ./target/release/sig site build            # _site/, served under /sig/
 ./target/release/sig site build --base / --out /tmp/site   # for a local server
@@ -28,6 +28,7 @@ mix docs                                   # the ExDoc output it copies (while E
 | Former routes | `lib/sig_web/router.ex` and `redirect_controller.ex`, led through the port ledger to their pages (`views::redirects`) |
 | Documentation | `README.md`, `MVP.md`, `AGENTS.md`, `CLAUDE.md` (the `@documents` of the documentation controller), `docs/requirements`, `docs/ideas`, `docs/garden`, `LICENSE.md` |
 | Labs | `share/labs/labs.yaml`, the scenario catalogue the labs pages held as module attributes |
+| Rust API reference | `target/doc` (`--docs`), the rustdoc of the workspace; its index lists `crates/*/Cargo.toml` |
 | Coverage | `cover/cobertura.xml`, the report CI's `elixir` job uploads; `pages.yml` downloads it from the same run (absent locally: the page says so) |
 
 ## Modules
@@ -38,7 +39,8 @@ mix docs                                   # the ExDoc output it copies (while E
 | `facts` | `Sig.Site.Facts` | every derived number |
 | `providers` | `Sig.Site.Facts.providers/1` | the catalogue from `share/osint/providers/*.yaml` |
 | `adrs` | `Sig.Site.Adrs` | discovery, title, status, Markdown to HTML with links rewritten |
-| `assets` | `Sig.Site.Assets`, `SigWeb.SwaggerController` | ExDoc copy, stylesheet, scripts, Swagger UI (served from the site, "Try it out" on GET), `sig_core.wasm`, federation data |
+| `assets` | `Sig.Site.Assets`, `SigWeb.SwaggerController` | stylesheet, scripts, Swagger UI (served from the site, "Try it out" on GET), `sig_core.wasm`, federation data |
+| `rustdoc` | new (replaces the ExDoc copy) | the workspace's crates, the rustdoc copied to `docs/api/` with the implementors files rustdoc omits, the index page `docs/api/` |
 | `pages` | `Sig.Site.Pages` and the EEx templates | minijinja templates in `templates/*.html.jinja` |
 | `link_check` | `Sig.Site.LinkCheck` | every internal `href`/`src` and fragment must resolve under the base |
 | `port` | new | the ledger shaped for `port/` and the landing's "Port to Rust" section |
@@ -74,6 +76,8 @@ mix docs                                   # the ExDoc output it copies (while E
   blackboard.
 - `search/` (and the navbar's search): `api/search.json` searched with `bb.search` in the
   browser, a chip per index.
+- `docs/api/`: the Rust API reference, the rustdoc of every crate with an index of the crates;
+  the link check covers its pages too (a source page's line range `#12-34` names line 12).
 - `quality/`: coverage from CI's Cobertura report, the tests declared per place, the ledger;
   `api/quality.json`.
 - `404.html` and the redirects: a former Phoenix route without parameters redirects to its page;
@@ -83,8 +87,8 @@ mix docs                                   # the ExDoc output it copies (while E
 
 `cargo test -p sig-site`: unit tests per module, and `tests/build.rs`, a whole build on
 `fixture` (every page, the link check, derived numbers against their sources, the port page
-against its JSON, a broken ExDoc link, a bad revision). Where Node, curl, the yarn packages and
-the ExDoc output are present it also runs the real build and `tests/sig_core_harness.mjs` on
+against its JSON, a broken rustdoc link, a bad revision). Where Node, curl, the yarn packages
+and the rustdoc output (`target/doc`) are present it also runs the real build and `tests/sig_core_harness.mjs` on
 the built module (`SIG_SITE_FULL=1` makes their absence a failure). The Playwright suite in
 `e2e/` judges the served site (`port.spec.ts`, `blackboard.spec.ts`, `osint.spec.ts`,
 `labs.spec.ts`, `docs.spec.ts`, `search.spec.ts`, `quality.spec.ts`, `redirects.spec.ts` and the

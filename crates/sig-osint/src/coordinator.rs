@@ -13,9 +13,9 @@
 //!   `prioritized` (one provider at a time by descending priority, while time is left). An
 //!   unknown strategy searches as `all` and is reported as given.
 //! * A provider's timeout is its `provider_timeouts` entry bounded by the phase's; one that
-//!   outlives it is `timeout` with "Provider search timed out after <ms>ms"; one still running
+//!   outlives it is `timeout` with "Provider search timed out after `<ms>`ms"; one still running
 //!   at the phase deadline is `timeout` with "Search timed out"; one that crashes is `error`
-//!   with "Provider crashed: <reason>".
+//!   with "Provider crashed: `<reason>`".
 //! * Assembly: each provider's results capped at `max_results_per_provider`, tagged with
 //!   `__provider__` in provider order, deduplicated by `id`, else `ico`, else the whole
 //!   result (when `deduplicate`); the metadata basic, or full with `include_metadata`.

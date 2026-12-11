@@ -56,7 +56,7 @@ pub fn files(dir: &Path, keep: &dyn Fn(&str) -> bool) -> Vec<PathBuf> {
     found
 }
 
-/// Like [`files`], dot entries included (for the built site, whose `.nojekyll` and ExDoc
+/// Like [`files`], dot entries included (for the built site, whose `.nojekyll` and rustdoc
 /// files are all served).
 pub fn all_files(dir: &Path, keep: &dyn Fn(&str) -> bool) -> Vec<PathBuf> {
     let mut found = vec![];

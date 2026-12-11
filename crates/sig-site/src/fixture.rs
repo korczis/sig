@@ -1,5 +1,5 @@
 //! A copy of this repository's site inputs with stand-ins for the toolchain (tailwind, the
-//! wasm build, the yarn packages, ExDoc), so a whole build runs in a test without Node, curl
+//! wasm build, the yarn packages, rustdoc), so a whole build runs in a test without Node, curl
 //! or the wasm32 target. Used by this crate's tests and sig-cli's.
 
 use crate::fsutil;
@@ -22,7 +22,7 @@ pub fn repo() -> PathBuf {
 }
 
 /// A fixture root in `dir`: the repository's inputs, stand-in scripts and packages, and a
-/// two-page ExDoc output at `<dir>/exdoc`. Returns the root.
+/// rustdoc output at `<dir>/rustdoc` with a page per crate. Returns the root.
 pub fn create(dir: &Path) -> Result<PathBuf, String> {
     let repo = repo();
     let root = dir.join("repo");
@@ -83,13 +83,23 @@ pub fn create(dir: &Path) -> Result<PathBuf, String> {
         &modules.join("swagger-ui-dist/swagger-ui.css"),
         "/* swagger */",
     )?;
-    // ExDoc is a dev dependency; a two-page stand-in with a relative link takes its place
-    let docs = dir.join("exdoc");
-    fsutil::write(&docs.join("index.html"), r#"<a href="Sig.html">Sig</a>"#)?;
-    fsutil::write(
-        &docs.join("Sig.html"),
-        r##"<a href="index.html#top">i</a>"##,
-    )?;
+    // what `cargo doc --no-deps --workspace` writes, in small: a page per crate with a link
+    // to a shared file and to a line range of a source page
+    let docs = dir.join("rustdoc");
+    fsutil::write(&docs.join("static.files/rustdoc.js"), "/* rustdoc */")?;
+    for c in crate::rustdoc::crates(&root)? {
+        fsutil::write(
+            &docs.join(&c.doc).join("index.html"),
+            format!(
+                r##"<script src="../static.files/rustdoc.js"></script><h1 id="top">{}</h1><a href="../src/{0}/lib.rs.html#1-2">source</a>"##,
+                c.doc
+            ),
+        )?;
+        fsutil::write(
+            &docs.join(format!("src/{}/lib.rs.html", c.doc)),
+            "<a href=#1 id=1>1</a>\n<a href=#2 id=2>2</a>",
+        )?;
+    }
     Ok(root)
 }
 

@@ -9,7 +9,7 @@
 //! * a string with `{...}` is a **template** whose placeholders are paths (null renders "");
 //! * a string starting with `=` is a **literal** (`=ARES`); numbers, booleans and null are
 //!   literals too;
-//! * a one-operator map is an **operation** (`{join: [...], sep: " "}`), listed in [`Op`].
+//! * a one-operator map is an **operation** (`{join: [...], sep: " "}`), listed in `Op`.
 
 use crate::markup;
 use indexmap::IndexMap;

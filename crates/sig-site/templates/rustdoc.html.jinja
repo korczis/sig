@@ -1,0 +1,24 @@
+{% import "components" as c %}
+<section class="bg-gray-50 px-4 py-8 lg:px-6 dark:bg-gray-900">
+  <div class="mx-auto max-w-screen-xl">
+    {{ c.header([["Documentation", "docs/"], ["Rust API reference", "docs/api/"]], "Rust API reference", "The rustdoc of every crate of the Rust workspace, written by cargo doc --no-deps --workspace from the commit this site was built from. It replaced the ExDoc reference of the Elixir application when that application was retired.") }}
+    <dl class="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">
+      {{ c.stat("crates", facts.crates|length, 'data-rustdoc-stat="crates"') }}
+      {{ c.stat("Rust tests declared", facts.rust_tests, 'data-rustdoc-stat="tests"') }}
+    </dl>
+    <div class="mb-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      {% for k in facts.crates %}
+      <div data-crate="{{ k.package }}" class="flex flex-col rounded-lg border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+        <h2 class="mb-1 text-xl font-bold text-gray-900 dark:text-white"><a href="{{ u("docs/api/" ~ k.doc ~ "/") }}" class="hover:underline">{{ k.package }}</a></h2>
+        <p class="mb-2 font-mono text-xs text-gray-600 dark:text-gray-300">{{ k.kind }} {{ k.doc }}</p>
+        <p class="mb-4 grow text-gray-600 dark:text-gray-300">{{ k.description }}</p>
+        <p class="flex flex-wrap gap-4 text-sm font-medium">
+          <a href="{{ u("docs/api/" ~ k.doc ~ "/") }}" class="text-primary-700 hover:underline dark:text-primary-300">rustdoc</a>
+          <a href="{{ tree(k.path) }}" class="text-primary-700 hover:underline dark:text-primary-300">Source</a>
+        </p>
+      </div>
+      {% endfor %}
+    </div>
+    <p class="text-sm text-gray-600 dark:text-gray-300">Every link of these pages is checked when the site is built, and the build fails on a broken one. The documentation is built with warnings as errors (<code class="font-mono">RUSTDOCFLAGS=-D warnings</code>), so an intra-doc link that names nothing does not reach this site.</p>
+  </div>
+</section>

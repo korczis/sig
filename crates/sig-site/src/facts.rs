@@ -33,6 +33,8 @@ pub struct Facts {
     pub rust_tests: usize,
     pub liveview_routes: usize,
     pub llm_backends: Vec<String>,
+    /// The workspace's crates, as the Rust API reference lists them.
+    pub crates: Vec<crate::rustdoc::Crate>,
 }
 
 /// The repository's URL: the workspace manifest's `repository`.
@@ -43,7 +45,7 @@ pub fn derive(root: &Path) -> Result<Facts, String> {
     derive_with(root, None)
 }
 
-/// [`derive`], naming `revision` (checked) instead of deriving it.
+/// [`derive()`], naming `revision` (checked) instead of deriving it.
 pub fn derive_with(root: &Path, revision: Option<&str>) -> Result<Facts, String> {
     let providers = providers::catalogue(root)?;
     let lib = root.join("lib");
@@ -70,6 +72,7 @@ pub fn derive_with(root: &Path, revision: Option<&str>) -> Result<Facts, String>
         )?,
         liveview_routes: liveview_routes(&fsutil::read(&lib.join("sig_web/router.ex"))?),
         llm_backends: llm_backends(&lib)?,
+        crates: crate::rustdoc::crates(root)?,
     })
 }
 

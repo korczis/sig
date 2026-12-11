@@ -1,8 +1,8 @@
 //! The site's files that are not pages: the stylesheet compiled by the pinned tailwind CLI
 //! with the Flowbite plugin (`assets/css/site.css`, `scripts/tailwind.sh`), Flowbite's own
 //! built bundle, the site's scripts (`assets/js/site/`), Swagger UI from `swagger-ui-dist`,
-//! `sig_core.wasm` built by `scripts/wasm.sh`, the federation data the wasm demo reads, and
-//! the ExDoc output.
+//! `sig_core.wasm` built by `scripts/wasm.sh` and the federation data the wasm demo reads. The
+//! Rust API reference is [`crate::rustdoc`].
 //!
 //! Every script is served from the site itself: no CDN.
 
@@ -26,44 +26,6 @@ const SWAGGER_FILES: [&str; 2] = ["swagger-ui-bundle.js", "swagger-ui.css"];
 pub struct Wasm {
     pub bytes: usize,
     pub sha256: String,
-}
-
-/// The project version ExDoc documents: `version:` of `mix.exs` while the Elixir application
-/// exists, else this crate's.
-pub fn project_version(root: &Path) -> Result<String, String> {
-    let mix = root.join("mix.exs");
-    if !mix.exists() {
-        return Ok(env!("CARGO_PKG_VERSION").into());
-    }
-    let text = fsutil::read(&mix)?;
-    regex::Regex::new(r#"(?m)^\s*version:\s*"([^"]+)""#)
-        .unwrap()
-        .captures(&text)
-        .map(|c| c[1].to_string())
-        .ok_or_else(|| format!("{}: no version", mix.display()))
-}
-
-/// Copies the ExDoc output in `source` (written by `mix docs`) to `dest`, and writes the
-/// `docs_config.js` every ExDoc page loads (hexdocs serves it; ExDoc does not write it): one
-/// version, the project's, at `url`.
-pub fn copy_docs(source: &Path, dest: &Path, url: &str, version: &str) -> Result<(), String> {
-    if !source.join("index.html").is_file() {
-        return Err(format!(
-            "no ExDoc output in {}: run `mix docs` first",
-            source.display()
-        ));
-    }
-    fsutil::copy_tree(source, dest)?;
-    // the key order ExDoc's own docs_config.js has
-    let nodes = format!(
-        "[{{\"version\":{},\"url\":{}}}]",
-        json!(format!("v{version}")),
-        json!(url)
-    );
-    fsutil::write(
-        &dest.join("docs_config.js"),
-        format!("var versionNodes = {nodes};\n"),
-    )
 }
 
 /// Compiles `assets/css/site.css` into `<out>/assets/site.css` with the pinned tailwind CLI
@@ -169,29 +131,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_missing_exdoc_output_fails_with_the_remedy() {
-        let tmp = tempfile::tempdir().unwrap();
-        let e =
-            copy_docs(&tmp.path().join("nowhere"), &tmp.path().join("x"), "/", "1").unwrap_err();
-        assert!(e.contains("run `mix docs` first"), "{e}");
-    }
-
-    #[test]
-    fn docs_are_copied_with_their_version_config() {
-        let tmp = tempfile::tempdir().unwrap();
-        let src = tmp.path().join("doc");
-        fsutil::write(&src.join("index.html"), "<p>i</p>").unwrap();
-        fsutil::write(&src.join("dist/app.js"), "x").unwrap();
-        let dest = tmp.path().join("out/docs/api");
-        copy_docs(&src, &dest, "/sig/docs/api/", "0.2.2").unwrap();
-        assert!(dest.join("dist/app.js").is_file());
-        assert_eq!(
-            fsutil::read(&dest.join("docs_config.js")).unwrap(),
-            "var versionNodes = [{\"version\":\"v0.2.2\",\"url\":\"/sig/docs/api/\"}];\n"
-        );
-    }
-
-    #[test]
     fn missing_site_packages_fail_with_the_remedy() {
         let tmp = tempfile::tempdir().unwrap();
         let e = scripts(tmp.path(), &tmp.path().join("y")).unwrap_err();
@@ -212,29 +151,6 @@ mod tests {
             "{e}"
         );
         assert!(run(Path::new("/nonexistent-dir"), "x.sh", &[]).is_err());
-    }
-
-    #[test]
-    fn the_project_version_comes_from_mix_exs_else_this_crate() {
-        let tmp = tempfile::tempdir().unwrap();
-        assert_eq!(
-            project_version(tmp.path()).unwrap(),
-            env!("CARGO_PKG_VERSION")
-        );
-        fsutil::write(
-            &tmp.path().join("mix.exs"),
-            "  def project do\n    [version: \"9\"]\n",
-        )
-        .unwrap();
-        assert!(project_version(tmp.path())
-            .unwrap_err()
-            .contains("no version"));
-        fsutil::write(
-            &tmp.path().join("mix.exs"),
-            "[\n      version: \"1.2.3\",\n]\n",
-        )
-        .unwrap();
-        assert_eq!(project_version(tmp.path()).unwrap(), "1.2.3");
     }
 
     #[test]

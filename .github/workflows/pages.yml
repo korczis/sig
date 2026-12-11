@@ -31,16 +31,13 @@ jobs:
 
   # `sig site build` (crates/sig-site): the pages, the ledger of `sig port status`, tailwind with
   # the Flowbite plugin (scripts/tailwind.sh, pinned by .tailwind-version), the yarn packages
-  # (Flowbite, Swagger UI), sig_core.wasm from scripts/wasm.sh, and every internal link checked
-  # under /sig/. Elixir is left only for ExDoc (`mix docs`, MIX_ENV=dev, where ExDoc lives),
-  # whose output the site serves at docs/api/; the Mix cache keeps the tailwind CLI too.
+  # (Flowbite, Swagger UI), sig_core.wasm from scripts/wasm.sh, the workspace's rustdoc served
+  # at docs/api/, and every internal link checked under /sig/.
   build:
     name: Build the site
     needs: ci
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    env:
-      MIX_ENV: dev
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -76,26 +73,12 @@ jobs:
           restore-keys: cargo-site-${{ runner.os }}-${{ env.RUST_VERSION }}-
       - name: The sig CLI (release)
         run: cargo build --release --locked -p sig-cli
-      - uses: erlef/setup-beam@v1
-        id: beam
-        with:
-          version-file: .tool-versions
-          version-type: strict
-      - name: Cache deps and _build
-        uses: actions/cache@v6
-        with:
-          path: |
-            deps
-            _build
-          key: >-
-            mix-dev-${{ runner.os }}-${{ steps.beam.outputs.otp-version }}-${{
-            steps.beam.outputs.elixir-version }}-${{ hashFiles('mix.lock') }}
-          restore-keys: |
-            mix-dev-${{ runner.os }}-${{ steps.beam.outputs.otp-version }}-${{ steps.beam.outputs.elixir-version }}-
-      - name: Dependencies
-        run: mix deps.get
-      - name: ExDoc (priv/static/docs/api)
-        run: mix docs
+      # The Rust API reference the site serves at docs/api/ (crates/sig-site/src/rustdoc.rs); a
+      # warning (an intra-doc link that names nothing) fails the build
+      - name: rustdoc of the workspace (target/doc)
+        run: cargo doc --no-deps --workspace --locked
+        env:
+          RUSTDOCFLAGS: -D warnings
       # The quality page (quality/) shows the coverage of this commit: the Cobertura report the
       # elixir job of the CI above uploaded in this same run (crates/sig-site/src/views/quality.rs)
       - name: The coverage report of this commit's CI
@@ -104,7 +87,7 @@ jobs:
           name: coverage
           path: cover
       - name: Build the site (base /sig/)
-        run: ./target/release/sig site build --out _site --base /sig/ --docs priv/static/docs/api
+        run: ./target/release/sig site build --out _site --base /sig/ --docs target/doc
       - name: The site names the commit it was built from
         run: test "$(cat _site/revision.txt)" = "$GITHUB_SHA"
       - name: The built sig_core.wasm answers every function of sig-core.mjs

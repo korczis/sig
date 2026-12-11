@@ -48,6 +48,17 @@ const ASSET_SELECTOR = [
 const NO_FETCH_RELS = new Set(['preconnect', 'dns-prefetch', 'canonical', 'alternate', 'me']);
 // Fragments that are application state or browser built-ins, not element ids.
 const STATE_FRAGMENT = /^(?:$|top$|[/!]|.*[=&])/;
+// A line range of a rustdoc source page (`lib.rs.html#12-34`): its script highlights the lines
+// from the element of the first one (`id="12"`).
+const LINE_RANGE = /^(\d+)-\d+$/;
+
+/**
+ * Whether a page with these ids has the element a fragment names. A browser tries the fragment
+ * decoded and as the link spells it (rustdoc writes `id="impl-From%3CT%3E-for-T"`).
+ */
+export function fragmentResolves(ids: Set<string>, decoded: string, raw: string): boolean {
+  return [decoded, raw].some((f) => ids.has(f) || ids.has(LINE_RANGE.exec(f)?.[1] ?? ''));
+}
 const MAX_URLS = 20_000;
 /**
  * A 5xx or a network failure is retried this many times, after these pauses: a CDN edge that
@@ -96,7 +107,7 @@ async function visit(page: Page, url: string): Promise<Visit> {
     const type = (await response?.headerValue('content-type')) ?? '';
     const html = type.includes('text/html');
     if (!html) return { status, html, links: [], assets: [], ids: new Set(), errors };
-    // Pages that build their links in script (ExDoc's sidebar, Swagger UI) finish after `load`.
+    // Pages that build their links in script (rustdoc's sidebar, Swagger UI) finish after `load`.
     await page.waitForLoadState('networkidle', { timeout: 8_000 }).catch(() => {});
     const found = await page.evaluate(
       ({ assetSelector, noFetch }) => {
@@ -166,7 +177,7 @@ export async function crawl(
   const queue: { url: string; page: boolean; inside: boolean }[] = [];
   const problems: Problem[] = [];
   const idsByPage = new Map<string, Set<string>>();
-  const fragments: { target: string; fragment: string; from: string }[] = [];
+  const fragments: { target: string; fragment: string; raw: string; from: string }[] = [];
   const pages: string[] = [];
   const resources: string[] = [];
   const outside: string[] = [];
@@ -196,7 +207,8 @@ export async function crawl(
     const k = key(url);
     refer(k, from);
     if (url.hash.length > 1 && !asAsset) {
-      fragments.push({ target: k, fragment: decodeURIComponent(url.hash.slice(1)), from });
+      const raw = url.hash.slice(1);
+      fragments.push({ target: k, fragment: decodeURIComponent(raw), raw, from });
     }
     if (seen.has(k)) return;
     if (seen.size >= MAX_URLS) {
@@ -262,10 +274,10 @@ export async function crawl(
 
   // A link to `page#id` resolves only when that page has the id.
   const missing = new Map<string, Set<string>>();
-  for (const { target, fragment, from } of fragments) {
+  for (const { target, fragment, raw, from } of fragments) {
     if (STATE_FRAGMENT.test(fragment)) continue;
     const ids = idsByPage.get(target);
-    if (!ids || ids.has(fragment)) continue;
+    if (!ids || fragmentResolves(ids, fragment, raw)) continue;
     const k = `${target}#${fragment}`;
     if (!missing.has(k)) missing.set(k, new Set());
     missing.get(k)!.add(from);

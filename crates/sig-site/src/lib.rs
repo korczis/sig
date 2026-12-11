@@ -3,13 +3,13 @@
 //! It writes a complete site: the landing page with numbers derived from the repository
 //! ([`facts`]), the provider catalogue as a page (its JSON is the API's `api/osint/providers.json`), the static JSON
 //! API the host hands in ([`Options::api`]: `sig api build`'s files, its OpenAPI document
-//! among them) with Swagger UI over it, the ADRs of both collections ([`adrs`]), the ExDoc
-//! output under `docs/api/`, an interactive demo of `sig_core.wasm`, the port ledger page
+//! among them) with Swagger UI over it, the ADRs of both collections ([`adrs`]), the
+//! workspace's rustdoc under `docs/api/` ([`rustdoc`]), an interactive demo of `sig_core.wasm`, the port ledger page
 //! (`port/`), a live blackboard on the wasm core (`blackboard/`), the pages of [`views`] (the
 //! OSINT search, the labs and traits, the documentation, the site search, the quality page and
 //! the former routes' redirects), `revision.txt` (the commit) and `.nojekyll`. Every internal link is
-//! checked against the output under the base path ([`link_check`]), the ExDoc pages included:
-//! a broken one fails the build.
+//! checked against the output under the base path ([`link_check`]), the rustdoc pages
+//! included: a broken one fails the build.
 //!
 //! Nothing here asks the BEAM: what the Elixir `mix site.build` it replaces read from the
 //! running application (provider registry, router, LLM backend modules) is read from files,
@@ -25,6 +25,7 @@ pub mod link_check;
 pub mod pages;
 pub mod port;
 pub mod providers;
+pub mod rustdoc;
 pub mod views;
 
 use serde::Serialize;
@@ -35,7 +36,8 @@ use std::path::{Path, PathBuf};
 /// The base path GitHub Pages serves the site under.
 pub const DEFAULT_BASE: &str = "/sig/";
 
-/// What to build. `docs` is the ExDoc output; `ledger` the port ledger
+/// What to build. `docs` is the rustdoc output (`cargo doc --no-deps --workspace`); `ledger`
+/// the port ledger
 /// (`sig.port.ledger/v1`), which the host computes in-process.
 #[derive(Debug, Clone)]
 pub struct Options {
@@ -55,13 +57,13 @@ pub struct Options {
 
 impl Options {
     /// The defaults of `sig site build` for a repository root: `_site`, `/sig/`,
-    /// `priv/static/docs/api`.
+    /// `target/doc`.
     pub fn new(root: &Path, ledger: Value) -> Options {
         Options {
             root: root.to_path_buf(),
             out: root.join("_site"),
             base: DEFAULT_BASE.into(),
-            docs: root.join("priv/static/docs/api"),
+            docs: root.join("target/doc"),
             ledger,
             revision: None,
             api: BTreeMap::new(),
@@ -94,12 +96,7 @@ pub fn build(opts: &Options) -> Result<Summary, String> {
     let mut facts = facts::derive_with(&opts.root, opts.revision.as_deref())?;
     facts.set_openapi(openapi);
     let federation = assets::federation(&opts.root)?;
-    assets::copy_docs(
-        &opts.docs,
-        &out.join("docs/api"),
-        &format!("{base}docs/api/"),
-        &assets::project_version(&opts.root)?,
-    )?;
+    rustdoc::copy(&opts.docs, &out.join("docs/api"), &facts.crates)?;
     assets::stylesheet(&opts.root, out)?;
     assets::scripts(&opts.root, out)?;
     let wasm = assets::wasm(&opts.root, out)?;
@@ -118,8 +115,7 @@ pub fn build(opts: &Options) -> Result<Summary, String> {
     let written = pages::write_all(&ctx, out)?;
     write_data(out, &facts, &federation, &opts.api)?;
 
-    // every page, ExDoc's included: an extras link to a file ExDoc does not publish points at
-    // its GitHub URL in the Markdown source, so a relative one that names nothing is a defect
+    // every page, rustdoc's included: a relative link that names nothing is a defect
     link_check::ensure(&link_check::run(out, &base)?)?;
 
     Ok(Summary {

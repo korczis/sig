@@ -6,8 +6,10 @@
 //! must not climb above the site root. A directory link resolves to its `index.html`. A path
 //! must spell each file's name in its exact case, as GitHub Pages serves it. A fragment (`page.html#section`, or `#section` on the same page) must equal the `id` (or the
 //! `name` of an `<a>`) of an element of the target HTML page; `#` and `#top` mean the top of
-//! the page, and a fragment holding `=` is page state a script reads (`providers/#status=live`),
-//! not an element. Links with a scheme (`https:`, `mailto:`, `data:`) and protocol-relative
+//! the page, a fragment holding `=` is page state a script reads (`providers/#status=live`),
+//! not an element, and a line range of a rustdoc source page (`lib.rs.html#12-34`) names the
+//! element of its first line (`id="12"`). An id may be spelled as the link spells it or
+//! percent-decoded (rustdoc writes `id="impl-From%3CT%3E-for-T"`), as a browser tries both. Links with a scheme (`https:`, `mailto:`, `data:`) and protocol-relative
 //! links leave the site and are not followed, but an `http:` or `https:` URL must parse (a
 //! Markdown autolink that swallowed a quote, `http://localhost:4000%22`, does not).
 
@@ -148,10 +150,13 @@ fn decode(s: &str) -> String {
         .into_owned()
 }
 
-fn split(link: &str) -> (String, String) {
+/// The decoded path of a link and its fragment's spellings: decoded, then as written when that
+/// differs. No fragment gives none.
+fn split(link: &str) -> (String, Vec<String>) {
     let (before, fragment) = match link.split_once('#') {
-        Some((b, f)) => (b, decode(f)),
-        None => (link, String::new()),
+        Some((b, f)) if decode(f) != f => (b, vec![decode(f), f.to_string()]),
+        Some((b, f)) => (b, vec![f.to_string()]),
+        None => (link, vec![]),
     };
     let path = before.split('?').next().unwrap_or("");
     (decode(path), fragment)
@@ -177,7 +182,7 @@ fn external_ok(link: &str) -> bool {
 fn target_ok(
     files: &BTreeSet<String>,
     segments: Vec<String>,
-    fragment: &str,
+    fragment: &[String],
     pages: &BTreeMap<String, Page>,
 ) -> bool {
     let mut parts: Vec<String> = vec![];
@@ -211,11 +216,26 @@ fn target_ok(
 }
 
 /// A fragment is checked on HTML pages only.
-fn fragment_ok(rel: &str, fragment: &str, pages: &BTreeMap<String, Page>) -> bool {
-    if fragment.is_empty() || fragment == "top" || fragment.contains('=') {
+fn fragment_ok(rel: &str, spellings: &[String], pages: &BTreeMap<String, Page>) -> bool {
+    let Some(decoded) = spellings.first() else {
+        return true;
+    };
+    if decoded.is_empty() || decoded == "top" || decoded.contains('=') {
         return true;
     }
-    pages.get(rel).is_none_or(|p| p.ids.contains(fragment))
+    let first_line = |f: &str| -> String {
+        match f.split_once('-') {
+            Some((a, b)) if is_line(a) && is_line(b) => a.to_string(),
+            _ => f.to_string(),
+        }
+    };
+    pages
+        .get(rel)
+        .is_none_or(|p| spellings.iter().any(|f| p.ids.contains(&first_line(f))))
+}
+
+fn is_line(s: &str) -> bool {
+    !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit())
 }
 
 #[cfg(test)]
@@ -233,6 +253,11 @@ mod tests {
         .unwrap();
         fsutil::write(&out.join("x.css"), "").unwrap();
         fsutil::write(
+            &out.join("src.html"),
+            r#"<a href=#3 id=3>3</a><h2 id="impl-A%3CT%3E">i</h2><h2 id="b c">b</h2>"#,
+        )
+        .unwrap();
+        fsutil::write(
             &out.join("index.html"),
             r##"
 <a href="/b/a/">ok</a> <a href="a/">ok</a> <link href="x.css"> <a href="#top">ok</a>
@@ -245,6 +270,8 @@ mod tests {
 <a href="x.css#any">not HTML</a> <a href="a/#status=live">page state</a>
 <a href="X.css">wrong case</a> <a href="A/">wrong case</a> <a href="/b/a/INDEX.html">case</a> <a href="http://localhost:4000%22">unparseable</a>
 <a href="/b/">root</a> <a href="./a/index.html">dot</a> <a href="data:text/plain,x">data</a>
+<a href="src.html#3-9">line range</a> <a href="src.html#4-9">no line 4</a> <a href="src.html#3-x">no range</a>
+<a href="src.html#impl-A%3CT%3E">encoded id</a> <a href="src.html#b%20c">decoded id</a> <a href="src.html#x%3C">no id</a>
 "##,
         )
         .unwrap();
@@ -266,7 +293,10 @@ mod tests {
                 "X.css",
                 "a/#nope",
                 "http://localhost:4000%22",
-                "nope.png"
+                "nope.png",
+                "src.html#3-x",
+                "src.html#4-9",
+                "src.html#x%3C"
             ]
         );
     }

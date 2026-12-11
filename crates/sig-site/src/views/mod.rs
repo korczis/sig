@@ -1,6 +1,6 @@
 //! The pages that replace the Phoenix app's LiveViews (wave 3 of the port, ADR 0004): each
 //! submodule derives what its page shows from the repository and names, in its `port:`
-//! marker, the Elixir modules it replaces. [`derive`] reads the repository once;
+//! marker, the Elixir modules it replaces. [`derive()`] reads the repository once;
 //! [`pages`] renders every page and data file from that.
 
 pub mod docs;
@@ -53,7 +53,7 @@ fn jv<T: Serialize>(value: T) -> Jv {
     Jv::from(minijinja::value::Serde(value))
 }
 
-/// What the pages of this module render from, derived by [`derive`].
+/// What the pages of this module render from, derived by [`derive()`].
 #[derive(Debug, Default)]
 pub struct Data {
     /// Where every former Phoenix route went (the 404 page's table and the redirects).

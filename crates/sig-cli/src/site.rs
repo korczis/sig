@@ -8,9 +8,10 @@
 //! ```
 //!
 //! Defaults: the repository (`$SIG_ROOT`, else this checkout), `_site` under it, `/sig/`, and
-//! the ExDoc output `priv/static/docs/api`. Needs the site packages (`yarn install` in
-//! `assets/`), Rust with the `wasm32-unknown-unknown` target and Node (`scripts/wasm.sh`),
-//! curl (`scripts/tailwind.sh` fetches the pinned tailwind CLI once) and the ExDoc output.
+//! the rustdoc output `target/doc`. Needs the site packages (`yarn install` in `assets/`),
+//! Rust with the `wasm32-unknown-unknown` target and Node (`scripts/wasm.sh`), curl
+//! (`scripts/tailwind.sh` fetches the pinned tailwind CLI once) and the workspace's rustdoc
+//! (`cargo doc --no-deps --workspace`).
 //! Exit 0 built, 1 a build failure (a broken internal link among them), 2 usage.
 
 use std::path::PathBuf;
@@ -99,7 +100,7 @@ fn build(mut opts: sig_site::Options) -> Result<String, String> {
         "site: {} (base {}, revision {})\n  pages: {}, ADRs: {}\n  providers: {} ({} live, \
          {} stub)\n  API: {} files, {} operations (api/openapi.json), checked against \
          their schemas\n  sig_core.wasm: {} bytes\n  port: {}% done (ported or dropped)\n  \
-         every internal link of the site resolves, the ExDoc pages included\n",
+         every internal link of the site resolves, the rustdoc pages included\n",
         s.out.display(),
         s.base,
         s.facts.revision,

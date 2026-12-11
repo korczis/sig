@@ -147,6 +147,12 @@ jobs:
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Tests
         run: cargo test --workspace --locked
+      # The Rust API reference the Pages site serves at docs/api/: a warning fails it here, before
+      # the deploy builds the same documentation
+      - name: rustdoc (warnings are errors)
+        run: cargo doc --no-deps --workspace --locked
+        env:
+          RUSTDOCFLAGS: -D warnings
       # The wave-4 ports of the Mix governance tasks (share/port/map.yaml). `mix docs.validate
       # --strict` and `mix docs.sync --check` stay in the elixir job until Elixir retires
       # (port wave 5); both must pass meanwhile. A debug build, so it reuses what Tests compiled.
