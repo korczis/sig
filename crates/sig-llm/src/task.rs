@@ -9,6 +9,7 @@
 //!
 //! port: Sig.CallerBoundTask
 
+#[cfg(not(target_arch = "wasm32"))]
 use crate::error::Error;
 
 /// Run `work` with a deadline.
