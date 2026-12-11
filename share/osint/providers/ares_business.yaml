@@ -23,6 +23,10 @@ features: [entity_search, exact_match, relationship_mapping, address_search, leg
 authentication: none
 cost: free
 live: true
+# Example queries a reader can try (the controller's generate_example_queries/1).
+example_queries:
+  - {type: ico_search, query: "70994226", description: Search by IČO for České dráhy (Czech Railways)}
+  - {type: name_search, query: ČEZ, description: Search by company name for ČEZ energy company}
 search:
   max_results: 100
   max_results_cap: 1000

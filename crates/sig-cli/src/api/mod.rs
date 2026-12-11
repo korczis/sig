@@ -197,7 +197,12 @@ pub fn schemas() -> Map<String, Value> {
     for (k, s) in [
         ("last_updated", nullable("string")),
         ("terms_url", nullable("string")),
-        ("example_queries", json!({"type": "array"})),
+        (
+            "example_queries",
+            json!({"type": "array", "items": {"type": "object", "required": ["query"],
+                "properties": {"type": {"type": "string"}, "query": {"type": "string"},
+                               "description": {"type": "string"}}}}),
+        ),
     ] {
         detail["properties"][k] = s;
     }
@@ -453,6 +458,9 @@ mod tests {
         assert_eq!(ares["operations"], json!(["search", "entity"]));
         assert_eq!(ares["authentication"], "none");
         assert_eq!(ares["example_queries"], json!([]));
+        let business = &all["api/osint/providers/ares_business.json"];
+        assert_eq!(business["example_queries"][0]["query"], "70994226");
+        assert_eq!(business["example_queries"][1]["type"], "name_search");
         assert_eq!(all["api/health.json"]["commit"].as_str().unwrap().len(), 40);
         let index = &all["api/index.json"];
         let listed: Vec<&str> = index["files"]
