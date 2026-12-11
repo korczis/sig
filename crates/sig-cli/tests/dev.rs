@@ -979,14 +979,6 @@ fn c11b_a_provider_verifies_by_reachability_and_each_reference_never_a_value() {
         )],
         &[],
     );
-    // verify orders its checks with AlgoGlyph, which a hosted CI runner does not have
-    let algoglyph = std::env::var("HOME")
-        .map(|h| Path::new(&h).join(".local/share/algoglyph/current/algoglyph-mcp.mjs"))
-        .unwrap();
-    if !algoglyph.exists() || Command::new("node").arg("--version").output().is_err() {
-        eprintln!("skip: AlgoGlyph not installed");
-        return;
-    }
     let cfg = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../share/config.example.yaml");
     std::fs::copy(cfg, fx.home.join("config.yaml")).unwrap();
     scan(&fx);

@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SIG: a private receptionist that answers from documented knowledge</title>
+    <meta
+      name="description"
+      content="SIG is the owner's private receptionist. It answers questions about the owner and their projects from the documented knowledge of their repositories, keeps public, personal and client domains apart, and drafts replies that the owner approves."
+    />
+    <meta name="sig-commit" content="{{commit}}" />
+    <script>
+      if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        document.documentElement.classList.add('dark');
+      }
+    </script>
+    <link rel="stylesheet" href="assets/site.css" />
+  </head>
+  <body class="bg-white antialiased dark:bg-gray-900">
+    <header>
+      <nav
+        class="border-b border-gray-200 bg-white px-4 py-2.5 lg:px-6 dark:border-gray-700 dark:bg-gray-800"
+        aria-label="Main"
+      >
+        <div class="mx-auto flex max-w-screen-xl flex-wrap items-center justify-between">
+          <a href="./" class="flex items-center">
+            <span
+              class="mr-3 flex h-8 w-8 items-center justify-center rounded-lg bg-primary-700 text-sm font-bold text-white"
+              aria-hidden="true"
+              >S</span
+            >
+            <span class="self-center whitespace-nowrap text-xl font-semibold text-gray-900 dark:text-white"
+              >SIG</span
+            >
+          </a>
+          <div class="flex items-center gap-3 lg:order-2">
+            <a
+              href="https://github.com/korczis/sig"
+              class="rounded-lg bg-primary-700 px-4 py-2 text-sm font-medium text-white hover:bg-primary-800 focus:outline-none focus:ring-4 focus:ring-primary-300 dark:bg-primary-600 dark:hover:bg-primary-700 dark:focus:ring-primary-800"
+              >Source</a
+            >
+            <button
+              data-collapse-toggle="main-menu"
+              type="button"
+              class="inline-flex items-center rounded-lg p-2 text-sm text-gray-500 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-gray-200 lg:hidden dark:text-gray-400 dark:hover:bg-gray-700 dark:focus:ring-gray-600"
+              aria-controls="main-menu"
+              aria-expanded="false"
+            >
+              <span class="sr-only">Open the menu</span>
+              <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                <path
+                  fill-rule="evenodd"
+                  d="M3 5a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 10a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 15a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z"
+                  clip-rule="evenodd"
+                ></path>
+              </svg>
+            </button>
+          </div>
+          <div class="hidden w-full items-center justify-between lg:order-1 lg:flex lg:w-auto" id="main-menu">
+            <ul class="mt-4 flex flex-col font-medium lg:mt-0 lg:flex-row lg:space-x-8">
+              <li>
+                <a
+                  href="#what"
+                  class="block rounded-sm py-2 pr-4 pl-3 text-gray-700 hover:bg-gray-50 lg:p-0 lg:hover:bg-transparent lg:hover:text-primary-700 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white lg:dark:hover:bg-transparent"
+                  >What it does</a
+                >
+              </li>
+              <li>
+                <a
+                  href="#how"
+                  class="block rounded-sm py-2 pr-4 pl-3 text-gray-700 hover:bg-gray-50 lg:p-0 lg:hover:bg-transparent lg:hover:text-primary-700 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white lg:dark:hover:bg-transparent"
+                  >How it works</a
+                >
+              </li>
+              <li>
+                <a
+                  href="#status"
+                  class="block rounded-sm py-2 pr-4 pl-3 text-gray-700 hover:bg-gray-50 lg:p-0 lg:hover:bg-transparent lg:hover:text-primary-700 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white lg:dark:hover:bg-transparent"
+                  >Status</a
+                >
+              </li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main>
+      <section class="bg-white dark:bg-gray-900">
+        <div class="mx-auto max-w-screen-xl px-4 py-8 lg:px-6 lg:py-16">
+          <div class="max-w-screen-md">
+            <h1
+              class="mb-4 text-4xl font-extrabold leading-none tracking-tight text-gray-900 md:text-5xl dark:text-white"
+            >
+              A private receptionist that answers from documented knowledge
+            </h1>
+            <p class="mb-6 text-lg font-normal text-gray-600 lg:text-xl dark:text-gray-300">
+              SIG answers the people who ask about its owner and the owner's projects: visitors,
+              enquiries and calls. It answers from what the owner's repositories document about
+              themselves, not from a model's improvisation, and it drafts the reply for the owner
+              to approve.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section id="what" class="bg-gray-50 dark:bg-gray-800">
+        <div class="mx-auto max-w-screen-xl px-4 py-8 sm:py-16 lg:px-6">
+          <div class="mb-8 max-w-screen-md lg:mb-16">
+            <h2 class="mb-4 text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white">
+              What it does
+            </h2>
+            <p class="text-gray-600 sm:text-xl dark:text-gray-300">
+              One persona, one knowledge base, and the owner in control of every reply.
+            </p>
+          </div>
+          <div class="space-y-8 md:grid md:grid-cols-2 md:gap-12 md:space-y-0 lg:grid-cols-3">
+            <div>
+              <div
+                class="mb-4 flex h-10 w-10 items-center justify-center rounded-full bg-primary-100 lg:h-12 lg:w-12 dark:bg-primary-900"
+                aria-hidden="true"
+              >
+                <svg class="h-5 w-5 text-primary-700 lg:h-6 lg:w-6 dark:text-primary-300" fill="currentColor" viewBox="0 0 20 20">
+                  <path d="M9 4.804A7.968 7.968 0 005.5 4c-1.255 0-2.443.29-3.5.804v10A7.969 7.969 0 015.5 14c1.669 0 3.218.51 4.5 1.385A7.962 7.962 0 0114.5 14c1.255 0 2.443.29 3.5.804v-10A7.968 7.968 0 0014.5 4c-1.255 0-2.443.29-3.5.804V12a1 1 0 11-2 0V4.804z"></path>
+                </svg>
+              </div>
+              <h3 class="mb-2 text-xl font-bold text-gray-900 dark:text-white">Answers from documented knowledge</h3>
+              <p class="text-gray-600 dark:text-gray-300">
+                Its knowledge base is the Majordomus <code>.ai/</code> layer each repository keeps:
+                why it exists, its decisions, its plan and its curated notes. Every fact in an
+                answer names the file it comes from.
+              </p>
+            </div>
+            <div>
+              <div
+                class="mb-4 flex h-10 w-10 items-center justify-center rounded-full bg-primary-100 lg:h-12 lg:w-12 dark:bg-primary-900"
+                aria-hidden="true"
+              >
+                <svg class="h-5 w-5 text-primary-700 lg:h-6 lg:w-6 dark:text-primary-300" fill="currentColor" viewBox="0 0 20 20">
+                  <path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd"></path>
+                </svg>
+              </div>
+              <h3 class="mb-2 text-xl font-bold text-gray-900 dark:text-white">Keeps domains apart</h3>
+              <p class="text-gray-600 dark:text-gray-300">
+                Public, personal and client knowledge are separate domains. A client's knowledge
+                reaches only that client's answers, and a client is never named in public.
+              </p>
+            </div>
+            <div>
+              <div
+                class="mb-4 flex h-10 w-10 items-center justify-center rounded-full bg-primary-100 lg:h-12 lg:w-12 dark:bg-primary-900"
+                aria-hidden="true"
+              >
+                <svg class="h-5 w-5 text-primary-700 lg:h-6 lg:w-6 dark:text-primary-300" fill="currentColor" viewBox="0 0 20 20">
+                  <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z"></path>
+                  <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z"></path>
+                </svg>
+              </div>
+              <h3 class="mb-2 text-xl font-bold text-gray-900 dark:text-white">Drafts, never sends</h3>
+              <p class="text-gray-600 dark:text-gray-300">
+                SIG writes a draft and stops. Sending is the owner's step, taken outside SIG, and
+                recorded afterwards.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="how" class="bg-white dark:bg-gray-900">
+        <div class="mx-auto max-w-screen-xl px-4 py-8 sm:py-16 lg:px-6">
+          <div class="mb-8 max-w-screen-md">
+            <h2 class="mb-4 text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white">
+              How it works
+            </h2>
+            <p class="text-gray-600 sm:text-xl dark:text-gray-300">
+              SIG owns identity and permission. It reuses two existing platforms through their
+              public surfaces instead of reimplementing them.
+            </p>
+          </div>
+          <ol class="relative border-s border-gray-200 dark:border-gray-700">
+            <li class="ms-4 mb-8">
+              <h3 class="text-lg font-semibold text-gray-900 dark:text-white">An intent arrives</h3>
+              <p class="text-gray-600 dark:text-gray-300">
+                An intent is data: what it may read, what it produces, and its steps as Rhai
+                functions. A new kind of request needs no new code.
+              </p>
+            </li>
+            <li class="ms-4 mb-8">
+              <h3 class="text-lg font-semibold text-gray-900 dark:text-white">The owner's grant decides what it may read</h3>
+              <p class="text-gray-600 dark:text-gray-300">
+                Without a grant nothing runs. The readable domains are what the intent asks for and
+                the owner grants, nothing more.
+              </p>
+            </li>
+            <li class="ms-4 mb-8">
+              <h3 class="text-lg font-semibold text-gray-900 dark:text-white">AlgoGlyph orders the steps</h3>
+              <p class="text-gray-600 dark:text-gray-300">
+                A deterministic topological sort over the intent's step graph, which SIG checks
+                independently before it runs anything.
+              </p>
+            </li>
+            <li class="ms-4">
+              <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Majordomus governs the run</h3>
+              <p class="text-gray-600 dark:text-gray-300">
+                Every run is a Majordomus task with a scope and a verification command, and every
+                decision is a redacted evidence line.
+              </p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section id="status" class="bg-gray-50 dark:bg-gray-800">
+        <div class="mx-auto max-w-screen-xl px-4 py-8 sm:py-16 lg:px-6">
+          <div class="max-w-screen-md">
+            <h2 class="mb-4 text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white">Status</h2>
+            <p class="mb-4 text-gray-600 sm:text-xl dark:text-gray-300">
+              The runtime works today: a pure Rust core that also runs as a wasm32 module, the
+              <code>sig</code> command line, and a first intent that drafts a Slack proposal end to
+              end through Majordomus and AlgoGlyph. Answering from the <code>.ai/</code> layers is
+              the next piece.
+            </p>
+            <a
+              href="https://github.com/korczis/sig/blob/main/README.md"
+              class="inline-flex items-center font-medium text-primary-700 hover:underline dark:text-primary-300"
+              >Read the README</a
+            >
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="bg-white dark:bg-gray-900">
+      <div class="mx-auto flex max-w-screen-xl flex-col items-center p-4 text-center md:p-8 lg:p-10">
+        <p class="text-sm text-gray-600 dark:text-gray-300">
+          SIG, MIT licence. Built from commit
+          <a
+            id="commit"
+            class="font-mono text-primary-700 hover:underline dark:text-primary-300"
+            href="https://github.com/korczis/sig/commit/{{commit}}"
+            >{{commit_short}}</a
+          >.
+        </p>
+      </div>
+    </footer>
+
+    <script src="assets/flowbite.min.js"></script>
+  </body>
+</html>

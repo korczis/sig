@@ -29,18 +29,14 @@ jobs:
     permissions:
       contents: read
 
-  # `sig site build` (crates/sig-site): the pages, the ledger of `sig port status`, tailwind with
-  # the Flowbite plugin (scripts/tailwind.sh, pinned by .tailwind-version), the yarn packages
-  # (Flowbite, Swagger UI), sig_core.wasm from scripts/wasm.sh, and every internal link checked
-  # under /sig/. Elixir is left only for ExDoc (`mix docs`, MIX_ENV=dev, where ExDoc lives),
-  # whose output the site serves at docs/api/; the Mix cache keeps the tailwind CLI too.
+  # scripts/site.sh: the page (site/index.html), its stylesheet compiled by the tailwind CLI that
+  # .tailwind-version pins (scripts/tailwind.sh), Flowbite's JS from site/yarn.lock, and
+  # revision.txt and api/health.json naming the commit, which verify.yml requires production to serve.
   build:
     name: Build the site
     needs: ci
     runs-on: ubuntu-latest
-    timeout-minutes: 40
-    env:
-      MIX_ENV: dev
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -50,65 +46,13 @@ jobs:
         run: |
           test "v$(cat .node-version)" = "$(node --version)" \
             || { echo "node $(node --version) is not .node-version $(cat .node-version)"; exit 1; }
-      - name: Yarn (the packageManager of assets/package.json)
-        run: |
-          yarn_version="$(node -p 'require("./assets/package.json").packageManager.split("@")[1]')"
-          npm install --global "yarn@$yarn_version"
-          test "$(yarn --version)" = "$yarn_version"
-      - name: JavaScript packages from assets/yarn.lock
-        run: cd assets && yarn install --frozen-lockfile --non-interactive
-      - name: Rust toolchain from .tool-versions, with the wasm32 target
-        run: |
-          rust="$(awk '$1 == "rust" {print $2}' .tool-versions)"
-          test -n "$rust" || { echo ".tool-versions pins no rust"; exit 1; }
-          rustup toolchain install "$rust" --profile minimal --target wasm32-unknown-unknown --no-self-update
-          rustup default "$rust"
-          test "$(rustc --version | cut -d' ' -f2)" = "$rust"
-          echo "RUST_VERSION=$rust" >> "$GITHUB_ENV"
-      - name: Cache cargo registry and target
-        uses: actions/cache@v6
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: cargo-site-${{ runner.os }}-${{ env.RUST_VERSION }}-${{ hashFiles('Cargo.lock') }}
-          restore-keys: cargo-site-${{ runner.os }}-${{ env.RUST_VERSION }}-
-      - name: The sig CLI (release)
-        run: cargo build --release --locked -p sig-cli
-      - uses: erlef/setup-beam@v1
-        id: beam
-        with:
-          version-file: .tool-versions
-          version-type: strict
-      - name: Cache deps and _build
-        uses: actions/cache@v6
-        with:
-          path: |
-            deps
-            _build
-          key: >-
-            mix-dev-${{ runner.os }}-${{ steps.beam.outputs.otp-version }}-${{
-            steps.beam.outputs.elixir-version }}-${{ hashFiles('mix.lock') }}
-          restore-keys: |
-            mix-dev-${{ runner.os }}-${{ steps.beam.outputs.otp-version }}-${{ steps.beam.outputs.elixir-version }}-
-      - name: Dependencies
-        run: mix deps.get
-      - name: ExDoc (priv/static/docs/api)
-        run: mix docs
-      # The quality page (quality/) shows the coverage of this commit: the Cobertura report the
-      # elixir job of the CI above uploaded in this same run (crates/sig-site/src/views/quality.rs)
-      - name: The coverage report of this commit's CI
-        uses: actions/download-artifact@v8
-        with:
-          name: coverage
-          path: cover
-      - name: Build the site (base /sig/)
-        run: ./target/release/sig site build --out _site --base /sig/ --docs priv/static/docs/api
+          command -v yarn >/dev/null || npm install --global yarn@1.22.22
+      - name: Flowbite (site/yarn.lock)
+        run: yarn --cwd site install --frozen-lockfile --non-interactive
+      - name: Build the page (served under /sig/)
+        run: ./scripts/site.sh _site "$GITHUB_SHA"
       - name: The site names the commit it was built from
         run: test "$(cat _site/revision.txt)" = "$GITHUB_SHA"
-      - name: The built sig_core.wasm answers every function of sig-core.mjs
-        run: node crates/sig-site/tests/sig_core_harness.mjs _site/wasm/sig_core.wasm _site/wasm/federation.json
       - name: Upload the site
         uses: actions/upload-artifact@v7
         with:

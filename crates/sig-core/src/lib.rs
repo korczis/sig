@@ -5,13 +5,6 @@
 //! * [`draft`]: message composition from a template and policy-cleared facts.
 //! * [`redact`]: token shapes and the home directory out of anything recorded.
 //! * [`plan`]: dependency edges of declared steps and independent verification of an order.
-//! * `bb.*` operations: the Blackboard ([`sig_blackboard`]), one live board per name.
-//! * `osint.*` operations: the OSINT core ([`sig_osint`]): providers, query normalisation,
-//!   request plans, response parsing and result merging.
-//! * `llm.*` operations: LLM access ([`sig_llm::ops`]): requests, responses, breakers, retry
-//!   decisions and the test backend; no network, no key.
-//! * `agents.*` operations: the agents ([`sig_agents::ops`]): traits, requirements, plans,
-//!   a coordination run on an in-memory Blackboard, the chat.
 
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -22,9 +15,8 @@ mod wasm;
 
 pub mod dev;
 
-/// The contract version of [`eval`]'s request and answer shapes. 2 added the `osint.*`
-/// operations; every operation of 1 is unchanged.
-pub const CONTRACT: u32 = 2;
+/// The contract version of [`eval`]'s request and answer shapes.
+pub const CONTRACT: u32 = 1;
 
 /// One retrieved value with its provenance: which source, which domain, how obtained.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -304,18 +296,6 @@ enum Request {
 /// One JSON request in, one JSON answer out: the whole core behind a single entry point, the
 /// same natively and through the wasm32 C ABI.
 pub fn eval(request: &str) -> Result<String, String> {
-    if let Some(answer) = blackboard::route(request) {
-        return answer;
-    }
-    if let Some(answer) = route_prefix(request, "osint.", sig_osint::eval) {
-        return answer;
-    }
-    if let Some(answer) = route_prefix(request, "llm.", sig_llm::ops::eval) {
-        return answer;
-    }
-    if let Some(answer) = route_prefix(request, "agents.", sig_agents::ops::eval) {
-        return answer;
-    }
     let req: Request = serde_json::from_str(request).map_err(|e| format!("bad_request: {e}"))?;
     let answer: Value = match req {
         Request::Read {
@@ -355,40 +335,6 @@ pub fn eval(request: &str) -> Result<String, String> {
         }
     };
     Ok(answer.to_string())
-}
-
-/// Route a request whose `op` starts with `prefix` to a crate's JSON surface.
-fn route_prefix(
-    request: &str,
-    prefix: &str,
-    eval: fn(&Value) -> Result<Value, String>,
-) -> Option<Result<String, String>> {
-    let req: Value = serde_json::from_str(request).ok()?;
-    if !req.get("op")?.as_str()?.starts_with(prefix) {
-        return None;
-    }
-    Some(eval(&req).map(|a| a.to_string()))
-}
-
-mod blackboard {
-    //! The Blackboard behind `eval`: every `bb.*` request goes to `sig_blackboard::ops`, the
-    //! boards living for the life of the module (a page in the browser, a process natively).
-    //! Kept in its own section; the other operations are untouched.
-
-    use serde_json::Value;
-    use sig_blackboard::ops::{eval, Boards};
-    use std::sync::Mutex;
-
-    static BOARDS: Mutex<Boards> = Mutex::new(Boards::new());
-
-    pub fn route(request: &str) -> Option<Result<String, String>> {
-        let req: Value = serde_json::from_str(request).ok()?;
-        if !req.get("op")?.as_str()?.starts_with("bb.") {
-            return None;
-        }
-        let mut boards = BOARDS.lock().unwrap_or_else(|e| e.into_inner());
-        Some(eval(&mut boards, &req).map(|a| a.to_string()))
-    }
 }
 
 #[cfg(test)]
@@ -515,42 +461,6 @@ mod tests {
         let out: Value = serde_json::from_str(&eval(&req.to_string()).unwrap()).unwrap();
         assert_eq!(out["decision"], "deny");
         assert!(eval("{\"op\":\"nope\"}").is_err());
-        assert!(eval("{\"op\":\"osint.nope\"}").is_err());
-        let ico: Value =
-            serde_json::from_str(&eval(r#"{"op":"osint.normalize","query":"00177041"}"#).unwrap())
-                .unwrap();
-        assert_eq!(ico["ico_checksum"], true);
         assert_eq!(sha256_hex(b"abc").len(), 64);
-    }
-
-    #[test]
-    fn eval_routes_bb_ops_to_a_live_board() {
-        let call =
-            |v: Value| -> Value { serde_json::from_str(&eval(&v.to_string()).unwrap()).unwrap() };
-        let put = call(json!({"op": "bb.put", "board": "core-test", "now": 1000,
-                              "doc": {"bb_id": "chat", "value": {"text": "hi"}}}));
-        assert_eq!(put["ok"], true);
-        let id = put["doc"]["id"].as_str().unwrap();
-        let got = call(json!({"op": "bb.get", "board": "core-test", "id": id}));
-        assert_eq!(got["doc"]["value"]["text"], "hi");
-        assert!(eval("{\"op\":\"bb.nope\"}").is_err());
-    }
-
-    #[test]
-    fn eval_routes_llm_ops_to_the_pure_llm_core() {
-        let call = |v: serde_json::Value| -> serde_json::Value {
-            serde_json::from_str(&eval(&v.to_string()).unwrap()).unwrap()
-        };
-        let req = call(json!({"op": "llm.request", "backend": "anthropic", "prompt": "Hi"}));
-        assert_eq!(
-            req["request"]["url"],
-            "https://api.anthropic.com/v1/messages"
-        );
-        let done = call(json!({"op": "llm.complete", "prompt": "hello"}));
-        assert_eq!(done["response"]["content"], "Hi there!");
-        assert!(eval("{\"op\":\"llm.nope\"}").is_err());
-        let plan = call(json!({"op": "agents.assign", "task": {"agents": ["a"]},
-                               "pool": [{"id": "a", "template": "analyst"}]}));
-        assert_eq!(plan["agents"], json!(["a"]));
     }
 }
