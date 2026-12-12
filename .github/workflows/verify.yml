@@ -3,8 +3,9 @@ name: Verify production
 # Proves, from a GitHub runner (another host than the server, as a reader sees it), that GitHub
 # Pages serves the given commit and that the SIG page works in a real browser: e2e/ requires the
 # served commit (revision.txt, api/health.json, the footer link), checks the content and the menu
-# at desktop and phone widths, no console error, and WCAG 2.2 AA in light and dark. It passes on
-# its exit code alone.
+# at desktop and phone widths, no console error, and WCAG 2.2 AA in light and dark, and validates
+# every file of the static API against api/openapi.json (e2e/tests/api.spec.ts). It passes on its
+# exit code alone.
 #
 # Called by pages.yml after every deploy; run by hand to check production at any time:
 #   gh workflow run verify.yml -f sha="$(git rev-parse origin/main)" \
@@ -84,7 +85,7 @@ jobs:
       - name: Install Chromium
         working-directory: e2e
         run: npx playwright install --with-deps chromium
-      - name: Production checks (commit, content, menu, axe)
+      - name: Production checks (commit, content, menu, axe, API)
         working-directory: e2e
         run: yarn test
       - name: Upload the Playwright report

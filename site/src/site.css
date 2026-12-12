@@ -2,7 +2,8 @@
  * The SIG page on GitHub Pages: Tailwind CSS v4 + Flowbite 4
  *
  * Compiled by scripts/site.sh with the tailwind CLI that `.tailwind-version` pins
- * (scripts/tailwind.sh) into `_site/assets/site.css`. It scans only the page and Flowbite.
+ * (scripts/tailwind.sh) into `_site/assets/site.css`. It scans only the page, its script (ask.js)
+ * and Flowbite.
  * ============================================================================= */
 
 @import "tailwindcss" source(none);
@@ -13,6 +14,7 @@
 @plugin "flowbite/plugin";
 
 @source "../index.html";
+@source "./ask.js";
 @source "../node_modules/flowbite";
 
 /* Dark mode follows the `dark` class on <html>, which the page sets from the system preference */

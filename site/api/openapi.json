@@ -1,0 +1,144 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "SIG static API",
+    "version": "1",
+    "summary": "The static JSON files the SIG page publishes, each built from one commit.",
+    "description": "Every file under api/ of https://korczis.github.io/sig/ is a path of this document, and every path is a file: scripts/api.mjs refuses a build where they differ. CI and the production check (verify.yml) validate each file against the schema of its 200 response with the Playwright suite (e2e/tests/api.spec.ts). The files are static: GET only, no parameters, no authentication.",
+    "license": { "name": "MIT", "identifier": "MIT" }
+  },
+  "servers": [{ "url": "https://korczis.github.io/sig", "description": "GitHub Pages (production)" }],
+  "paths": {
+    "/api/health.json": {
+      "get": {
+        "operationId": "getHealth",
+        "summary": "The commit the page was built from",
+        "description": "A production check compares this commit with the one it expects, as it does revision.txt.",
+        "responses": {
+          "200": {
+            "description": "The build",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Health" } } }
+          }
+        }
+      }
+    },
+    "/api/knowledge.json": {
+      "get": {
+        "operationId": "getKnowledge",
+        "summary": "This repository's own public .ai layer, as knowledge records",
+        "description": "Built by scripts/knowledge.sh: `sig know scan` over the .ai/ tree of the commit, and nothing else; scripts/api.mjs refuses any layer but this repository's and any record that is not public. The page's Ask SIG ranks these records in the browser with sig_core.wasm (op know.search).",
+        "responses": {
+          "200": {
+            "description": "The public knowledge records",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Knowledge" } } }
+          }
+        }
+      }
+    },
+    "/api/openapi.json": {
+      "get": {
+        "operationId": "getOpenApi",
+        "summary": "This document",
+        "responses": {
+          "200": {
+            "description": "The OpenAPI 3.1 document of api/",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/OpenApi" } } }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Commit": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{40}$",
+        "description": "A git commit of https://github.com/korczis/sig, 40 hex digits"
+      },
+      "Health": {
+        "type": "object",
+        "required": ["status", "commit"],
+        "additionalProperties": false,
+        "properties": {
+          "status": { "const": "ok" },
+          "commit": { "$ref": "#/components/schemas/Commit" }
+        }
+      },
+      "Knowledge": {
+        "type": "object",
+        "required": ["schema", "repository", "commit", "domain", "records"],
+        "additionalProperties": false,
+        "properties": {
+          "schema": { "const": "sig/knowledge/v1" },
+          "repository": { "const": "https://github.com/korczis/sig" },
+          "commit": { "$ref": "#/components/schemas/Commit" },
+          "domain": { "const": "public", "description": "Every record is public: the build refuses any other" },
+          "records": { "type": "array", "minItems": 1, "items": { "$ref": "#/components/schemas/Record" } }
+        }
+      },
+      "Record": {
+        "type": "object",
+        "description": "One document of the .ai layer, as sig-core's know.parse reads it",
+        "required": ["id", "kind", "title", "summary", "text", "path"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "minLength": 1, "description": "The front matter's id, else the path" },
+          "kind": { "type": "string", "minLength": 1, "description": "adr, rule, context, knowledge, milestone, issue, document, data or the front matter's kind" },
+          "title": { "type": "string" },
+          "summary": { "type": "string" },
+          "text": { "type": "string" },
+          "path": { "type": "string", "pattern": "^\\.ai/repo/", "description": "The document's path in the repository at the commit" }
+        }
+      },
+      "OpenApi": {
+        "type": "object",
+        "required": ["openapi", "info", "paths"],
+        "properties": {
+          "openapi": { "type": "string", "pattern": "^3\\.1\\.\\d+$" },
+          "info": {
+            "type": "object",
+            "required": ["title", "version"],
+            "properties": { "title": { "type": "string" }, "version": { "type": "string" } }
+          },
+          "paths": {
+            "type": "object",
+            "minProperties": 1,
+            "propertyNames": { "pattern": "^/api/[a-z0-9-]+\\.json$" },
+            "additionalProperties": {
+              "type": "object",
+              "required": ["get"],
+              "additionalProperties": false,
+              "properties": {
+                "get": {
+                  "type": "object",
+                  "required": ["responses"],
+                  "properties": {
+                    "responses": {
+                      "type": "object",
+                      "required": ["200"],
+                      "properties": {
+                        "200": {
+                          "type": "object",
+                          "required": ["content"],
+                          "properties": {
+                            "content": {
+                              "type": "object",
+                              "required": ["application/json"],
+                              "properties": {
+                                "application/json": { "type": "object", "required": ["schema"] }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
