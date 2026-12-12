@@ -7,6 +7,9 @@
 //!                                 $SIG_HOME/know/index.json
 //! sig know layers                 repositories with their domain and record counts
 //! sig know rollback               restore the previous index
+//! sig ask <question> [--audience DOMAIN] [--limit N]
+//!                                 the top facts for a question, each with its file, from the
+//!                                 layers whose domain flows to the audience (`ask.rs`)
 //! ```
 //!
 //! What is read: only files `git ls-files .ai/repo` lists in a repository that has
@@ -14,6 +17,7 @@
 //! name is a secret name, never a symbolic link, never a linked worktree. Each repository is
 //! in one domain (`domains.rs`); a client's repository is never classified anything else.
 
+pub mod ask;
 mod domains;
 pub mod index;
 
@@ -30,6 +34,9 @@ pub const USAGE: &str = "usage:
   sig know layers
   sig know rollback";
 
+pub const ASK_USAGE: &str = "usage:
+  sig ask <question> [--audience DOMAIN] [--limit N]";
+
 /// Files larger than this are not knowledge; they are reported unreadable.
 const MAX_READ: u64 = 1 << 20;
 
@@ -41,6 +48,38 @@ pub fn main(home: &Path, share: &Path, args: &[String]) -> Result<Value, String>
         Some("rollback") => index::rollback(home)?,
         _ => return Err(USAGE.into()),
     };
+    Ok(redact(v))
+}
+
+/// `sig ask <question>... [--audience DOMAIN] [--limit N]`: the words of the question may come
+/// as one argument or several; the audience is `public` unless named.
+pub fn ask_cmd(home: &Path, args: &[String]) -> Result<Value, String> {
+    let (mut words, mut audience, mut limit) = (vec![], ask::DEFAULT_AUDIENCE, ask::DEFAULT_LIMIT);
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        match a.as_str() {
+            "--audience" => audience = it.next().ok_or("--audience needs a domain")?,
+            "--limit" => limit = ask::limit(it.next().map(String::as_str))?,
+            f if f.starts_with("--") => return Err(format!("unknown argument {f}\n{ASK_USAGE}")),
+            w => words.push(w),
+        }
+    }
+    let question = words.join(" ");
+    if question.trim().is_empty() {
+        return Err(ASK_USAGE.into());
+    }
+    let cfg = config::load(home)?;
+    let bound = ask::Bound {
+        domains: &cfg.domains,
+        audience,
+        readable: None,
+    };
+    bound.check()?;
+    let answer = ask::ask(&bound, &index::read(home)?, &question, limit)?;
+    let run = host::run_id();
+    host::Evidence::open(home, &run).record(ask::evidence("know.ask", &answer));
+    let mut v = json!(answer);
+    v["run"] = json!(run);
     Ok(redact(v))
 }
 

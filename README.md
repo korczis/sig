@@ -10,8 +10,9 @@ records this, and https://korczis.github.io/sig/ explains it. A worker, person o
 at [AGENTS.md](AGENTS.md) (Claude Code at [CLAUDE.md](CLAUDE.md)), which leads to the rules
 under `.ai/`.
 
-Answering from the `.ai/` layers is the next piece. What runs today is the runtime below it
-and the knowledge base it will answer from (`sig know`).
+What runs today: the runtime below the receptionist, the knowledge base it answers from
+(`sig know`), and the answer itself, the top facts for a question with the file each comes
+from, bounded by the audience (`sig ask`).
 
 ## The runtime
 
@@ -151,6 +152,33 @@ directory: nested repositories, worktrees skipped, `.ai/local`, untracked, secre
 linked files never read, deterministic output, an idempotent rescan that writes nothing under
 the root, rollback, the default `personal`, a glob to a client domain, a client repository
 mapped to public refused, and an unknown domain refused.
+
+### Asking (`sig ask`)
+
+```sh
+sig ask <question> [--audience DOMAIN] [--limit N]   # the top facts, each with its file
+```
+
+`sig ask` reads the index `sig know scan` wrote and returns the best facts for the question
+(`sig-core`'s `know.search`, BM25; default 5, at most 50), each with the file it comes from:
+`path` (the repository's path under its root, then the file's), `root`, `repo`, `domain`,
+`kind`, `id`, `title`, `score` and the terms it matched; `fact` is the record's summary, else
+its title.
+
+- **Audience:** a domain the private config declares, `public` unless named. Only layers whose
+  domain lists the audience in `flows_to` are read, so a personal record never reaches a public
+  answer and a client's record reaches only that client.
+- **Refusals are reported, never silently dropped:** `refused` lists every domain that was not
+  read with its reason (`flow_denied`, `domain_undeclared`, or `read_denied` under an intent's
+  grant) and its layer and record counts. A client domain that is not the audience is reported
+  by its class, `client`, so an answer never names one client to anyone else.
+- **Evidence:** every answer is a line in `evidence/<run>.jsonl` with each fact's file and
+  domain and every refusal; the question is kept only as its SHA-256.
+
+`crates/sig-cli/tests/know.rs` (`k12` to `k15`) proves it on invented layers in a temporary
+directory: a personal record never reaches a public audience, a client record reaches only its
+client (another client is refused by class), every fact names a file that exists, a domain the
+configuration no longer declares is refused, and the arguments are checked.
 
 ### Setup
 

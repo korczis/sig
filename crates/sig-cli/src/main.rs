@@ -9,6 +9,8 @@
 //! sig dev <scan|list|inspect|doctor|diff|capabilities|activate|verify|rollback>
 //!                                   the SIG Dev Federation (see `dev/mod.rs`)
 //! sig know <scan|layers|rollback>   the knowledge base from the `.ai/repo` layers (see `know/mod.rs`)
+//! sig ask <question> [--audience DOMAIN] [--limit N]
+//!                                   the top facts with their files, bounded by the audience
 //! ```
 
 mod config;
@@ -28,7 +30,8 @@ const USAGE: &str = "usage:
   sig record <run> <step> <outcome> [key=value ...]
   sig evidence <run>
   sig dev <scan|list|inspect|doctor|diff|capabilities|activate|verify|rollback>
-  sig know <scan|layers|rollback>";
+  sig know <scan|layers|rollback>
+  sig ask <question> [--audience DOMAIN] [--limit N]";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -41,6 +44,7 @@ fn main() -> ExitCode {
         Some("evidence") => evidence(&home, &args[1..]),
         Some("dev") => dev::main(&home, &share(), &args[1..]),
         Some("know") => know::main(&home, &share(), &args[1..]),
+        Some("ask") => know::ask_cmd(&home, &args[1..]),
         _ => Err(USAGE.into()),
     };
     match result {

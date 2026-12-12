@@ -9,13 +9,13 @@
 
 use crate::config::Config;
 use crate::dev::spec::glob;
+use sig_core::policy::Domains;
 
 pub const DEFAULT: &str = "personal";
 
-fn is_client(cfg: &Config, domain: &str) -> bool {
+pub fn is_client(domains: &Domains, domain: &str) -> bool {
     domain == "client"
-        || cfg
-            .domains
+        || domains
             .get(domain)
             .is_some_and(|d| d.class.as_deref() == Some("client"))
 }
@@ -37,7 +37,7 @@ pub fn validate(cfg: &Config) -> Result<(), String> {
         ));
     }
     for (j, c) in rules.iter().enumerate() {
-        if !is_client(cfg, &c.domain) {
+        if !is_client(&cfg.domains, &c.domain) {
             continue;
         }
         if let Some((i, r)) = rules[..j]
@@ -65,7 +65,7 @@ pub fn classify(cfg: &Config, repo: &str) -> Result<String, String> {
         .map_or(DEFAULT, |r| r.domain.as_str());
     if let Some(c) = rules
         .iter()
-        .find(|r| is_client(cfg, &r.domain) && r.domain != first && glob(&r.glob, repo))
+        .find(|r| is_client(&cfg.domains, &r.domain) && r.domain != first && glob(&r.glob, repo))
     {
         return Err(format!(
             "client_to_{first}: repository {repo} matches `{}` -> {} (a client domain) but an \
