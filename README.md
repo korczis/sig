@@ -223,6 +223,15 @@ from the private `$SIG_HOME`, is read: `scripts/api.test.mjs` proves it with a c
 every line of `api.mjs` to run), and `e2e/tests/api.spec.ts` validates every `api/` file against
 its schema in CI and on production.
 
+**Ask SIG** (the page's `#ask` section, `site/src/ask.js`) answers a typed question in the
+browser: it loads `assets/sig_core.wasm` (sig-core built by `scripts/wasm.sh`) and
+`api/knowledge.json`, ranks the records with the core's `know.search` op (BM25), and shows the
+best record as the answer and every hit as a Flowbite card citing its file at the built commit.
+The question lives in the address (`?q=`), so a link reopens the answer and Back returns to the
+previous one; no server or language model takes part, and only public records are read.
+`e2e/tests/ask.spec.ts` types a question at 1280 and 390 px, light and dark, checks the citations,
+WCAG 2.2 AA and the console, and requires every line of `ask.js` to run (V8 coverage).
+
 ```sh
 just site        # build _site/ with api/ (needs `yarn --cwd site install` once, and cargo)
 just site-check  # build, the API builder's tests, then the Playwright suite against :8099
