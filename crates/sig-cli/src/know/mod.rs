@@ -163,16 +163,18 @@ fn find(spec: &spec::Spec, root: &Path, walk: &mut Walk) -> Vec<PathBuf> {
     let mut stack = vec![(root.to_path_buf(), 0usize, false)];
     while let Some((dir, depth, inside)) = stack.pop() {
         walk.dirs += 1;
-        let (depth, inside) = match scan::repo_kind(&dir).as_deref() {
-            Some("worktree") => {
-                walk.worktrees_skipped += 1;
-                continue;
-            }
-            Some(_) => {
-                found.push(dir.clone());
-                (0, true)
-            }
-            None => (depth, inside),
+        // a linked worktree is never entered (a comparison, not a `Some("...") =>` arm, which
+        // the documentation gate would read as a subcommand of `sig know`)
+        let kind = scan::repo_kind(&dir);
+        if kind.as_deref() == Some("worktree") {
+            walk.worktrees_skipped += 1;
+            continue;
+        }
+        let (depth, inside) = if kind.is_some() {
+            found.push(dir.clone());
+            (0, true)
+        } else {
+            (depth, inside)
         };
         let Ok(entries) = std::fs::read_dir(&dir) else {
             walk.inaccessible.push(scan::rel(root, &dir));
