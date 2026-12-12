@@ -94,8 +94,46 @@ fn mapping(path: &str, yaml: &str, error: &str) -> Result<Mapping, String> {
     match serde_yaml::from_str::<Yaml>(yaml) {
         Ok(Yaml::Mapping(m)) => Ok(m),
         Ok(_) => Err(format!("{error}: {path}: not a mapping")),
-        Err(e) => Err(format!("{error}: {path}: {e}")),
+        Err(e) => lenient(yaml).ok_or_else(|| format!("{error}: {path}: {e}")),
     }
+}
+
+/// Majordomus reads front matter line by line: a top-level `key: value` takes the rest of the
+/// line as text, so a title with `: ` or a leading backtick, which YAML refuses, is still a
+/// field. The same reading, used only when the YAML parser refuses. Indented and `- ` lines
+/// belong to the key above and carry no scalar, as does a flow list or map closed on its line.
+/// Still malformed: a top-level line that is not `key: value`, a value that opens a YAML flow
+/// or block it does not close on that line (`[`, `{`, `|`, `>`, `&`, `*`, `!`), and a quote
+/// that is never closed.
+fn lenient(yaml: &str) -> Option<Mapping> {
+    let mut m = Mapping::new();
+    for line in yaml.lines() {
+        if line.trim().is_empty() || line.starts_with(['#', ' ', '\t', '-']) {
+            continue;
+        }
+        let (key, value) = line.split_once(':')?;
+        if !key
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "_-.".contains(c))
+        {
+            return None;
+        }
+        let value = value.trim();
+        let value = match value.chars().next() {
+            None => continue,
+            // a flow list or map closed on its line (`tags: [a, b]`) carries no scalar
+            Some('[') if value.ends_with(']') => continue,
+            Some('{') if value.ends_with('}') => continue,
+            Some('[' | '{' | '|' | '>' | '&' | '*' | '!') => return None,
+            Some(q @ ('"' | '\'')) if value.len() > 1 && value.ends_with(q) => {
+                &value[1..value.len() - 1]
+            }
+            Some('"' | '\'') => return None,
+            Some(_) => value,
+        };
+        m.insert(Yaml::String(key.into()), Yaml::String(value.into()));
+    }
+    Some(m)
 }
 
 /// A scalar field as text: strings as written, numbers and booleans in their YAML spelling.
@@ -293,6 +331,45 @@ mod tests {
     /// The first `p.len()` bytes of `e`, so a mismatch prints the whole error.
     fn head<'a>(e: &'a str, p: &str) -> &'a str {
         e.get(..p.len()).unwrap_or(e)
+    }
+
+    #[test]
+    fn front_matter_yaml_refuses_is_read_line_by_line_as_majordomus_does() {
+        let r = parse(
+            ".ai/repo/adrs/0002-x.md",
+            "---\nschema: adr/v1\nid: adr-0002\nkind: adr\n# a comment\n\n\
+             title: SIG Dev Federation: a registry\ntags:\n  - sig\n- top\n\
+             statement: `yarn scan` runs gitleaks\ndescription: \"Before \"cleaning up\" files.\"\n\
+             version: '1'\ndepends_on: [project.x@1]\nmeta: {a: 1}\n---\n# Body\n",
+        )
+        .unwrap();
+        assert_eq!(
+            (r.id.as_str(), r.kind.as_str(), r.title.as_str()),
+            ("adr-0002", "adr", "SIG Dev Federation: a registry")
+        );
+        assert_eq!(r.summary, "Before \"cleaning up\" files.");
+        let s = parse(
+            "s.md",
+            "---\nkind: rule\nid: r\nversion: '2'\nstatement: `x`: y\n---\n",
+        )
+        .unwrap();
+        assert_eq!((s.id.as_str(), s.summary.as_str()), ("r@2", "`x`: y"));
+        // what the line reading does not make sense of stays malformed
+        for fm in [
+            "title: a: b\njust words\n",
+            "title: a: b\nbad key: x\n",
+            "title: a: b\nlist: [x\n",
+            "title: a: b\nmap: {x\n",
+            "title: a: b\nblock: |\n  text\n",
+            "title: a: b\nquote: \"never closed\n",
+            "title: a: b\nquote: \"\n",
+        ] {
+            let e = parse("m.md", &format!("---\n{fm}---\n")).unwrap_err();
+            assert_eq!(
+                head(&e, "malformed_front_matter: m.md:"),
+                "malformed_front_matter: m.md:"
+            );
+        }
     }
 
     #[test]

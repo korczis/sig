@@ -64,7 +64,7 @@ fn default_root() -> PathBuf {
     }
 }
 
-fn redact(v: Value) -> Value {
+pub fn redact(v: Value) -> Value {
     sig_core::redact::value(&v, std::env::var("HOME").ok().as_deref())
 }
 

@@ -46,3 +46,14 @@ capabilities:
 
 templates:
   slack.proposal: templates/slack.proposal.md
+
+# The knowledge base (`sig know scan`): the `.ai/repo` layers of the repositories under these
+# roots (default ~/dev). Each repository is in one domain: the first rule whose glob matches its
+# path under the root (`*` crosses `/`), else `personal`. A domain must be declared above. A
+# repository that a client-class rule matches is classified to that client only: a rule order
+# that would send it to public, personal or another client is refused.
+knowledge:
+  roots: ["~/dev"]
+  domains:
+    - { glob: "clients/*", domain: client }
+    - { glob: "public-site", domain: public }

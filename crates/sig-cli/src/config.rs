@@ -20,6 +20,27 @@ pub struct Config {
     /// Where intents live; the repository's `share/` when absent.
     #[serde(default)]
     pub share: Option<String>,
+    /// The knowledge base (`sig know`): which roots to read and each repository's domain.
+    #[serde(default)]
+    pub knowledge: Knowledge,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct Knowledge {
+    /// Directories whose repositories' `.ai/repo` layers are read; `~/dev` when empty.
+    #[serde(default)]
+    pub roots: Vec<String>,
+    /// Ordered: the first rule whose glob matches a repository's path under its root names
+    /// its domain; a repository no rule matches is `personal`.
+    #[serde(default)]
+    pub domains: Vec<DomainRule>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct DomainRule {
+    /// Shell-style, over the whole relative path; `*` crosses `/`.
+    pub glob: String,
+    pub domain: String,
 }
 
 #[derive(Debug, Clone, Deserialize, serde::Serialize)]
