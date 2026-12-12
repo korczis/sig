@@ -88,6 +88,22 @@ test('the menu reaches every section', async ({ page }, testInfo) => {
   );
 });
 
+test('the status names every capability SIG has', async ({ page }) => {
+  await page.goto('./#status');
+  const list = page.getByRole('list', { name: 'What SIG does' });
+  await expect(list).toBeVisible();
+  for (const name of [
+    'sig know',
+    'know.search',
+    'sig ask',
+    'receptionist.answer',
+    'sig dev',
+    'sig mcp',
+  ]) {
+    await expect(list.locator('code', { hasText: name }).first()).toBeVisible();
+  }
+});
+
 test('the page meets WCAG 2.2 AA and does not scroll sideways', async ({ page }, testInfo) => {
   await page.goto('./');
   if (testInfo.project.name === 'dark') await expect(page.locator('html')).toHaveClass(/dark/);

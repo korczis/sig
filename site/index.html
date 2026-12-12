@@ -315,11 +315,37 @@
             <h2 class="mb-4 text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white">Status</h2>
             <p class="mb-4 text-gray-600 sm:text-xl dark:text-gray-300">
               The runtime works today: a pure Rust core that also runs as a wasm32 module, the
-              <code>sig</code> command line, and a first intent that drafts a Slack proposal end to
+              <code>sig</code> command line, and intents that draft a Slack proposal or a reply end to
               end through Majordomus and AlgoGlyph. Ask SIG above answers from this repository's
-              public <code>.ai/</code> layer in your browser; answering from every layer, with the
-              domains kept apart, is the next piece.
+              public <code>.ai/</code> layer in your browser; on the owner's machine SIG answers from
+              every layer, with the domains kept apart.
             </p>
+            <ul id="capabilities" class="mb-6 space-y-3 text-gray-600 dark:text-gray-300" aria-label="What SIG does">
+              <li>
+                <code>sig know</code> reads the owner's <code>.ai</code> layers with
+                <code>know.parse</code> and gives each layer a domain: public, personal or a client.
+              </li>
+              <li>
+                <code>know.search</code> ranks the records for a question with BM25, the same in the
+                command line, over MCP and in this page.
+              </li>
+              <li>
+                <code>sig ask</code> answers with the file of every fact, reads only domains that flow
+                to the audience, and reports what it withheld.
+              </li>
+              <li>
+                <code>receptionist.answer</code> drafts a reply from the cited facts under a
+                Majordomus task, and never sends it.
+              </li>
+              <li>
+                <code>sig dev</code> keeps a registry of the owner's repositories, their toolchains
+                and capabilities, read without running anything, and verifies it in a fixed order.
+              </li>
+              <li>
+                <code>sig mcp</code> serves <code>know_search</code>, <code>know_ask</code> and
+                <code>know_layers</code> to AI clients over stdio, bounded by the audience.
+              </li>
+            </ul>
             <a
               href="https://github.com/korczis/sig/blob/main/README.md"
               class="inline-flex items-center font-medium text-primary-700 hover:underline dark:text-primary-300"
