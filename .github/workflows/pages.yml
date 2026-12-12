@@ -31,7 +31,8 @@ jobs:
 
   # scripts/site.sh: the page (site/index.html), its stylesheet compiled by the tailwind CLI that
   # .tailwind-version pins (scripts/tailwind.sh), Flowbite's JS from site/yarn.lock, and
-  # revision.txt and api/health.json naming the commit, which verify.yml requires production to serve.
+  # revision.txt and api/health.json naming the commit, which verify.yml requires production to serve,
+  # beside the rest of the static API (api/openapi.json, api/knowledge.json).
   build:
     name: Build the site
     needs: ci
@@ -47,6 +48,24 @@ jobs:
           test "v$(cat .node-version)" = "$(node --version)" \
             || { echo "node $(node --version) is not .node-version $(cat .node-version)"; exit 1; }
           command -v yarn >/dev/null || npm install --global yarn@1.22.22
+      # scripts/knowledge.sh runs `sig know scan` for api/knowledge.json: the toolchain CI used.
+      - name: Rust toolchain from .tool-versions
+        run: |
+          rust="$(awk '$1 == "rust" {print $2}' .tool-versions)"
+          test -n "$rust" || { echo ".tool-versions pins no rust"; exit 1; }
+          rustup toolchain install "$rust" --profile minimal --no-self-update
+          rustup default "$rust"
+          test "$(rustc --version | cut -d' ' -f2)" = "$rust"
+          echo "RUST_VERSION=$rust" >> "$GITHUB_ENV"
+      - name: Cache cargo registry and target
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-site-${{ runner.os }}-${{ env.RUST_VERSION }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: cargo-site-${{ runner.os }}-${{ env.RUST_VERSION }}-
       - name: Flowbite (site/yarn.lock)
         run: yarn --cwd site install --frozen-lockfile --non-interactive
       - name: Build the page (served under /sig/)
