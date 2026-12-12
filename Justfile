@@ -45,15 +45,18 @@ ask question audience="public":
 mcp audience="public":
     cargo run --quiet --release -p sig-cli -- mcp --audience "{{audience}}"
 
-# The page for GitHub Pages, built into _site/
+# The page for GitHub Pages with its static API (api/), built into _site/
 site:
     yarn --cwd site install --frozen-lockfile --non-interactive
     ./scripts/site.sh _site
 
-# The page built, served on :8099 and checked by the Playwright suite in e2e/
+# The page built, the API builder's tests, and the Playwright suite in e2e/ against :8099
 site-check: site
     #!/usr/bin/env bash
     set -euo pipefail
+    node --test --experimental-test-coverage --test-coverage-include=scripts/api.mjs \
+      --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 \
+      scripts/api.test.mjs
     python3 -m http.server -d _site 8099 >/dev/null 2>&1 &
     server=$!
     trap 'kill "$server"' EXIT
@@ -61,3 +64,22 @@ site-check: site
     cd e2e
     yarn install --frozen-lockfile --non-interactive
     BASE_URL=http://127.0.0.1:8099/ EXPECTED_SHA="$(git rev-parse HEAD)" yarn test
+
+# Every gate that needs no build, with each self-test (README.md, Gates); also coverage, published
+gates:
+    node scripts/gates/existence.mjs
+    node scripts/gates/existence.mjs --self-test
+    bash scripts/gates/docs.sh
+    bash scripts/gates/docs.sh --self-test
+    bash scripts/gates/coverage.sh --self-test
+    bash scripts/gates/published.test.sh
+
+# Line coverage per crate (cargo llvm-cov) against its floor in scripts/gates/coverage-baseline.json
+coverage:
+    CARGO_INCREMENTAL=0 cargo llvm-cov --workspace --locked --json --summary-only \
+      --output-path target/coverage.json
+    bash scripts/gates/coverage.sh target/coverage.json
+
+# Is HEAD (or the given commit) on main, served by production and verified there? 0, 10 or 12
+published head="HEAD":
+    bash scripts/gates/published.sh {{head}}

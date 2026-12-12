@@ -274,6 +274,25 @@ fact's file and the personal and client layers refused, and a question only a re
 answers failing the run. A machine without those capabilities skips them and prints why; the
 answering host functions are also unit-tested in `crates/sig-cli/src/run.rs` without them.
 
+### Gates
+
+Every gate lives in `scripts/gates/`, is modelled in `.ai/repo/ci/gates.yaml` and runs in
+`.github/workflows/ci.yml`; `just gates` runs the ones that need no build, `just coverage` the
+coverage gate and `just published` the publication gate. A baseline may only shrink (gaps) or
+rise (floors), and each gate has a self-test that plants the defect it must refuse.
+
+| Gate | Command | Refuses | CI job |
+| --- | --- | --- | --- |
+| existence | `node scripts/gates/existence.mjs` | a feature of `.ai/repo/features/` that is not tested, documented, enforced, on the page, deployed, served by API and MCP, unless its gap is in `scripts/gates/existence-baseline.json` or the record gives its reason; a listed gap that is paid; a baseline that grew | `gates` |
+| coverage | `bash scripts/gates/coverage.sh target/coverage.json` | a crate whose `cargo llvm-cov` line coverage is below its floor in `scripts/gates/coverage-baseline.json`, a crate without a floor, a lowered floor | `coverage` |
+| docs | `bash scripts/gates/docs.sh` | a `sig` subcommand (and `sig dev` subcommand) not named here or in the usage text, a relative Markdown link that resolves to nothing | `gates` |
+| published | `bash scripts/gates/published.sh [<head>]` | work called done that is not on `origin/main`, not served by https://korczis.github.io/sig/ (`revision.txt`) or not verified there (the Pages run's Verify production job): 0 done, 10 not yet, 12 cannot tell | asked by `majordomus finish --outcome completed` (`publication_current`) |
+
+The self-tests are `node scripts/gates/existence.mjs --self-test`,
+`bash scripts/gates/coverage.sh --self-test`, `bash scripts/gates/docs.sh --self-test` and
+`bash scripts/gates/published.test.sh` (a local origin, a local production and a stub `gh`).
+`node scripts/gates/existence.mjs --shrink` removes the gaps a change paid from the baseline.
+
 ## The page
 
 https://korczis.github.io/sig/ is `site/index.html` (Tailwind and Flowbite), built by
@@ -283,9 +302,37 @@ production in a real browser with the Playwright suite in `e2e/` (see `e2e/READM
 the served commit, the content, the menu at desktop and phone widths, no console error, and
 WCAG 2.2 AA in light and dark. CI runs the same suite against the page it builds.
 
+The page publishes a static JSON API under `api/`, described by
+[`api/openapi.json`](https://korczis.github.io/sig/api/openapi.json) (OpenAPI 3.1, from
+`site/api/openapi.json`) and linked from the page's menu:
+
+| File | What it holds |
+| --- | --- |
+| `api/health.json` | `{"status": "ok", "commit": ...}`: the commit the page was built from |
+| `api/knowledge.json` | this repository's public `.ai` layer at that commit, as `sig know` records |
+| `api/openapi.json` | the document itself |
+
+`api/knowledge.json` is written by `scripts/knowledge.sh`: `git archive <commit> .ai` into an
+empty temporary root, read by `sig know scan --root` with `site/api/know.config.yaml`, which maps
+this repository to `public` and anything else to `personal`. `scripts/api.mjs` then refuses
+any index that holds another layer, another domain or a record outside `.ai/repo/`, and refuses
+a build whose `api/` files and documented paths differ. Nothing else under `~/dev`, and nothing
+from the private `$SIG_HOME`, is read: `scripts/api.test.mjs` proves it with a canary (CI requires
+every line of `api.mjs` to run), and `e2e/tests/api.spec.ts` validates every `api/` file against
+its schema in CI and on production.
+
+**Ask SIG** (the page's `#ask` section, `site/src/ask.js`) answers a typed question in the
+browser: it loads `assets/sig_core.wasm` (sig-core built by `scripts/wasm.sh`) and
+`api/knowledge.json`, ranks the records with the core's `know.search` op (BM25), and shows the
+best record as the answer and every hit as a Flowbite card citing its file at the built commit.
+The question lives in the address (`?q=`), so a link reopens the answer and Back returns to the
+previous one; no server or language model takes part, and only public records are read.
+`e2e/tests/ask.spec.ts` types a question at 1280 and 390 px, light and dark, checks the citations,
+WCAG 2.2 AA and the console, and requires every line of `ask.js` to run (V8 coverage).
+
 ```sh
-just site        # build _site/ (needs `yarn --cwd site install` once)
-just site-check  # build, serve on :8099 and run the Playwright suite
+just site        # build _site/ with api/ (needs `yarn --cwd site install` once, and cargo)
+just site-check  # build, the API builder's tests, then the Playwright suite against :8099
 ```
 
 The OSINT application that used to share this repository, with its Rust port, lives in its own

@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "about": "The gaps of the existence matrix that are known and owed, one per feature and column; scripts/gates/existence.mjs refuses a gap not listed here, a listed gap that is paid, and a list that grows. issue names the plan issue that pays it, null when none does yet.",
+  "gaps": [
+    {
+      "feature": "dev-federation",
+      "column": "mcp",
+      "issue": null
+    },
+    {
+      "feature": "evidence-and-record",
+      "column": "mcp",
+      "issue": null
+    },
+    {
+      "feature": "slack-proposal-run",
+      "column": "mcp",
+      "issue": null
+    }
+  ]
+}
