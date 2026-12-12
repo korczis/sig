@@ -89,6 +89,89 @@ jobs:
       - name: Build and prove the module in Node
         run: ./scripts/wasm.sh
 
+  # Line coverage of the workspace per crate (scripts/gates/coverage.sh): a crate may not fall below
+  # its floor in scripts/gates/coverage-baseline.json, and a floor may only rise. The end-to-end
+  # tests skip here as in the rust job, so the floors are what a hosted runner measures.
+  coverage:
+    name: Coverage (cargo llvm-cov, a floor per crate)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # the floors are compared with those at the merge base with origin/main
+          fetch-depth: 0
+      - name: Rust toolchain from .tool-versions, with llvm-tools
+        run: |
+          rust="$(awk '$1 == "rust" {print $2}' .tool-versions)"
+          test -n "$rust" || { echo ".tool-versions pins no rust"; exit 1; }
+          rustup toolchain install "$rust" --profile minimal --component llvm-tools-preview \
+            --no-self-update
+          rustup default "$rust"
+          test "$(rustc --version | cut -d' ' -f2)" = "$rust"
+          echo "RUST_VERSION=$rust" >> "$GITHUB_ENV"
+      - name: cargo-llvm-cov
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-llvm-cov@0.9.1
+      - name: Cache cargo registry and target
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-cov-${{ runner.os }}-${{ env.RUST_VERSION }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: cargo-cov-${{ runner.os }}-${{ env.RUST_VERSION }}-
+      - name: Line coverage of the workspace
+        env:
+          CARGO_INCREMENTAL: '0'
+        run: >-
+          cargo llvm-cov --workspace --locked --json --summary-only
+          --output-path target/coverage.json
+      - name: Every crate at or above its floor
+        run: bash scripts/gates/coverage.sh target/coverage.json
+      - name: Keep the coverage report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: target/coverage.json
+          retention-days: 14
+          if-no-files-found: ignore
+
+  # The gates of scripts/gates/ that need no build (README.md, section Gates): the existence matrix
+  # (rule fleet.capability-exists-on-every-surface) and the docs check, each with the self-test that
+  # plants the defect it must refuse, and the tests of the coverage and publication gates.
+  gates:
+    name: Gates (existence, docs, self-tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # the existence baseline is compared with the one at the merge base with origin/main
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+      - name: Node is the pinned version
+        run: |
+          test "v$(cat .node-version)" = "$(node --version)" \
+            || { echo "node $(node --version) is not .node-version $(cat .node-version)"; exit 1; }
+      - name: Existence matrix, against its baseline
+        run: node scripts/gates/existence.mjs
+      - name: Existence gate refuses a planted gap
+        run: node scripts/gates/existence.mjs --self-test
+      - name: Every command documented, every relative link resolves
+        run: bash scripts/gates/docs.sh
+      - name: Docs gate refuses an undocumented command and a broken link
+        run: bash scripts/gates/docs.sh --self-test
+      - name: Coverage gate refuses a planted drop
+        run: bash scripts/gates/coverage.sh --self-test
+      - name: Publication gate answers 10, 0 and 12 (local origin, production and gh)
+        run: bash scripts/gates/published.test.sh
+
   # The SIG page: built by scripts/site.sh exactly as pages.yml builds it (with api/, whose
   # knowledge.json `sig know` writes), then checked in a real browser by the same Playwright suite
   # that verify.yml runs against production; that suite validates every api/ file against

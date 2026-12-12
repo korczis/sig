@@ -274,6 +274,25 @@ fact's file and the personal and client layers refused, and a question only a re
 answers failing the run. A machine without those capabilities skips them and prints why; the
 answering host functions are also unit-tested in `crates/sig-cli/src/run.rs` without them.
 
+### Gates
+
+Every gate lives in `scripts/gates/`, is modelled in `.ai/repo/ci/gates.yaml` and runs in
+`.github/workflows/ci.yml`; `just gates` runs the ones that need no build, `just coverage` the
+coverage gate and `just published` the publication gate. A baseline may only shrink (gaps) or
+rise (floors), and each gate has a self-test that plants the defect it must refuse.
+
+| Gate | Command | Refuses | CI job |
+| --- | --- | --- | --- |
+| existence | `node scripts/gates/existence.mjs` | a feature of `.ai/repo/features/` that is not tested, documented, enforced, on the page, deployed, served by API and MCP, unless its gap is in `scripts/gates/existence-baseline.json` or the record gives its reason; a listed gap that is paid; a baseline that grew | `gates` |
+| coverage | `bash scripts/gates/coverage.sh target/coverage.json` | a crate whose `cargo llvm-cov` line coverage is below its floor in `scripts/gates/coverage-baseline.json`, a crate without a floor, a lowered floor | `coverage` |
+| docs | `bash scripts/gates/docs.sh` | a `sig` subcommand (and `sig dev` subcommand) not named here or in the usage text, a relative Markdown link that resolves to nothing | `gates` |
+| published | `bash scripts/gates/published.sh [<head>]` | work called done that is not on `origin/main`, not served by https://korczis.github.io/sig/ (`revision.txt`) or not verified there (the Pages run's Verify production job): 0 done, 10 not yet, 12 cannot tell | asked by `majordomus finish --outcome completed` (`publication_current`) |
+
+The self-tests are `node scripts/gates/existence.mjs --self-test`,
+`bash scripts/gates/coverage.sh --self-test`, `bash scripts/gates/docs.sh --self-test` and
+`bash scripts/gates/published.test.sh` (a local origin, a local production and a stub `gh`).
+`node scripts/gates/existence.mjs --shrink` removes the gaps a change paid from the baseline.
+
 ## The page
 
 https://korczis.github.io/sig/ is `site/index.html` (Tailwind and Flowbite), built by
