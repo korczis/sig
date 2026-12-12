@@ -37,6 +37,14 @@ know-scan:
     cargo run --quiet --release -p sig-cli -- know scan
     cargo run --quiet --release -p sig-cli -- know layers
 
+# Ask the knowledge base: the top facts with the file each comes from, bounded by the audience
+ask question audience="public":
+    cargo run --quiet --release -p sig-cli -- ask "{{question}}" --audience "{{audience}}"
+
+# The knowledge base as an MCP server over stdio, bounded by the audience
+mcp audience="public":
+    cargo run --quiet --release -p sig-cli -- mcp --audience "{{audience}}"
+
 # The page for GitHub Pages, built into _site/
 site:
     yarn --cwd site install --frozen-lockfile --non-interactive

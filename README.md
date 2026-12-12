@@ -10,8 +10,10 @@ records this, and https://korczis.github.io/sig/ explains it. A worker, person o
 at [AGENTS.md](AGENTS.md) (Claude Code at [CLAUDE.md](CLAUDE.md)), which leads to the rules
 under `.ai/`.
 
-Answering from the `.ai/` layers is the next piece. What runs today is the runtime below it
-and the knowledge base it will answer from (`sig know`).
+What runs today: the runtime below the receptionist, the knowledge base it answers from
+(`sig know`), the answer itself, the top facts for a question with the file each comes from,
+bounded by the audience (`sig ask`), the draft reply (the intent `receptionist.answer`), and
+the same answers for an MCP client (`sig mcp`).
 
 ## The runtime
 
@@ -152,6 +154,68 @@ linked files never read, deterministic output, an idempotent rescan that writes 
 the root, rollback, the default `personal`, a glob to a client domain, a client repository
 mapped to public refused, and an unknown domain refused.
 
+### Asking (`sig ask`)
+
+```sh
+sig ask <question> [--audience DOMAIN] [--limit N]   # the top facts, each with its file
+```
+
+`sig ask` reads the index `sig know scan` wrote and returns the best facts for the question
+(`sig-core`'s `know.search`, BM25; default 5, at most 50), each with the file it comes from:
+`path` (the repository's path under its root, then the file's), `root`, `repo`, `domain`,
+`kind`, `id`, `title`, `score` and the terms it matched; `fact` is the record's summary, else
+its title.
+
+- **Audience:** a domain the private config declares, `public` unless named. Only layers whose
+  domain lists the audience in `flows_to` are read, so a personal record never reaches a public
+  answer and a client's record reaches only that client.
+- **Refusals are reported, never silently dropped:** `refused` lists every domain that was not
+  read with its reason (`flow_denied`, `domain_undeclared`, or `read_denied` under an intent's
+  grant) and its layer and record counts. A client domain that is not the audience is reported
+  by its class, `client`, so an answer never names one client to anyone else.
+- **Evidence:** every answer is a line in `evidence/<run>.jsonl` with each fact's file and
+  domain and every refusal; the question is kept only as its SHA-256.
+
+`crates/sig-cli/tests/know.rs` (`k12` to `k15`) proves it on invented layers in a temporary
+directory: a personal record never reaches a public audience, a client record reaches only its
+client (another client is refused by class), every fact names a file that exists, a domain the
+configuration no longer declares is refused, and the arguments are checked.
+
+### The MCP server (`sig mcp`)
+
+```sh
+sig mcp [--audience DOMAIN]     # an MCP server over stdio, bounded by the audience (default public)
+```
+
+`sig mcp` serves the knowledge base to an MCP client (newline-delimited JSON-RPC 2.0 over
+stdio: `initialize`, `ping`, `tools/list`, `tools/call`) with three tools over the same core
+as `sig ask`:
+
+| Tool | Arguments | Result |
+| --- | --- | --- |
+| `know_search` | `query`, `limit` (1-50, default 5) | the ranked records, each with its file, and `refused` |
+| `know_ask` | `question`, `limit` | the answer of `sig ask`: the facts with their files, and `refused` |
+| `know_layers` | none | the repositories the session may read, with record counts by kind, and `refused` |
+
+- **Bounded by the audience the client declares** when it starts the server, `public` unless
+  named, as in a client's configuration:
+  `{"mcpServers": {"sig": {"command": "sig", "args": ["mcp", "--audience", "public"]}}}`.
+  Only layers whose domain flows to it are read, and every refused domain is reported (a client
+  other than the audience by its class only). A call may name `audience` only to repeat that
+  bound; any other is refused (`audience_refused`), so a client cannot widen its session.
+- **Refused before it serves:** no private config, an audience the config does not declare, or
+  an unknown argument exits 2 with the reason and serves nothing.
+- **Errors:** an unknown method is `-32601`, an unknown tool `-32602`, a line that is not JSON
+  `-32700`; a tool's own refusal (no index, a missing or empty question, a limit out of range,
+  an unknown argument) is a result with `isError: true` and the reason.
+- **Evidence:** the session's start and every call are lines in `evidence/<run>.jsonl`, a
+  question only as its SHA-256.
+
+`crates/sig-cli/tests/mcp.rs` starts the real binary over invented layers in a temporary
+directory and calls every tool: the public default, a personal layer refused and reported, a
+call that names another audience refused, a client session that reads its own layer and sees
+the other client only as `client`, the protocol and argument errors, and the refusals at start.
+
 ### Setup
 
 ```sh
@@ -169,6 +233,7 @@ Requirements: `majordomus` on PATH and the AlgoGlyph MCP install
 
 ```sh
 sig run slack.proposal --text "Draft a professional initial message proposing a small experiment"
+sig run receptionist.answer --text "What does the owner work on?"
 sig evidence <run>
 sig record <run> slack.draft_saved ok channel_link=<link>
 ```
@@ -176,6 +241,18 @@ sig record <run> slack.draft_saved ok channel_link=<link>
 `sig run` prints the summary: run id, outcome, the Majordomus task id, the step order
 AlgoGlyph produced, and the draft and evidence paths. It exits 0 when completed and 10 when
 failed.
+
+**The receptionist's reply** is the intent `receptionist.answer`
+(`share/intents/receptionist.answer.{yaml,rhai}`): the run's text is the question, and the
+audience is the domain of the output `reply` in the private config (`public` in the example).
+Its steps: `majordomus.start`; `know.ask`, the facts of `sig ask` from the layers the grant
+lets it read and whose domain flows to the audience, every refused domain recorded as evidence;
+`draft.compose`, the owner's template (`templates/receptionist.answer.md`, from
+`share/templates/receptionist.answer.example.md`) with `{{question}}` and `{{facts}}`, one
+numbered line per fact ending with the file it comes from, its flow judged again; then
+`draft.write` (`approved: false`), `majordomus.finish` and `ledger.commit`. A question that no
+readable layer answers fails the run rather than answer from a refused one. SIG never sends the
+reply.
 
 ### Verify
 
@@ -191,9 +268,11 @@ verification never inferred, redaction, determinism, idempotent scans that write
 the root, rollback, and a malicious `.envrc` that is never executed.
 
 The end-to-end tests run the real `majordomus` and the real AlgoGlyph MCP server (no stubs):
-a completed run, a client-to-personal flow refused by policy, and a draft written outside the
-task scope refused by Majordomus. A machine without those capabilities skips them and prints
-why.
+a completed run, a client-to-personal flow refused by policy, a draft written outside the
+task scope refused by Majordomus, a receptionist reply drafted from invented layers with each
+fact's file and the personal and client layers refused, and a question only a refused layer
+answers failing the run. A machine without those capabilities skips them and prints why; the
+answering host functions are also unit-tested in `crates/sig-cli/src/run.rs` without them.
 
 ## The page
 

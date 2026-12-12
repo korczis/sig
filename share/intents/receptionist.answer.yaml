@@ -1,0 +1,23 @@
+# Intent: answer a question about the owner and the owner's projects as a draft reply, from what
+# the repositories' Majordomus .ai/repo layers document (ADR 0006). Data only: the steps and
+# their dependencies; AlgoGlyph orders them (algoglyph_topological-sort), SIG verifies the
+# order, then runs each step as the Rhai function of the same name in receptionist.answer.rhai.
+#
+# The question is the run's text (`sig run receptionist.answer --text "<question>"`). The
+# audience is the output's domain: only layers the owner grants and whose domain flows to it
+# are read (`sig ask`), every refused domain is evidence, and every fact the reply cites names
+# its file. The reply is written to the outbox with `approved: false`; SIG never sends it.
+kind: receptionist.answer
+summary: Draft a reply to a question about the owner and the owner's projects from the .ai layers
+read: [public, personal, client]
+output: reply
+task: "SIG receptionist.answer {run}: draft reply only, nothing sent"
+scope: ["outbox/{run}"]
+script: receptionist.answer.rhai
+steps:
+  - { id: majordomus.start }
+  - { id: know.ask,          requires: [majordomus.start] }
+  - { id: draft.compose,     requires: [know.ask] }
+  - { id: draft.write,       requires: [draft.compose, majordomus.start] }
+  - { id: majordomus.finish, requires: [draft.write] }
+  - { id: ledger.commit,     requires: [majordomus.finish] }
