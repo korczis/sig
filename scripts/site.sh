@@ -4,7 +4,10 @@
 # The stylesheet is site/src/site.css compiled by the tailwind CLI that .tailwind-version pins
 # (scripts/tailwind.sh); Flowbite's JS comes from site/node_modules (`yarn --cwd site install`).
 # revision.txt and api/health.json name the commit the page was built from, so a production
-# check can tell which build Pages serves.
+# check can tell which build Pages serves. api/ is the static JSON API: api/openapi.json
+# (site/api/openapi.json) describes every file under api/, api/knowledge.json is this repository's
+# own public .ai layer at the commit (scripts/knowledge.sh, which needs cargo), and
+# scripts/api.mjs refuses a build whose api/ files and documented paths differ.
 set -eu
 cd "$(dirname "$0")/.."
 out="${1:-_site}"
@@ -24,5 +27,8 @@ if grep -q '{{' "$out/index.html"; then
 fi
 echo "$commit" > "$out/revision.txt"
 printf '{"status":"ok","commit":"%s"}\n' "$commit" > "$out/api/health.json"
+cp site/api/openapi.json "$out/api/openapi.json"
+scripts/knowledge.sh "$commit" "$out/api/knowledge.json"
+node scripts/api.mjs check "$out"
 touch "$out/.nojekyll"
 echo "site.sh: built $out from $short"

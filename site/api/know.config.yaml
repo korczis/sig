@@ -1,0 +1,29 @@
+# The configuration scripts/knowledge.sh gives `sig know scan` when it builds api/knowledge.json
+# for the public page. It is not the owner's private configuration ($SIG_HOME/config.yaml): it
+# reads one root that holds only this repository's own .ai layer, maps that repository (`sig`)
+# to the public domain and anything else to personal, which scripts/api.mjs then refuses.
+# The sections `sig know` does not read carry placeholders, as share/config.example.yaml does.
+identity:
+  name: "SIG"
+  handle: "sig"
+
+domains:
+  public:   { flows_to: [public, personal] }
+  personal: { flows_to: [personal] }
+
+grants: {}
+outputs: {}
+sources: []
+
+capabilities:
+  majordomus:
+    command: majordomus
+  algoglyph:
+    command: node
+
+templates: {}
+
+knowledge:
+  roots: []
+  domains:
+    - { glob: "sig", domain: public }
