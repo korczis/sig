@@ -197,6 +197,7 @@ Requirements: `majordomus` on PATH and the AlgoGlyph MCP install
 
 ```sh
 sig run slack.proposal --text "Draft a professional initial message proposing a small experiment"
+sig run receptionist.answer --text "What does the owner work on?"
 sig evidence <run>
 sig record <run> slack.draft_saved ok channel_link=<link>
 ```
@@ -204,6 +205,18 @@ sig record <run> slack.draft_saved ok channel_link=<link>
 `sig run` prints the summary: run id, outcome, the Majordomus task id, the step order
 AlgoGlyph produced, and the draft and evidence paths. It exits 0 when completed and 10 when
 failed.
+
+**The receptionist's reply** is the intent `receptionist.answer`
+(`share/intents/receptionist.answer.{yaml,rhai}`): the run's text is the question, and the
+audience is the domain of the output `reply` in the private config (`public` in the example).
+Its steps: `majordomus.start`; `know.ask`, the facts of `sig ask` from the layers the grant
+lets it read and whose domain flows to the audience, every refused domain recorded as evidence;
+`draft.compose`, the owner's template (`templates/receptionist.answer.md`, from
+`share/templates/receptionist.answer.example.md`) with `{{question}}` and `{{facts}}`, one
+numbered line per fact ending with the file it comes from, its flow judged again; then
+`draft.write` (`approved: false`), `majordomus.finish` and `ledger.commit`. A question that no
+readable layer answers fails the run rather than answer from a refused one. SIG never sends the
+reply.
 
 ### Verify
 
@@ -219,9 +232,11 @@ verification never inferred, redaction, determinism, idempotent scans that write
 the root, rollback, and a malicious `.envrc` that is never executed.
 
 The end-to-end tests run the real `majordomus` and the real AlgoGlyph MCP server (no stubs):
-a completed run, a client-to-personal flow refused by policy, and a draft written outside the
-task scope refused by Majordomus. A machine without those capabilities skips them and prints
-why.
+a completed run, a client-to-personal flow refused by policy, a draft written outside the
+task scope refused by Majordomus, a receptionist reply drafted from invented layers with each
+fact's file and the personal and client layers refused, and a question only a refused layer
+answers failing the run. A machine without those capabilities skips them and prints why; the
+answering host functions are also unit-tested in `crates/sig-cli/src/run.rs` without them.
 
 ## The page
 

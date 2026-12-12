@@ -40,11 +40,13 @@ fn home(output_domain: &str, share: &Path) -> tempfile::TempDir {
         + &format!("share: \"{}\"\n", share.display());
     std::fs::write(dir.path().join("config.yaml"), config).unwrap();
     std::fs::create_dir_all(dir.path().join("templates")).unwrap();
-    std::fs::copy(
-        Path::new(SHARE).join("templates/slack.proposal.example.md"),
-        dir.path().join("templates/slack.proposal.md"),
-    )
-    .unwrap();
+    for kind in ["slack.proposal", "receptionist.answer"] {
+        std::fs::copy(
+            Path::new(SHARE).join(format!("templates/{kind}.example.md")),
+            dir.path().join(format!("templates/{kind}.md")),
+        )
+        .unwrap();
+    }
     dir
 }
 
@@ -210,4 +212,179 @@ fn majordomus_refuses_a_draft_written_outside_the_task_scope() {
     let finish = step(&ev, "majordomus.finish");
     assert_eq!(finish[0]["outcome"], "refused", "{finish:?}");
     assert_ne!(finish[0]["exit"], 0);
+}
+
+/// Invented `.ai` layers under `root`, each a git repository: `public-site` (public by the
+/// example configuration's rule), `notes` (personal, the default) and `clients/x` (client),
+/// each answering about the receptionist with its own marker.
+fn layers(root: &Path) {
+    let gitconfig = root.join(".gitconfig-empty");
+    std::fs::write(&gitconfig, "").unwrap();
+    for (rel, marker) in [
+        ("public-site", "publicmarker"),
+        ("notes", "personalmarker"),
+        ("clients/x", "clientmarker"),
+    ] {
+        let d = root.join(rel);
+        let doc = format!(
+            "---\nid: {marker}\nkind: context\ntitle: The receptionist {marker}\n\
+             description: The receptionist answers visitors with {marker}.\n---\n"
+        );
+        std::fs::create_dir_all(d.join(".ai/repo/knowledge/curated")).unwrap();
+        std::fs::write(d.join(".ai/manifest.yaml"), "schema: ai-repository/v1\n").unwrap();
+        std::fs::write(d.join(".ai/repo/knowledge/curated/answer.md"), doc).unwrap();
+        for args in [
+            &["init", "-q"][..],
+            &["add", "-A"],
+            &["commit", "-q", "-m", "fixture"],
+        ] {
+            let o = Command::new("git")
+                .args(["-c", "user.name=t", "-c", "user.email=t@example.invalid"])
+                .args(args)
+                .current_dir(&d)
+                .env("GIT_CONFIG_GLOBAL", &gitconfig)
+                .env("GIT_CONFIG_NOSYSTEM", "1")
+                .output()
+                .unwrap();
+            assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+        }
+    }
+}
+
+/// A home whose knowledge index holds the invented layers.
+fn answering_home() -> (tempfile::TempDir, tempfile::TempDir) {
+    let root = tempfile::tempdir().unwrap();
+    layers(root.path());
+    let h = home("client", Path::new(SHARE));
+    let (code, out, err) = sig(
+        h.path(),
+        &["know", "scan", "--root", root.path().to_str().unwrap()],
+    );
+    assert_eq!(code, 0, "{out}{err}");
+    (h, root)
+}
+
+#[test]
+fn receptionist_answer_drafts_a_reply_with_its_sources_and_never_sends() {
+    if let Err(why) = available() {
+        eprintln!("skipped: {why}");
+        return;
+    }
+    let (h, _root) = answering_home();
+    let question = "What does the receptionist answer visitors?";
+    let (code, summary, err) = sig(
+        h.path(),
+        &["run", "receptionist.answer", "--text", question],
+    );
+    assert_eq!(code, 0, "stderr: {err}\nsummary: {summary}");
+    assert_eq!(summary["outcome"], "completed");
+    let run = summary["run"].as_str().unwrap();
+    let ev = evidence(h.path(), run);
+
+    // AlgoGlyph ordered the steps, SIG verified the order, Majordomus governed the task.
+    let call = step(&ev, "algoglyph.call")[0];
+    assert_eq!(call["independent_check"], "pass");
+    assert_eq!(
+        call["order_names"],
+        serde_json::json!([
+            "majordomus.start",
+            "know.ask",
+            "draft.compose",
+            "draft.write",
+            "majordomus.finish",
+            "ledger.commit"
+        ])
+    );
+    assert_eq!(step(&ev, "majordomus.start")[0]["exit"], 0);
+    assert_eq!(step(&ev, "majordomus.finish")[0]["exit"], 0);
+    assert!(summary["majordomus_task"]
+        .as_str()
+        .unwrap()
+        .starts_with("t-"));
+
+    // Only the public layer was read for the public reply; the others are refused, by reason.
+    let asked = step(&ev, "know.ask")[0];
+    assert_eq!(asked["read"], serde_json::json!(["public"]));
+    let refused: Vec<(&str, &str)> = asked["refused"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| (r["domain"].as_str().unwrap(), r["reason"].as_str().unwrap()))
+        .collect();
+    assert_eq!(
+        refused,
+        [
+            ("client", "flow_denied: client may not flow to public"),
+            ("personal", "flow_denied: personal may not flow to public"),
+        ]
+    );
+    assert!(!serde_json::to_string(asked).unwrap().contains(question));
+
+    // The draft cites each fact's file, is not approved, and carries nothing refused.
+    let draft_path = h.path().join("ledger/outbox").join(run).join("draft.json");
+    let draft: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(&draft_path).unwrap()).unwrap();
+    assert_eq!(draft["approved"], false);
+    assert_eq!(draft["domain"], "public");
+    assert_eq!(draft["intent"], "receptionist.answer");
+    let message = draft["message"].as_str().unwrap();
+    assert!(message.contains(question), "{message}");
+    assert!(
+        message.contains(
+            "1. The receptionist answers visitors with publicmarker. \
+             (public-site/.ai/repo/knowledge/curated/answer.md)"
+        ),
+        "{message}"
+    );
+    assert!(!message.contains("personalmarker") && !message.contains("clientmarker"));
+    assert_eq!(
+        draft["facts"][0]["source"],
+        "public-site/.ai/repo/knowledge/curated/answer.md"
+    );
+
+    // The draft is committed in the ledger under the task; nothing was sent anywhere.
+    let log = Command::new("git")
+        .args(["log", "--format=%s", "-1"])
+        .current_dir(h.path().join("ledger"))
+        .output()
+        .unwrap();
+    assert_eq!(
+        String::from_utf8_lossy(&log.stdout).trim(),
+        format!("sig: receptionist.answer {run}")
+    );
+    assert!(step(&ev, "draft.write")[0]["approved"] == false);
+}
+
+#[test]
+fn receptionist_answer_fails_rather_than_answer_from_a_refused_layer() {
+    if let Err(why) = available() {
+        eprintln!("skipped: {why}");
+        return;
+    }
+    let (h, _root) = answering_home();
+    // only the personal layer knows this word, and a public reply may not read it
+    let (code, summary, err) = sig(
+        h.path(),
+        &["run", "receptionist.answer", "--text", "personalmarker"],
+    );
+    assert_eq!(code, 10, "stderr: {err}\nsummary: {summary}");
+    let run = summary["run"].as_str().unwrap();
+    let ev = evidence(h.path(), run);
+    let failed = step(&ev, "rhai.know.ask")[0];
+    assert!(
+        failed["reason"]
+            .as_str()
+            .unwrap()
+            .contains("no fact the audience may read answers the question (2 refused)"),
+        "{failed}"
+    );
+    assert!(!h
+        .path()
+        .join("ledger/outbox")
+        .join(run)
+        .join("draft.json")
+        .exists());
+    let finish = step(&ev, "majordomus.finish");
+    assert_eq!(finish[0]["args"][3], "failed");
+    assert_eq!(finish[0]["exit"], 0, "{finish:?}");
 }

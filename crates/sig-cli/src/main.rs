@@ -78,6 +78,10 @@ fn setup(home: &Path) -> Result<Value, String> {
             "templates/slack.proposal.example.md",
             "templates/slack.proposal.md",
         ),
+        (
+            "templates/receptionist.answer.example.md",
+            "templates/receptionist.answer.md",
+        ),
     ] {
         let dest = home.join(to);
         if !dest.exists() {
