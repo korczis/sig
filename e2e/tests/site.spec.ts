@@ -38,7 +38,7 @@ test('the page explains SIG, with no console error', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'A private receptionist that answers from documented knowledge',
   );
-  for (const name of ['What it does', 'How it works', 'Status']) {
+  for (const name of ['Ask SIG', 'What it does', 'How it works', 'Status']) {
     await expect(page.getByRole('heading', { level: 2, name })).toBeVisible();
   }
   await expect(page.getByRole('heading', { name: 'Drafts, never sends' })).toBeVisible();
@@ -61,6 +61,7 @@ test('the menu reaches every section', async ({ page }, testInfo) => {
     await expect(toggle).toBeHidden();
   }
   for (const [name, id] of [
+    ['Ask SIG', 'ask'],
     ['What it does', 'what'],
     ['How it works', 'how'],
     ['Status', 'status'],

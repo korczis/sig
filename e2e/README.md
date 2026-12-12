@@ -5,7 +5,9 @@ Playwright checks of the page `scripts/site.sh` builds: the commit it names (`re
 console error, WCAG 2.2 AA in light and dark, and no sideways scroll. `tests/api.spec.ts`
 reads the static API as a client does: every path of `api/openapi.json` must answer JSON that
 its 200 response's schema accepts (ajv, JSON Schema 2020-12), and `api/knowledge.json` must
-hold only this repository's public `.ai` layer at the served commit.
+hold only this repository's public `.ai` layer at the served commit. `tests/ask.spec.ts` types a
+question into Ask SIG and requires cited records, the question in the address, WCAG 2.2 AA and
+no console error, and V8 coverage of every line of `assets/ask.js`, failure paths included.
 
 Production (`.github/workflows/verify.yml` runs it after every deploy):
 
