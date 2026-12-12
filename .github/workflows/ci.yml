@@ -92,7 +92,8 @@ jobs:
   # The SIG page: built by scripts/site.sh exactly as pages.yml builds it (with api/, whose
   # knowledge.json `sig know` writes), then checked in a real browser by the same Playwright suite
   # that verify.yml runs against production; that suite validates every api/ file against
-  # api/openapi.json.
+  # api/openapi.json, and drives Ask SIG (sig_core.wasm over api/knowledge.json) with V8 coverage
+  # of its script.
   site:
     name: Site (build, API, Playwright)
     runs-on: ubuntu-latest
@@ -107,11 +108,11 @@ jobs:
           test "v$(cat .node-version)" = "$(node --version)" \
             || { echo "node $(node --version) is not .node-version $(cat .node-version)"; exit 1; }
           command -v yarn >/dev/null || npm install --global yarn@1.22.22
-      - name: Rust toolchain from .tool-versions
+      - name: Rust toolchain from .tool-versions, with the wasm32 target
         run: |
           rust="$(awk '$1 == "rust" {print $2}' .tool-versions)"
           test -n "$rust" || { echo ".tool-versions pins no rust"; exit 1; }
-          rustup toolchain install "$rust" --profile minimal --no-self-update
+          rustup toolchain install "$rust" --profile minimal --target wasm32-unknown-unknown --no-self-update
           rustup default "$rust"
           test "$(rustc --version | cut -d' ' -f2)" = "$rust"
           echo "RUST_VERSION=$rust" >> "$GITHUB_ENV"

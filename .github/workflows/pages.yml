@@ -48,12 +48,13 @@ jobs:
           test "v$(cat .node-version)" = "$(node --version)" \
             || { echo "node $(node --version) is not .node-version $(cat .node-version)"; exit 1; }
           command -v yarn >/dev/null || npm install --global yarn@1.22.22
-      # scripts/knowledge.sh runs `sig know scan` for api/knowledge.json: the toolchain CI used.
-      - name: Rust toolchain from .tool-versions
+      # scripts/knowledge.sh runs `sig know scan` for api/knowledge.json and scripts/wasm.sh builds
+      # assets/sig_core.wasm for Ask SIG: the toolchain CI used.
+      - name: Rust toolchain from .tool-versions, with the wasm32 target
         run: |
           rust="$(awk '$1 == "rust" {print $2}' .tool-versions)"
           test -n "$rust" || { echo ".tool-versions pins no rust"; exit 1; }
-          rustup toolchain install "$rust" --profile minimal --no-self-update
+          rustup toolchain install "$rust" --profile minimal --target wasm32-unknown-unknown --no-self-update
           rustup default "$rust"
           test "$(rustc --version | cut -d' ' -f2)" = "$rust"
           echo "RUST_VERSION=$rust" >> "$GITHUB_ENV"
