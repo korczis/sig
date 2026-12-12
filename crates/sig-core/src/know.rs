@@ -101,9 +101,10 @@ fn mapping(path: &str, yaml: &str, error: &str) -> Result<Mapping, String> {
 /// Majordomus reads front matter line by line: a top-level `key: value` takes the rest of the
 /// line as text, so a title with `: ` or a leading backtick, which YAML refuses, is still a
 /// field. The same reading, used only when the YAML parser refuses. Indented and `- ` lines
-/// belong to the key above and carry no scalar. Still malformed: a top-level line that is not
-/// `key: value`, a value that opens a YAML flow or block (`[`, `{`, `|`, `>`, `&`, `*`, `!`),
-/// and a quote that is never closed.
+/// belong to the key above and carry no scalar, as does a flow list or map closed on its line.
+/// Still malformed: a top-level line that is not `key: value`, a value that opens a YAML flow
+/// or block it does not close on that line (`[`, `{`, `|`, `>`, `&`, `*`, `!`), and a quote
+/// that is never closed.
 fn lenient(yaml: &str) -> Option<Mapping> {
     let mut m = Mapping::new();
     for line in yaml.lines() {
@@ -120,6 +121,9 @@ fn lenient(yaml: &str) -> Option<Mapping> {
         let value = value.trim();
         let value = match value.chars().next() {
             None => continue,
+            // a flow list or map closed on its line (`tags: [a, b]`) carries no scalar
+            Some('[') if value.ends_with(']') => continue,
+            Some('{') if value.ends_with('}') => continue,
             Some('[' | '{' | '|' | '>' | '&' | '*' | '!') => return None,
             Some(q @ ('"' | '\'')) if value.len() > 1 && value.ends_with(q) => {
                 &value[1..value.len() - 1]
@@ -336,7 +340,7 @@ mod tests {
             "---\nschema: adr/v1\nid: adr-0002\nkind: adr\n# a comment\n\n\
              title: SIG Dev Federation: a registry\ntags:\n  - sig\n- top\n\
              statement: `yarn scan` runs gitleaks\ndescription: \"Before \"cleaning up\" files.\"\n\
-             version: '1'\n---\n# Body\n",
+             version: '1'\ndepends_on: [project.x@1]\nmeta: {a: 1}\n---\n# Body\n",
         )
         .unwrap();
         assert_eq!(
@@ -355,6 +359,8 @@ mod tests {
             "title: a: b\njust words\n",
             "title: a: b\nbad key: x\n",
             "title: a: b\nlist: [x\n",
+            "title: a: b\nmap: {x\n",
+            "title: a: b\nblock: |\n  text\n",
             "title: a: b\nquote: \"never closed\n",
             "title: a: b\nquote: \"\n",
         ] {
