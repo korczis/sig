@@ -204,9 +204,28 @@ production in a real browser with the Playwright suite in `e2e/` (see `e2e/READM
 the served commit, the content, the menu at desktop and phone widths, no console error, and
 WCAG 2.2 AA in light and dark. CI runs the same suite against the page it builds.
 
+The page publishes a static JSON API under `api/`, described by
+[`api/openapi.json`](https://korczis.github.io/sig/api/openapi.json) (OpenAPI 3.1, from
+`site/api/openapi.json`) and linked from the page's menu:
+
+| File | What it holds |
+| --- | --- |
+| `api/health.json` | `{"status": "ok", "commit": ...}`: the commit the page was built from |
+| `api/knowledge.json` | this repository's public `.ai` layer at that commit, as `sig know` records |
+| `api/openapi.json` | the document itself |
+
+`api/knowledge.json` is written by `scripts/knowledge.sh`: `git archive <commit> .ai` into an
+empty temporary root, read by `sig know scan --root` with `site/api/know.config.yaml`, which maps
+this repository to `public` and anything else to `personal`. `scripts/api.mjs` then refuses
+any index that holds another layer, another domain or a record outside `.ai/repo/`, and refuses
+a build whose `api/` files and documented paths differ. Nothing else under `~/dev`, and nothing
+from the private `$SIG_HOME`, is read: `scripts/api.test.mjs` proves it with a canary (CI requires
+every line of `api.mjs` to run), and `e2e/tests/api.spec.ts` validates every `api/` file against
+its schema in CI and on production.
+
 ```sh
-just site        # build _site/ (needs `yarn --cwd site install` once)
-just site-check  # build, serve on :8099 and run the Playwright suite
+just site        # build _site/ with api/ (needs `yarn --cwd site install` once, and cargo)
+just site-check  # build, the API builder's tests, then the Playwright suite against :8099
 ```
 
 The OSINT application that used to share this repository, with its Rust port, lives in its own
