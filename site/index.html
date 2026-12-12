@@ -60,6 +60,13 @@
             <ul class="mt-4 flex flex-col font-medium lg:mt-0 lg:flex-row lg:space-x-8">
               <li>
                 <a
+                  href="#ask"
+                  class="block rounded-sm py-2 pr-4 pl-3 text-gray-700 hover:bg-gray-50 lg:p-0 lg:hover:bg-transparent lg:hover:text-primary-700 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white lg:dark:hover:bg-transparent"
+                  >Ask SIG</a
+                >
+              </li>
+              <li>
+                <a
                   href="#what"
                   class="block rounded-sm py-2 pr-4 pl-3 text-gray-700 hover:bg-gray-50 lg:p-0 lg:hover:bg-transparent lg:hover:text-primary-700 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white lg:dark:hover:bg-transparent"
                   >What it does</a
@@ -111,7 +118,92 @@
         </div>
       </section>
 
-      <section id="what" class="bg-gray-50 dark:bg-gray-800">
+      <section
+        id="ask"
+        class="border-y border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-900"
+        aria-labelledby="ask-title"
+      >
+        <div class="mx-auto max-w-screen-xl px-4 py-8 sm:py-16 lg:px-6">
+          <div class="mx-auto max-w-screen-md sm:text-center">
+            <h2
+              id="ask-title"
+              class="mb-4 text-3xl font-extrabold tracking-tight text-gray-900 sm:text-4xl dark:text-white"
+            >
+              Ask SIG
+            </h2>
+            <p class="mx-auto mb-8 max-w-2xl text-gray-600 sm:text-xl dark:text-gray-300">
+              Ask about SIG itself. Your browser ranks the public knowledge records of this
+              repository with <code>sig_core.wasm</code>, SIG's own Rust core compiled to
+              WebAssembly, and answers with the records it cites. No server and no language model
+              take part, and your question never leaves this page.
+            </p>
+            <form id="ask-form" action="./#ask" method="get" role="search" aria-label="Ask SIG">
+              <div class="mx-auto mb-3 max-w-screen-sm">
+                <label for="ask-q" class="sr-only">Your question</label>
+                <div class="flex w-full">
+                  <div class="relative w-full">
+                    <div
+                      class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3"
+                      aria-hidden="true"
+                    >
+                      <svg class="h-5 w-5 text-gray-500 dark:text-gray-400" fill="currentColor" viewBox="0 0 20 20">
+                        <path
+                          fill-rule="evenodd"
+                          d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z"
+                          clip-rule="evenodd"
+                        ></path>
+                      </svg>
+                    </div>
+                    <input
+                      id="ask-q"
+                      name="q"
+                      type="search"
+                      maxlength="200"
+                      autocomplete="off"
+                      placeholder="Who does SIG answer, and from what?"
+                      class="block w-full rounded-l-lg border border-gray-300 bg-white p-3 pl-10 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400 dark:focus:border-primary-500 dark:focus:ring-primary-500"
+                    />
+                  </div>
+                  <button
+                    id="ask-submit"
+                    type="submit"
+                    class="rounded-r-lg border border-primary-700 bg-primary-700 px-5 py-3 text-center text-sm font-medium text-white hover:bg-primary-800 focus:outline-none focus:ring-4 focus:ring-primary-300 disabled:cursor-not-allowed disabled:opacity-75 dark:border-primary-600 dark:bg-primary-600 dark:hover:bg-primary-700 dark:focus:ring-primary-800"
+                  >
+                    Ask
+                  </button>
+                </div>
+              </div>
+              <p class="mx-auto max-w-screen-sm text-left text-sm text-gray-600 dark:text-gray-300">
+                It reads only public records: this repository's own <code>.ai</code> layer at
+                commit {{commit_short}}, published as
+                <a
+                  href="api/knowledge.json"
+                  class="font-medium text-primary-700 hover:underline dark:text-primary-300"
+                  >api/knowledge.json</a
+                >
+                and described with the rest of the static API by
+                <a
+                  href="api/openapi.json"
+                  class="font-medium text-primary-700 hover:underline dark:text-primary-300"
+                  >api/openapi.json</a
+                >. The question is kept in the address (<code>?q=</code>), so an answer can be
+                shared.
+              </p>
+            </form>
+          </div>
+          <p
+            id="ask-status"
+            role="status"
+            class="mx-auto mt-8 max-w-screen-md text-center text-sm font-medium text-gray-700 dark:text-gray-300"
+          >
+            Loading the public records…
+          </p>
+          <div id="ask-answer" class="mx-auto mt-8 max-w-screen-md" hidden></div>
+          <ol id="ask-results" class="mt-8 grid gap-8 lg:grid-cols-2" aria-label="Cited records"></ol>
+        </div>
+      </section>
+
+      <section id="what" class="bg-white dark:bg-gray-800">
         <div class="mx-auto max-w-screen-xl px-4 py-8 sm:py-16 lg:px-6">
           <div class="mb-8 max-w-screen-md lg:mb-16">
             <h2 class="mb-4 text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white">
@@ -173,7 +265,7 @@
         </div>
       </section>
 
-      <section id="how" class="bg-white dark:bg-gray-900">
+      <section id="how" class="bg-gray-50 dark:bg-gray-900">
         <div class="mx-auto max-w-screen-xl px-4 py-8 sm:py-16 lg:px-6">
           <div class="mb-8 max-w-screen-md">
             <h2 class="mb-4 text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white">
@@ -217,15 +309,16 @@
         </div>
       </section>
 
-      <section id="status" class="bg-gray-50 dark:bg-gray-800">
+      <section id="status" class="bg-white dark:bg-gray-800">
         <div class="mx-auto max-w-screen-xl px-4 py-8 sm:py-16 lg:px-6">
           <div class="max-w-screen-md">
             <h2 class="mb-4 text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white">Status</h2>
             <p class="mb-4 text-gray-600 sm:text-xl dark:text-gray-300">
               The runtime works today: a pure Rust core that also runs as a wasm32 module, the
               <code>sig</code> command line, and a first intent that drafts a Slack proposal end to
-              end through Majordomus and AlgoGlyph. Answering from the <code>.ai/</code> layers is
-              the next piece.
+              end through Majordomus and AlgoGlyph. Ask SIG above answers from this repository's
+              public <code>.ai/</code> layer in your browser; answering from every layer, with the
+              domains kept apart, is the next piece.
             </p>
             <a
               href="https://github.com/korczis/sig/blob/main/README.md"
@@ -252,5 +345,6 @@
     </footer>
 
     <script src="assets/flowbite.min.js"></script>
+    <script type="module" src="assets/ask.js"></script>
   </body>
 </html>
