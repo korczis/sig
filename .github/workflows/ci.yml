@@ -89,12 +89,15 @@ jobs:
       - name: Build and prove the module in Node
         run: ./scripts/wasm.sh
 
-  # The SIG page: built by scripts/site.sh exactly as pages.yml builds it, then checked in a real
-  # browser by the same Playwright suite that verify.yml runs against production.
+  # The SIG page: built by scripts/site.sh exactly as pages.yml builds it (with api/, whose
+  # knowledge.json `sig know` writes), then checked in a real browser by the same Playwright suite
+  # that verify.yml runs against production; that suite validates every api/ file against
+  # api/openapi.json, and drives Ask SIG (sig_core.wasm over api/knowledge.json) with V8 coverage
+  # of its script.
   site:
-    name: Site (build, Playwright)
+    name: Site (build, API, Playwright)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -105,10 +108,34 @@ jobs:
           test "v$(cat .node-version)" = "$(node --version)" \
             || { echo "node $(node --version) is not .node-version $(cat .node-version)"; exit 1; }
           command -v yarn >/dev/null || npm install --global yarn@1.22.22
+      - name: Rust toolchain from .tool-versions, with the wasm32 target
+        run: |
+          rust="$(awk '$1 == "rust" {print $2}' .tool-versions)"
+          test -n "$rust" || { echo ".tool-versions pins no rust"; exit 1; }
+          rustup toolchain install "$rust" --profile minimal --target wasm32-unknown-unknown --no-self-update
+          rustup default "$rust"
+          test "$(rustc --version | cut -d' ' -f2)" = "$rust"
+          echo "RUST_VERSION=$rust" >> "$GITHUB_ENV"
+      - name: Cache cargo registry and target
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-site-${{ runner.os }}-${{ env.RUST_VERSION }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: cargo-site-${{ runner.os }}-${{ env.RUST_VERSION }}-
       - name: Flowbite (site/yarn.lock)
         run: yarn --cwd site install --frozen-lockfile --non-interactive
       - name: Build the page
         run: ./scripts/site.sh _site "$GITHUB_SHA"
+      # scripts/api.mjs and scripts/knowledge.sh: every line of api.mjs runs (the thresholds
+      # refuse less), and knowledge.sh never reads ~/dev or the private SIG home.
+      - name: The API builder's tests, with coverage
+        run: >-
+          node --test --experimental-test-coverage --test-coverage-include=scripts/api.mjs
+          --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100
+          scripts/api.test.mjs
       - name: Playwright suite (e2e/yarn.lock)
         working-directory: e2e
         run: |
