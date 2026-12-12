@@ -72,6 +72,15 @@ test('the menu reaches every section', async ({ page }, testInfo) => {
     await expect(page).toHaveURL(new RegExp(`#${id}$`));
     await expect(page.locator(`#${id}`)).toBeInViewport();
   }
+  // The static API is one menu item away: its OpenAPI document.
+  if (testInfo.project.name === 'mobile' && !(await page.locator('#main-menu').isVisible())) {
+    await toggle.click();
+  }
+  const api = page.locator('#main-menu').getByRole('link', { name: 'API' });
+  await expect(api).toHaveAttribute('href', 'api/openapi.json');
+  await api.click();
+  await expect(page).toHaveURL(/api\/openapi\.json$/);
+  await page.goBack();
   await expect(page.getByRole('link', { name: 'Source' })).toHaveAttribute(
     'href',
     'https://github.com/korczis/sig',
