@@ -11,8 +11,9 @@ at [AGENTS.md](AGENTS.md) (Claude Code at [CLAUDE.md](CLAUDE.md)), which leads t
 under `.ai/`.
 
 What runs today: the runtime below the receptionist, the knowledge base it answers from
-(`sig know`), and the answer itself, the top facts for a question with the file each comes
-from, bounded by the audience (`sig ask`).
+(`sig know`), the answer itself, the top facts for a question with the file each comes from,
+bounded by the audience (`sig ask`), the draft reply (the intent `receptionist.answer`), and
+the same answers for an MCP client (`sig mcp`).
 
 ## The runtime
 
@@ -179,6 +180,41 @@ its title.
 directory: a personal record never reaches a public audience, a client record reaches only its
 client (another client is refused by class), every fact names a file that exists, a domain the
 configuration no longer declares is refused, and the arguments are checked.
+
+### The MCP server (`sig mcp`)
+
+```sh
+sig mcp [--audience DOMAIN]     # an MCP server over stdio, bounded by the audience (default public)
+```
+
+`sig mcp` serves the knowledge base to an MCP client (newline-delimited JSON-RPC 2.0 over
+stdio: `initialize`, `ping`, `tools/list`, `tools/call`) with three tools over the same core
+as `sig ask`:
+
+| Tool | Arguments | Result |
+| --- | --- | --- |
+| `know_search` | `query`, `limit` (1-50, default 5) | the ranked records, each with its file, and `refused` |
+| `know_ask` | `question`, `limit` | the answer of `sig ask`: the facts with their files, and `refused` |
+| `know_layers` | none | the repositories the session may read, with record counts by kind, and `refused` |
+
+- **Bounded by the audience the client declares** when it starts the server, `public` unless
+  named, as in a client's configuration:
+  `{"mcpServers": {"sig": {"command": "sig", "args": ["mcp", "--audience", "public"]}}}`.
+  Only layers whose domain flows to it are read, and every refused domain is reported (a client
+  other than the audience by its class only). A call may name `audience` only to repeat that
+  bound; any other is refused (`audience_refused`), so a client cannot widen its session.
+- **Refused before it serves:** no private config, an audience the config does not declare, or
+  an unknown argument exits 2 with the reason and serves nothing.
+- **Errors:** an unknown method is `-32601`, an unknown tool `-32602`, a line that is not JSON
+  `-32700`; a tool's own refusal (no index, a missing or empty question, a limit out of range,
+  an unknown argument) is a result with `isError: true` and the reason.
+- **Evidence:** the session's start and every call are lines in `evidence/<run>.jsonl`, a
+  question only as its SHA-256.
+
+`crates/sig-cli/tests/mcp.rs` starts the real binary over invented layers in a temporary
+directory and calls every tool: the public default, a personal layer refused and reported, a
+call that names another audience refused, a client session that reads its own layer and sees
+the other client only as `client`, the protocol and argument errors, and the refusals at start.
 
 ### Setup
 

@@ -205,6 +205,24 @@ pub fn ask(b: &Bound, idx: &Index, question: &str, limit: usize) -> Result<Answe
     })
 }
 
+/// The layers `b` admits, with their record counts, and the refused ones.
+pub fn layers(b: &Bound, idx: &Index) -> Result<Value, String> {
+    b.check()?;
+    let (admitted, refused) = b.partition(idx);
+    let layers: Vec<Value> = admitted
+        .iter()
+        .map(|l| {
+            json!({"root": l.root, "repo": l.repo, "domain": l.domain,
+                "records": l.records.len(),
+                "kinds": super::counts(l.records.iter().map(|e| e.record.kind.as_str()))})
+        })
+        .collect();
+    Ok(
+        json!({"audience": b.audience, "index": idx.digest, "layers": layers,
+        "refused": refused}),
+    )
+}
+
 /// The evidence line of one answer: the question digested, every fact's file and domain, and
 /// every refusal.
 pub fn evidence(step: &str, a: &Answer) -> Value {

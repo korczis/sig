@@ -11,12 +11,14 @@
 //! sig know <scan|layers|rollback>   the knowledge base from the `.ai/repo` layers (see `know/mod.rs`)
 //! sig ask <question> [--audience DOMAIN] [--limit N]
 //!                                   the top facts with their files, bounded by the audience
+//! sig mcp [--audience DOMAIN]       the knowledge base as an MCP server over stdio (`mcp/mod.rs`)
 //! ```
 
 mod config;
 mod dev;
 mod host;
 mod know;
+mod mcp;
 mod run;
 
 use serde_json::{json, Value};
@@ -31,7 +33,8 @@ const USAGE: &str = "usage:
   sig evidence <run>
   sig dev <scan|list|inspect|doctor|diff|capabilities|activate|verify|rollback>
   sig know <scan|layers|rollback>
-  sig ask <question> [--audience DOMAIN] [--limit N]";
+  sig ask <question> [--audience DOMAIN] [--limit N]
+  sig mcp [--audience DOMAIN]";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -45,6 +48,8 @@ fn main() -> ExitCode {
         Some("dev") => dev::main(&home, &share(), &args[1..]),
         Some("know") => know::main(&home, &share(), &args[1..]),
         Some("ask") => know::ask_cmd(&home, &args[1..]),
+        // a server: it speaks JSON-RPC on stdout until stdin closes, so nothing follows it
+        Some("mcp") => return mcp::serve(&home, &args[1..]),
         _ => Err(USAGE.into()),
     };
     match result {
