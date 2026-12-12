@@ -5,6 +5,7 @@
 //! * [`draft`]: message composition from a template and policy-cleared facts.
 //! * [`redact`]: token shapes and the home directory out of anything recorded.
 //! * [`plan`]: dependency edges of declared steps and independent verification of an order.
+//! * [`know`]: one document of a Majordomus `.ai/repo` layer read into a knowledge record.
 
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -14,6 +15,7 @@ use sha2::{Digest, Sha256};
 mod wasm;
 
 pub mod dev;
+pub mod know;
 
 /// The contract version of [`eval`]'s request and answer shapes.
 pub const CONTRACT: u32 = 1;
@@ -291,6 +293,9 @@ enum Request {
         #[serde(default)]
         secret_vars: Vec<String>,
     },
+    /// Read one `.ai/repo` document into a knowledge record.
+    #[serde(rename = "know.parse")]
+    KnowParse { path: String, text: String },
 }
 
 /// One JSON request in, one JSON answer out: the whole core behind a single entry point, the
@@ -333,6 +338,10 @@ pub fn eval(request: &str) -> Result<String, String> {
         } => {
             json!(dev::parse_envrc(&text, &detectors, &secret_vars))
         }
+        Request::KnowParse { path, text } => match know::parse(&path, &text) {
+            Ok(record) => json!({"ok": true, "record": record}),
+            Err(e) => json!({"ok": false, "error": e}),
+        },
     };
     Ok(answer.to_string())
 }
@@ -461,6 +470,16 @@ mod tests {
         let out: Value = serde_json::from_str(&eval(&req.to_string()).unwrap()).unwrap();
         assert_eq!(out["decision"], "deny");
         assert!(eval("{\"op\":\"nope\"}").is_err());
+        let doc = json!({"op": "know.parse", "path": "a.md", "text": "---\nid: a\n---\nHi.\n"});
+        let out: Value = serde_json::from_str(&eval(&doc.to_string()).unwrap()).unwrap();
+        assert_eq!(
+            (out["ok"].clone(), out["record"]["id"].clone()),
+            (json!(true), json!("a"))
+        );
+        let bad = json!({"op": "know.parse", "path": "b.md", "text": "---\nid: b\n"});
+        let out: Value = serde_json::from_str(&eval(&bad.to_string()).unwrap()).unwrap();
+        assert_eq!(out["ok"], false);
+        assert!(out["error"].as_str().unwrap().contains("b.md"));
         assert_eq!(sha256_hex(b"abc").len(), 64);
     }
 }

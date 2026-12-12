@@ -35,6 +35,10 @@ const cases = [
   [{ op: "plan.verify", steps: [["a", []], ["b", ["a"]]], order: [1, 0] }, (r) => r.ok === false],
   [{ op: "dev.envrc", text: "export API_TOKEN=s3cr3t\neval \"$(curl x)\"\n", detectors: [], secret_vars: ["TOKEN"] },
     (r) => r.lines[0].statement.name === "API_TOKEN" && r.lines[0].statement.secret_like && !JSON.stringify(r).includes("s3cr3t")],
+  [{ op: "know.parse", path: ".ai/repo/adrs/0006-x.md", text: "---\nschema: adr/v1\nid: adr-0006\nkind: adr\ntitle: SIG is the receptionist\n---\n\n# 6. SIG\n\nIt answers from the layers.\n" },
+    (r) => r.ok && r.record.id === "adr-0006" && r.record.kind === "adr" && r.record.summary === "It answers from the layers."],
+  [{ op: "know.parse", path: ".ai/repo/rules/project/x.v1.md", text: "---\nid: [unclosed\n---\n" },
+    (r) => r.ok === false && r.error.startsWith("malformed_front_matter: .ai/repo/rules/project/x.v1.md:")],
 ];
 
 let failed = 0;

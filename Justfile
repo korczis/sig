@@ -32,6 +32,11 @@ dev-scan:
     cargo run --quiet --release -p sig-cli -- dev scan
     cargo run --quiet --release -p sig-cli -- dev doctor
 
+# The knowledge base: every .ai/repo layer under the configured roots into the private index
+know-scan:
+    cargo run --quiet --release -p sig-cli -- know scan
+    cargo run --quiet --release -p sig-cli -- know layers
+
 # The page for GitHub Pages, built into _site/
 site:
     yarn --cwd site install --frozen-lockfile --non-interactive
