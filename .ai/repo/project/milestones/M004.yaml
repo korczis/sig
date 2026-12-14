@@ -4,11 +4,12 @@ slug: "every-surface-mcp-api-and-the-page"
 order: 4
 priority: "p1"
 problem: "SIG's answers reach only the command line."
-outcome: "A stdio MCP server, a static JSON API with its OpenAPI document on Pages, and an interactive Ask SIG demo on the page (sig_core.wasm over this repository's public layer) serve the same core, each tested end to end."
+outcome: "A stdio MCP server, a static JSON API with its OpenAPI document on Pages, an interactive Ask SIG demo on the page (sig_core.wasm over this repository's public layer) and the same answers as WebMCP tools in the visitor's browser serve the same core, each tested end to end."
 acceptance_criteria:
   - "I010 is done: on main, deployed and verified"
   - "I011 is done: on main, deployed and verified"
   - "I012 is done: on main, deployed and verified"
+  - "I018 is done: on main, deployed and verified"
 validation:
   - "majordomus plan status --milestone M004"
 evidence_required:

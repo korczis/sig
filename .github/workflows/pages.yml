@@ -32,7 +32,8 @@ jobs:
   # scripts/site.sh: the page (site/index.html), its stylesheet compiled by the tailwind CLI that
   # .tailwind-version pins (scripts/tailwind.sh), Flowbite's JS from site/yarn.lock, and
   # revision.txt and api/health.json naming the commit, which verify.yml requires production to serve,
-  # beside the rest of the static API (api/openapi.json, api/knowledge.json).
+  # beside the rest of the static API (api/openapi.json, api/knowledge.json, api/features.json,
+  # api/projects.json, api/webmcp.json) and llms.txt.
   build:
     name: Build the site
     needs: ci
@@ -69,7 +70,10 @@ jobs:
           restore-keys: cargo-site-${{ runner.os }}-${{ env.RUST_VERSION }}-
       - name: Flowbite (site/yarn.lock)
         run: yarn --cwd site install --frozen-lockfile --non-interactive
+      # api/projects.json reads the GitHub API with the job's token; a failure fails the deploy.
       - name: Build the page (served under /sig/)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: ./scripts/site.sh _site "$GITHUB_SHA"
       - name: The site names the commit it was built from
         run: test "$(cat _site/revision.txt)" = "$GITHUB_SHA"

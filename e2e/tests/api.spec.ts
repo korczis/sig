@@ -20,9 +20,12 @@ test('every file of api/ matches its schema in api/openapi.json', async ({ reque
   const doc = (await response.json()) as Doc;
   expect(doc.openapi).toMatch(/^3\.1\./);
   expect(Object.keys(doc.paths).sort()).toEqual([
+    '/api/features.json',
     '/api/health.json',
     '/api/knowledge.json',
     '/api/openapi.json',
+    '/api/projects.json',
+    '/api/webmcp.json',
   ]);
 
   // OpenAPI 3.1 schemas are JSON Schema 2020-12; the document is the base of its own $refs.
@@ -58,5 +61,35 @@ test('api/knowledge.json is this repository\'s public layer at the commit', asyn
   const text = JSON.stringify(knowledge);
   for (const leak of ['/var/folders/', '/private/var/', '/home/runner/work/']) {
     expect(text.includes(leak), leak).toBe(false);
+  }
+});
+
+test('the derived files agree with the build and with each other', async ({ request }) => {
+  const get = async (file: string) => (await request.get(file)).json();
+  const health = await get('api/health.json');
+  const features = await get('api/features.json');
+  expect(features.commit, 'the features are from the build\'s commit').toBe(health.commit);
+  for (const f of features.features) {
+    expect(Object.keys(f.cells).sort()).toEqual([...features.columns].sort());
+  }
+  const gaps = features.features.flatMap((f: { cells: Record<string, { state: string }> }) =>
+    Object.values(f.cells).filter((c) => c.state === 'gap'),
+  );
+  expect(features.gaps).toBe(gaps.length);
+  // Related projects: the owner's public repositories only, never this one.
+  const projects = await get('api/projects.json');
+  expect(projects.projects.length).toBeGreaterThan(0);
+  for (const p of projects.projects) {
+    expect(p.url).toBe(`https://github.com/korczis/${p.name}`);
+    expect(p.name).not.toBe('sig');
+    expect(p.supervised || p.pages !== null, p.name).toBe(true);
+  }
+  // The WebMCP tools: every schema resolved, every tool read-only.
+  const webmcp = await get('api/webmcp.json');
+  expect(webmcp.api).toBe('https://github.com/webmachinelearning/webmcp');
+  for (const tool of webmcp.tools) {
+    expect(JSON.stringify(tool)).not.toContain('$ref');
+    expect(tool.inputSchema.type).toBe('object');
+    expect(tool.annotations).toEqual({ readOnlyHint: true });
   }
 });

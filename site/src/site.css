@@ -2,8 +2,9 @@
  * The SIG page on GitHub Pages: Tailwind CSS v4 + Flowbite 4
  *
  * Compiled by scripts/site.sh with the tailwind CLI that `.tailwind-version` pins
- * (scripts/tailwind.sh) into `_site/assets/site.css`. It scans only the page, its script (ask.js)
- * and Flowbite.
+ * (scripts/tailwind.sh) into `_site/assets/site.css`. It scans only the page, its scripts
+ * (site/src/*.js), the renderer that writes the derived cards and tables (scripts/page.mjs) and
+ * Flowbite.
  * ============================================================================= */
 
 @import "tailwindcss" source(none);
@@ -14,7 +15,8 @@
 @plugin "flowbite/plugin";
 
 @source "../index.html";
-@source "./ask.js";
+@source "./*.js";
+@source "../../scripts/page.mjs";
 @source "../node_modules/flowbite";
 
 /* Dark mode follows the `dark` class on <html>, which the page sets from the system preference */
@@ -65,4 +67,9 @@
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
+}
+
+/* A maximized chart frame (site/src/viz.js frame()): the chart takes the viewport's height */
+.is-max [data-chart] {
+  height: calc(100vh - 8rem) !important;
 }

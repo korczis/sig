@@ -228,11 +228,17 @@ export const JUDGES = {
       t.files.filter((x) => /(^|\/)openapi\.json$/.test(x)),
       [...f.terms, f.id],
     ),
-  // An MCP server of the tree (a source that answers tools/list) names the feature or a term.
+  // An MCP server of the tree names the feature or a term: a source that answers tools/list (the
+  // stdio server), or a WebMCP catalogue (a webmcp.json whose tools a page registers with the
+  // browser's agent through document.modelContext).
   mcp: (t, f) =>
     find(
       t,
-      t.files.filter((x) => /^crates\/.+\.rs$/.test(x) && t.read(x).includes('"tools/list"')),
+      t.files.filter(
+        (x) =>
+          (/^crates\/.+\.rs$/.test(x) && t.read(x).includes('"tools/list"')) ||
+          /(^|\/)webmcp\.json$/.test(x),
+      ),
       [...f.terms, f.id],
     ),
 };
@@ -483,6 +489,22 @@ function selfTest(root) {
         s.replace(/^- Terms:/m, '- documented: not applicable, planted\n- Terms:'),
       ),
     `${documented.id}/documented: declared not applicable, but`,
+  );
+  run(
+    'a WebMCP catalogue that names a term is MCP evidence',
+    (dir) => {
+      fs.writeFileSync(
+        path.join(dir, FEATURES, 'planted.md'),
+        '---\nschema: feature/v1\nid: planted\n---\n\n## Existence\n\n' +
+          '- Terms: `planted-term-nothing-names`\n- mcp: not applicable, planted\n',
+      );
+      fs.mkdirSync(path.join(dir, 'planted'), { recursive: true });
+      fs.writeFileSync(
+        path.join(dir, 'planted', 'webmcp.json'),
+        '{"tools": [{"name": "planted", "description": "planted-term-nothing-names"}]}\n',
+      );
+    },
+    'planted/mcp: declared not applicable, but planted/webmcp.json:1 is evidence',
   );
   run(
     'a record without terms is refused',

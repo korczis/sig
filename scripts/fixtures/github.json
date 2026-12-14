@@ -1,0 +1,74 @@
+{
+  "$comment": "A recorded answer of the GitHub API for scripts/projects.mjs (SIG_PROJECTS_FIXTURE): invented repositories, one per rule. Kept: a supervised repository with Pages, the owner's hub, a supervised one without Pages, one with Pages only. Dropped: a fork, an archived one, a private one, one with neither, and sig itself.",
+  "fetched_at": "2026-12-14T12:00:00Z",
+  "supervised": ["example-supervised-pages", "example-supervised", "example-fork", "example-archived", "example-private", "sig"],
+  "repos": [
+    {
+      "name": "example-supervised-pages",
+      "html_url": "https://github.com/korczis/example-supervised-pages",
+      "description": "A supervised project with a site <b>and markup</b>",
+      "fork": false, "archived": false, "private": false, "visibility": "public",
+      "has_pages": true, "homepage": "https://example.invalid/", "topics": ["majordomus", "site"],
+      "language": "Rust", "pushed_at": "2026-12-13T10:00:00Z"
+    },
+    {
+      "name": "korczis.github.io",
+      "html_url": "https://github.com/korczis/korczis.github.io",
+      "description": "The owner's hub",
+      "fork": false, "archived": false, "private": false, "visibility": "public",
+      "has_pages": true, "homepage": "javascript:alert(1)", "topics": [],
+      "language": "HTML", "pushed_at": "2026-12-12T10:00:00Z"
+    },
+    {
+      "name": "example-supervised",
+      "html_url": "https://github.com/korczis/example-supervised",
+      "description": null,
+      "fork": false, "archived": false, "private": false, "visibility": "public",
+      "has_pages": false, "homepage": null,
+      "language": null, "pushed_at": "2026-12-12T10:00:00Z"
+    },
+    {
+      "name": "example-pages",
+      "html_url": "https://github.com/korczis/example-pages",
+      "description": "A site only",
+      "fork": false, "archived": false, "private": false, "visibility": "public",
+      "has_pages": true, "homepage": "", "topics": ["github-pages"],
+      "language": "JavaScript", "pushed_at": "2026-11-01T10:00:00Z"
+    },
+    {
+      "name": "example-fork",
+      "html_url": "https://github.com/korczis/example-fork",
+      "description": "Someone else's code", "fork": true, "archived": false, "private": false,
+      "visibility": "public", "has_pages": true, "topics": [], "language": "C",
+      "pushed_at": "2026-12-14T10:00:00Z"
+    },
+    {
+      "name": "example-archived",
+      "html_url": "https://github.com/korczis/example-archived",
+      "description": "Done", "fork": false, "archived": true, "private": false,
+      "visibility": "public", "has_pages": true, "topics": [], "language": "C",
+      "pushed_at": "2026-12-14T10:00:00Z"
+    },
+    {
+      "name": "example-private",
+      "html_url": "https://github.com/korczis/example-private",
+      "description": "Never listed", "fork": false, "archived": false, "private": true,
+      "visibility": "private", "has_pages": true, "topics": [], "language": "C",
+      "pushed_at": "2026-12-14T10:00:00Z"
+    },
+    {
+      "name": "example-plain",
+      "html_url": "https://github.com/korczis/example-plain",
+      "description": "Neither supervised nor a site", "fork": false, "archived": false,
+      "private": false, "visibility": "public", "has_pages": false, "topics": [],
+      "language": "Go", "pushed_at": "2026-12-14T10:00:00Z"
+    },
+    {
+      "name": "sig",
+      "html_url": "https://github.com/korczis/sig",
+      "description": "This repository", "fork": false, "archived": false, "private": false,
+      "visibility": "public", "has_pages": true, "topics": [], "language": "Rust",
+      "pushed_at": "2026-12-14T10:00:00Z"
+    }
+  ]
+}

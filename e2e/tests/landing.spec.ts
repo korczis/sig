@@ -1,0 +1,327 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { consoleErrors, coverage } from './coverage';
+
+// The landing (site/src/landing.js over site/src/viz.js): the features grid and the project cards
+// that scripts/page.mjs rendered from api/features.json and api/projects.json, the existence
+// heatmap drawn from the same file, the filters and the dark-mode toggle, each kept in the address
+// or in localStorage.
+
+type Cell = {
+  state: 'ok' | 'n/a' | 'gap';
+  evidence?: string;
+  reason?: string;
+  issue?: string | null;
+};
+type Feature = { id: string; short_title: string; path: string; cells: Record<string, Cell> };
+type Features = { commit: string; columns: string[]; gaps: number; features: Feature[] };
+type Project = {
+  name: string;
+  url: string;
+  pages: string | null;
+  supervised: boolean;
+  description: string;
+  topics: string[];
+};
+
+const get = async <T>(page: Page, file: string): Promise<T> =>
+  (await page.request.get(file)).json() as Promise<T>;
+
+const shownIds = (page: Page, list: string) =>
+  page.locator(`#${list} > li:not([hidden])`).evaluateAll((els) => els.map((e) => e.id));
+
+/** The heatmap's rows (feature short titles), as ECharts holds them. */
+function heatmapRows(page: Page) {
+  return page.evaluate(() => {
+    const box = document.getElementById('matrix-chart')!;
+    const chart = (window as any).echarts.getInstanceByDom(box);
+    return chart.getOption().yAxis[0].data as string[];
+  });
+}
+
+/** The page coordinates of the heatmap cell of column x and row y, the chart in view. */
+async function cellAt(page: Page, x: number, y: number) {
+  return page.evaluate(
+    ([cx, cy]) => {
+      const box = document.getElementById('matrix-chart')!;
+      box.scrollIntoView({ block: 'center' });
+      const chart = (window as any).echarts.getInstanceByDom(box);
+      const [px, py] = chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [cx, cy]);
+      const r = box.getBoundingClientRect();
+      return { x: r.left + px, y: r.top + py };
+    },
+    [x, y],
+  );
+}
+
+async function matrixReady(page: Page) {
+  await expect(page.locator('#matrix-status')).toHaveText(
+    'Each cell links to its feature. Hover a cell for its evidence; the cards below say the same.',
+  );
+  await expect(page.locator('#matrix-chart canvas').first()).toBeVisible();
+}
+
+test('the features grid and the heatmap are api/features.json', async ({ page }) => {
+  const errors = consoleErrors(page);
+  const doc = await get<Features>(page, 'api/features.json');
+  await page.goto('./#features');
+  await matrixReady(page);
+  expect(await shownIds(page, 'feature-list')).toEqual(doc.features.map((f) => `feature-${f.id}`));
+  for (const f of doc.features) {
+    const card = page.locator(`#feature-${f.id}`);
+    await expect(card.getByRole('heading', { level: 3 })).toHaveText(f.short_title);
+    const surfaces = card.getByRole('list', { name: `${f.short_title} on every surface` });
+    for (const c of doc.columns) await expect(surfaces).toContainText(`${c}: ${f.cells[c].state}`);
+    await expect(card.getByRole('link', { name: f.path })).toHaveAttribute(
+      'href',
+      `https://github.com/korczis/sig/blob/${doc.commit}/${f.path}`,
+    );
+  }
+  expect(await heatmapRows(page)).toEqual(doc.features.map((f) => f.short_title));
+  // A cell is a link to its feature's card.
+  const last = doc.features.length - 1;
+  const at = await cellAt(page, 0, last);
+  await page.mouse.click(at.x, at.y);
+  await expect(page).toHaveURL(new RegExp(`#feature-${doc.features[last].id}$`));
+  await expect(page.locator(`#feature-${doc.features[last].id}`)).toBeInViewport();
+  expect(errors).toEqual([]);
+});
+
+test('the related projects are api/projects.json, each linked', async ({ page }) => {
+  const doc = await get<{ hub: string; projects: Project[] }>(page, 'api/projects.json');
+  await page.goto('./#projects');
+  const list = page.getByRole('list', { name: 'Related projects', exact: true });
+  await expect(list.locator(':scope > li')).toHaveCount(doc.projects.length);
+  await expect(page.locator('#project-count')).toHaveText(
+    `${doc.projects.length} of ${doc.projects.length} shown`,
+  );
+  for (const p of doc.projects) {
+    await expect(list.getByRole('heading', { level: 3, name: p.name, exact: true })).toBeVisible();
+    const repo = list.getByRole('link', { name: `${p.name} repository`, exact: true });
+    await expect(repo).toHaveAttribute('href', p.url);
+    const site = list.getByRole('link', { name: `${p.name} site`, exact: true });
+    if (p.pages) await expect(site).toHaveAttribute('href', p.pages);
+    else await expect(site).toHaveCount(0);
+  }
+  const section = page.locator('#projects');
+  await expect(section.getByRole('link', { name: "the owner's hub" })).toHaveAttribute(
+    'href',
+    doc.hub,
+  );
+  await expect(section.getByRole('link', { name: 'api/projects.json' })).toHaveAttribute(
+    'href',
+    'api/projects.json',
+  );
+});
+
+test('the filters narrow the grid and the heatmap, and live in the address', async ({ page }) => {
+  const errors = consoleErrors(page);
+  const doc = await get<Features>(page, 'api/features.json');
+  const projects = await get<{ projects: Project[] }>(page, 'api/projects.json');
+  await page.goto('./#features');
+  await matrixReady(page);
+  const text = page.getByRole('searchbox', { name: 'Words in a feature' });
+  const surface = page.getByRole('combobox', { name: 'Surface' });
+
+  // One surface's gaps: the grid and the heatmap show exactly those features.
+  const column = doc.columns.find((c) => doc.features.some((f) => f.cells[c].state === 'gap'));
+  const withGap = doc.features.filter((f) => column && f.cells[column].state === 'gap');
+  await surface.selectOption(`gap-${column}`);
+  await expect(page).toHaveURL(new RegExp(`[?&]surface=gap-${column}`));
+  expect(await shownIds(page, 'feature-list')).toEqual(withGap.map((f) => `feature-${f.id}`));
+  await expect.poll(() => heatmapRows(page)).toEqual(withGap.map((f) => f.short_title));
+  await expect(page.locator('#feature-count')).toHaveText(
+    `${withGap.length} of ${doc.features.length} shown`,
+  );
+
+  // Words: every word must be in the feature's text.
+  await surface.selectOption({ index: 0 });
+  await text.fill(doc.features[0].id);
+  await expect(page).toHaveURL(new RegExp(`[?&]feature=${doc.features[0].id}`));
+  await expect(page.locator(`#feature-${doc.features[0].id}`)).toBeVisible();
+  await text.fill('zzqxv-nothing');
+  await expect(page.locator('#feature-count')).toHaveText(`0 of ${doc.features.length} shown`);
+
+  // A filtered view is a link; an unknown surface is ignored.
+  await page.goto(`./?surface=gap-${column}&feature=${withGap[0].id}#features`);
+  await expect(text).toHaveValue(withGap[0].id);
+  await expect(surface).toHaveValue(`gap-${column}`);
+  expect(await shownIds(page, 'feature-list')).toContain(`feature-${withGap[0].id}`);
+  await page.goto('./?surface=bogus#features');
+  await expect(surface).toHaveValue('');
+  await expect(page.locator('#feature-count')).toHaveText(
+    `${doc.features.length} of ${doc.features.length} shown`,
+  );
+
+  // The projects: supervised only, then the name of one.
+  const kind = page.getByRole('combobox', { name: 'Kind' });
+  await kind.selectOption('supervised');
+  const supervised = projects.projects.filter((p) => p.supervised).length;
+  await expect(page.locator('#project-count')).toHaveText(
+    `${supervised} of ${projects.projects.length} shown`,
+  );
+  await expect(page).toHaveURL(/[?&]kind=supervised/);
+  await kind.selectOption({ index: 0 });
+  await page.getByRole('searchbox', { name: 'Words in a project' }).fill(projects.projects[0].name);
+  await expect(
+    page.getByRole('heading', { level: 3, name: projects.projects[0].name, exact: true }),
+  ).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('dark mode toggles, is remembered, and redraws the heatmap', async ({ page }, testInfo) => {
+  const errors = consoleErrors(page);
+  await page.goto('./');
+  await matrixReady(page);
+  const html = page.locator('html');
+  const toggle = page.getByRole('button', { name: 'Dark mode' });
+  const startsDark = testInfo.project.name === 'dark';
+  const ink = () =>
+    page.evaluate(() => {
+      const box = document.getElementById('matrix-chart');
+      const chart = (window as any).echarts.getInstanceByDom(box);
+      return chart.getOption().yAxis[0].axisLabel.color as string;
+    });
+  await expect(toggle).toHaveAttribute('aria-pressed', String(startsDark));
+  await expect.poll(ink).toBe(startsDark ? '#f9fafb' : '#111827');
+  await toggle.click();
+  await expect(html).toHaveClass(startsDark ? /^(?!.*\bdark\b)/ : /\bdark\b/);
+  await expect(toggle).toHaveAttribute('aria-pressed', String(!startsDark));
+  await expect.poll(ink).toBe(startsDark ? '#111827' : '#f9fafb');
+  expect(await page.evaluate(() => localStorage.getItem('color-theme'))).toBe(
+    startsDark ? 'light' : 'dark',
+  );
+  await page.reload();
+  await expect(toggle).toHaveAttribute('aria-pressed', String(!startsDark));
+  // Both themes meet WCAG 2.2 AA, at this width, without a sideways scroll.
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target)}`)).toEqual([]);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+  expect(errors).toEqual([]);
+});
+
+test('the heatmap maximizes, Escape restores it, and the state is a link', async ({ page }) => {
+  await page.goto('./#features');
+  await matrixReady(page);
+  const figure = page.locator('#matrix-frame');
+  const button = page.locator('#matrix-maximize');
+  await expect(button).toHaveText('Maximize');
+  await button.click();
+  await expect(figure).toHaveClass(/\bis-max\b/);
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+  await expect(button).toHaveText('Restore');
+  await expect(page).toHaveURL(/[?&]matrix=max/);
+  const viewport = page.viewportSize()!;
+  const box = (await page.locator('#matrix-chart').boundingBox())!;
+  expect(box.height).toBeGreaterThan(viewport.height / 2);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+  await page.keyboard.press('Escape');
+  await expect(figure).not.toHaveClass(/\bis-max\b/);
+  await expect(button).toBeFocused();
+  await expect(page).not.toHaveURL(/matrix=max/);
+  await page.goto('./?matrix=max#features');
+  await expect(figure).toHaveClass(/\bis-max\b/);
+  await expect(button).toHaveText('Restore');
+});
+
+test('every line of assets/landing.js and assets/viz.js runs', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'one browser run measures the scripts');
+  const { measured, check } = coverage(page, ['landing.js', 'viz.js']);
+  const doc = await get<Features>(page, 'api/features.json');
+  const toggle = page.getByRole('button', { name: 'Dark mode' });
+  const text = page.getByRole('searchbox', { name: 'Words in a feature' });
+  const surface = page.getByRole('combobox', { name: 'Surface' });
+
+  // Every cell state in the first row, so the tooltip says each kind of note.
+  const [first] = doc.features;
+  const planted: Features = JSON.parse(JSON.stringify(doc));
+  const cells: Cell[] = [
+    { state: 'ok', evidence: 'planted <b>evidence</b>' },
+    { state: 'n/a', reason: 'planted reason' },
+    { state: 'gap', issue: 'I999' },
+    { state: 'gap', issue: null },
+  ];
+  cells.forEach((cell, x) => {
+    planted.features[0].cells[doc.columns[x]] = cell;
+  });
+  await page.route('**/api/features.json', (route) => route.fulfill({ json: planted }));
+  await measured(async () => {
+    await page.goto('./?feature=&surface=bogus#features');
+    await matrixReady(page);
+    for (const [x, words] of [
+      // Text, not markup: the tooltip shows the tags as typed.
+      [0, 'planted <b>evidence</b>'],
+      [1, 'planted reason'],
+      [2, 'I999'],
+      [3, 'no issue yet'],
+    ] as const) {
+      const at = await cellAt(page, x, 0);
+      await page.mouse.move(at.x, at.y);
+      await expect(page.locator('#matrix-chart')).toContainText(words);
+    }
+    // Filters: words and a surface, set and cleared; Enter does not leave the page.
+    await text.fill(first.id);
+    await text.press('Enter');
+    await expect(page).toHaveURL(new RegExp(`feature=${first.id}`));
+    await text.fill('');
+    await surface.selectOption('gap');
+    await surface.selectOption({ index: 0 });
+    // The theme, both ways; the maximize toggle, Escape when it is and is not maximized.
+    await toggle.click();
+    await toggle.click();
+    await page.keyboard.press('Escape');
+    await page.locator('#matrix-maximize').click();
+    await page.keyboard.press('Escape');
+    // A cell opens its feature; Back is a popstate the filters follow.
+    const at = await cellAt(page, 0, 0);
+    await page.mouse.click(at.x, at.y);
+    await expect(page).toHaveURL(new RegExp(`#feature-${first.id}$`));
+    await page.goBack();
+    await expect(page).not.toHaveURL(/#feature-/);
+    // Narrow, the surface names turn.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await toggle.click();
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const box = document.getElementById('matrix-chart');
+          const chart = (window as any).echarts.getInstanceByDom(box);
+          return chart.getOption().xAxis[0].axisLabel.rotate;
+        }),
+      )
+      .toBe(45);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    // The one door to ECharts refuses a box without a size.
+    const refused = await page.evaluate(async () => {
+      const { ecInit } = await import(new URL('assets/viz.js', document.baseURI).href);
+      const box = document.createElement('div');
+      box.id = 'nowhere';
+      try {
+        ecInit(box);
+        return 'drawn';
+      } catch (e) {
+        return (e as Error).message;
+      }
+    });
+    expect(refused).toBe('viz: #nowhere has no size');
+  });
+
+  // Without api/features.json the page says so, and the filters and the toggle still work.
+  await page.unroute('**/api/features.json');
+  await page.route('**/api/features.json', (route) => route.fulfill({ status: 404, body: 'gone' }));
+  await measured(async () => {
+    // Not ./#features, which the last load ended on: that would only move the hash.
+    await page.goto('./?missing#features');
+    await expect(page.locator('#matrix-status')).toHaveText(
+      'The heatmap could not load api/features.json: HTTP 404.',
+    );
+    await text.fill(first.id);
+    await expect(page.locator(`#feature-${first.id}`)).toBeVisible();
+    await toggle.click();
+  });
+  check(2);
+});

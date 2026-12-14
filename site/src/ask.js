@@ -1,12 +1,13 @@
 // Ask SIG: the page answers a question from this repository's public knowledge records, in the
-// browser. It loads sig_core.wasm (SIG's Rust core, scripts/wasm.sh) and api/knowledge.json
-// (scripts/knowledge.sh), ranks the records with the core's `know.search` op (BM25) through its
-// C ABI (sig_alloc, sig_eval, sig_free), and renders the best record as the answer and every hit
+// browser. core.js loads sig_core.wasm and api/knowledge.json and ranks the records with the
+// core's `know.search` op (BM25); this script renders the best record as the answer and every hit
 // as a cited card. The question lives in the address (?q=): a link reopens the same answer, and
-// Back returns to the previous one. Built by scripts/site.sh into assets/ask.js; every line runs
-// in e2e/tests/ask.spec.ts.
-const LIMIT = 6;
-const SOURCE = 'https://github.com/korczis/sig/blob';
+// Back returns to the previous one. The form is also a declarative WebMCP tool (its toolname
+// attributes): when an agent submits it (SubmitEvent.agentInvoked), the answer goes back to the
+// agent through SubmitEvent.respondWith() as well as onto the page. Built by scripts/site.sh into
+// assets/ask.js; every line runs in e2e/tests/ask.spec.ts.
+import { answer as answerOf, core } from './core.js';
+
 // Flowbite Pro classes: the blog-section card, its badge, muted text and the inline link.
 const CARD = 'rounded-lg bg-white p-6 shadow-md dark:bg-gray-800';
 const BADGE =
@@ -22,39 +23,6 @@ const status = document.getElementById('ask-status');
 const answer = document.getElementById('ask-answer');
 const results = document.getElementById('ask-results');
 
-/** One JSON request through the module's C ABI; a refusal of the core is thrown. */
-function evaluator(x) {
-  return (request) => {
-    const bytes = new TextEncoder().encode(JSON.stringify(request));
-    const ptr = x.sig_alloc(bytes.length);
-    new Uint8Array(x.memory.buffer, ptr, bytes.length).set(bytes);
-    const out = x.sig_eval(ptr, bytes.length);
-    const view = new DataView(x.memory.buffer);
-    const code = view.getUint8(out);
-    const len = view.getUint32(out + 1, true);
-    const text = new TextDecoder().decode(new Uint8Array(x.memory.buffer, out + 5, len));
-    x.sig_free(ptr, bytes.length);
-    x.sig_free(out, 5 + len);
-    if (code !== 0) throw new Error(text);
-    return JSON.parse(text);
-  };
-}
-
-async function fetched(url) {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`${url} answered HTTP ${response.status}`);
-  return response;
-}
-
-async function load() {
-  const [wasm, knowledge] = await Promise.all([
-    fetched('assets/sig_core.wasm').then((r) => r.arrayBuffer()),
-    fetched('api/knowledge.json').then((r) => r.json()),
-  ]);
-  const { instance } = await WebAssembly.instantiate(wasm, {});
-  return { evaluate: evaluator(instance.exports), knowledge };
-}
-
 function el(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -62,14 +30,14 @@ function el(tag, className, text) {
   return node;
 }
 
-function citation(hit, commit) {
+function citation(hit) {
   const link = el('a', `break-all font-mono text-sm ${LINK}`, hit.path);
-  link.href = `${SOURCE}/${commit}/${hit.path}`;
+  link.href = hit.url;
   return link;
 }
 
 /** A Flowbite card (the Pro blog-section card) for the n-th cited record. */
-function card(hit, n, commit) {
+function card(hit, n) {
   const item = el('li');
   const article = el(
     'article',
@@ -82,25 +50,26 @@ function card(hit, n, commit) {
   const summary = el('p', 'line-clamp-4 text-gray-600 dark:text-gray-300', hit.summary);
   const foot = el('div', 'mt-auto flex flex-col gap-1 border-t border-gray-200 pt-3');
   foot.classList.add('dark:border-gray-700');
-  foot.append(citation(hit, commit), el('span', MUTED, `Matched: ${hit.matched.join(', ')}`));
+  foot.append(citation(hit), el('span', MUTED, `Matched: ${hit.matched.join(', ')}`));
   article.append(head, title, summary, foot);
   item.append(article);
   return item;
 }
 
 /** The answer: the best record's summary, cited as [1]. */
-function lead(hit, commit) {
+function lead(text, hit) {
   const article = el('article', `border border-primary-200 dark:border-primary-800 ${CARD}`);
   article.setAttribute('aria-labelledby', 'ask-answer-title');
   const title = el('h3', 'mb-2 text-lg font-semibold text-gray-900 dark:text-white', 'Answer');
   title.id = 'ask-answer-title';
-  const text = el('p', 'mb-3 text-gray-700 dark:text-gray-200', `${hit.summary || hit.title} [1]`);
-  const source = el('p', MUTED, `[1] ${hit.title}: `);
-  source.append(citation(hit, commit));
-  article.append(title, text, source);
+  const body = el('p', 'mb-3 text-gray-700 dark:text-gray-200', text);
+  const from = el('p', MUTED, `[1] ${hit.title}: `);
+  from.append(citation(hit));
+  article.append(title, body, from);
   return article;
 }
 
+/** Renders the answer to `query` and returns it, or the reason there is none. */
 function render(state, query) {
   answer.replaceChildren();
   answer.hidden = true;
@@ -109,24 +78,26 @@ function render(state, query) {
   if (!query) {
     const short = commit.slice(0, 7);
     status.textContent = `Ready: ${records.length} public records from commit ${short}.`;
-    return;
+    return { question: query, commit, answer: null, citations: [] };
   }
-  let hits;
+  let found;
   try {
-    ({ hits } = state.evaluate({ op: 'know.search', query, limit: LIMIT, records }));
+    found = answerOf(state, query);
   } catch (e) {
     status.textContent = `Ask SIG could not rank the records: ${e.message}`;
-    return;
+    return { question: query, commit, error: status.textContent };
   }
-  if (!hits.length) {
+  const { citations } = found;
+  if (!citations.length) {
     status.textContent = `No public record matches "${query}". Try other words.`;
-    return;
+    return found;
   }
   const n = records.length;
-  status.textContent = `${hits.length} records cited for "${query}", ranked over ${n}.`;
-  answer.append(lead(hits[0], commit));
+  status.textContent = `${citations.length} records cited for "${query}", ranked over ${n}.`;
+  answer.append(lead(found.answer, citations[0]));
   answer.hidden = false;
-  results.append(...hits.map((hit, i) => card(hit, i + 1, commit)));
+  results.append(...citations.map((hit, i) => card(hit, i + 1)));
+  return found;
 }
 
 function asked() {
@@ -138,7 +109,7 @@ async function main() {
   button.disabled = true;
   let state;
   try {
-    state = await load();
+    state = await core();
   } catch (e) {
     status.textContent = `Ask SIG could not load: ${e.message}`;
     return;
@@ -153,7 +124,11 @@ async function main() {
     else url.searchParams.delete('q');
     url.hash = 'ask';
     window.history.pushState(null, '', url);
-    render(state, query);
+    const found = render(state, query);
+    // A declarative WebMCP call: the agent gets the answer the page shows.
+    if (event.agentInvoked && typeof event.respondWith === 'function') {
+      event.respondWith(Promise.resolve(found));
+    }
   });
   window.addEventListener('popstate', () => {
     input.value = asked();

@@ -50,13 +50,15 @@ site:
     yarn --cwd site install --frozen-lockfile --non-interactive
     ./scripts/site.sh _site
 
-# The page built, the API builder's tests, and the Playwright suite in e2e/ against :8099
+# The page built, the site builders' tests, and the Playwright suite in e2e/ against :8099
 site-check: site
     #!/usr/bin/env bash
     set -euo pipefail
-    node --test --experimental-test-coverage --test-coverage-include=scripts/api.mjs \
+    node --test --experimental-test-coverage \
+      --test-coverage-include='scripts/*.mjs' --test-coverage-include=site/src/webmcp.js \
+      --test-coverage-exclude='scripts/*.test.mjs' --test-coverage-exclude=scripts/wasm-check.mjs \
       --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 \
-      scripts/api.test.mjs
+      'scripts/*.test.mjs'
     python3 -m http.server -d _site 8099 >/dev/null 2>&1 &
     server=$!
     trap 'kill "$server"' EXIT

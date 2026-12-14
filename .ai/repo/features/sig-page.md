@@ -30,4 +30,3 @@ It holds no private data and runs no part of the private runtime.
 
 - Terms: `revision.txt`, `api/health.json`, `korczis.github.io/sig`
 - page: not applicable, this feature is the page itself
-- mcp: not applicable, the page is presentation; the data it will show is served by the knowledge tools of `sig mcp` (issue I010)

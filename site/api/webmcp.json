@@ -1,0 +1,38 @@
+{
+  "$comment": "The WebMCP tools of the SIG page, stated once. scripts/api.mjs builds api/webmcp.json from this file and openapi.json: a tool with a path takes its description and output schema from that path's GET operation, every $ref is resolved, and site/src/tools.js must implement exactly these names. Every tool only reads.",
+  "api": "https://github.com/webmachinelearning/webmcp",
+  "tools": [
+    {
+      "name": "know_search",
+      "title": "Search SIG's public knowledge",
+      "description": "Rank the public knowledge records of SIG (this repository's .ai layer at the page's commit, api/knowledge.json) for a query with BM25, in the browser, with sig_core.wasm: the same know.search core that sig mcp's know_search runs over the owner's private index. Each hit names its file and links to it at the commit.",
+      "inputSchema": { "$ref": "openapi.json#/components/schemas/KnowSearchInput" },
+      "outputSchema": { "$ref": "openapi.json#/components/schemas/KnowSearchResult" }
+    },
+    {
+      "name": "know_ask",
+      "title": "Ask SIG a question",
+      "description": "Answer a question about SIG from its public records, as the page's Ask SIG form does: the best record's summary as the answer, cited as [1], and every ranked record as a citation with its file at the commit. No server and no language model take part.",
+      "inputSchema": { "$ref": "openapi.json#/components/schemas/KnowAskInput" },
+      "outputSchema": { "$ref": "openapi.json#/components/schemas/KnowAskResult" }
+    },
+    {
+      "name": "list_features",
+      "title": "List SIG's features and their surfaces",
+      "path": "/api/features.json",
+      "inputSchema": { "$ref": "openapi.json#/components/schemas/FeaturesQuery" }
+    },
+    {
+      "name": "list_projects",
+      "title": "List the owner's related projects",
+      "path": "/api/projects.json",
+      "inputSchema": { "$ref": "openapi.json#/components/schemas/ProjectsQuery" }
+    },
+    {
+      "name": "get_health",
+      "title": "Name the commit the page was built from",
+      "path": "/api/health.json",
+      "inputSchema": { "$ref": "openapi.json#/components/schemas/NoInput" }
+    }
+  ]
+}

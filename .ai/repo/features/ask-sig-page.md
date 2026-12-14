@@ -26,4 +26,3 @@ The question never leaves the page, and it reads only the public records.
 ## Existence
 
 - Terms: `Ask SIG`, `ask.js`
-- mcp: not applicable, the browser demo is the public face of `sig ask`, which AI clients reach through `sig mcp` (feature sig-mcp)
