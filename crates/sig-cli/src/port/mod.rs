@@ -1,33 +1,21 @@
-//! `sig port`: the ledger of SIG's port from Elixir to Rust (ADR 0004), and after the
-//! retirement of the Elixir application (ADR 0005) its frozen record.
+//! `sig port`: the record of SIG's port from Elixir to Rust (ADR 0004), frozen when the
+//! Elixir application was retired (ADR 0005), and judged again against the tree.
 //!
 //! ```text
-//! sig port status [--root DIR] [--map FILE] [--record FILE] [--json] [--out FILE] [--check]
-//! sig port freeze --commit SHA [--root DIR] [--map FILE] [--out FILE]
+//! sig port status [--root DIR] [--record FILE] [--json] [--out FILE] [--check]
 //! ```
 //!
-//! While `share/port/map.yaml` exists the ledger is derived: it scans `lib/**/*.ex` for modules
-//! (name, file, owned lines, mentions), assigns each to the first area of the map whose glob
-//! matches it, judges its reachability from the map's roots, and reads
-//! `crates/<crate>/src/**/*.rs` for port markers (`//! port: Sig.OSINT.ProviderRegistry`). A
-//! module is `ported` when a marker in its area's target crate claims it from a file holding
-//! Rust code, `dropped` when its area drops it, `in-progress` when the target crate exists,
-//! and `todo` otherwise. `--check` exits 10 when a module matches no area, an area matches no
-//! module, a marker claims a dropped module or sits in another crate than its area's target,
-//! or a marker's file holds no Rust item.
+//! The record (`share/port/ledger.json`, [`record`]) is the last ledger derived from `lib/`;
+//! its numbers no longer change. Every run re-derives its evidence from the tree: the port
+//! markers in `crates/<crate>/src/**/*.rs` (`//! port: Sig.OSINT.ProviderRegistry`,
+//! [`markers`]), each ported module's evidence, and the check. `--check` exits 10 when a ported
+//! module lost its marker, a marker claims a dropped module or sits in the wrong crate or in a
+//! file without code, Elixir comes back, or the record does not add up.
 //!
-//! `freeze` writes that ledger as the record (`share/port/ledger.json`) with the commit whose
-//! `lib/` it counted and the browser routes of the Phoenix router. Without a map, `status`
-//! reads the record and judges it against the tree ([`record`]).
-//!
-//! `--json` prints the ledger (schema `sig.port.ledger/v1`, see `share/port/README.md`),
+//! `--json` prints the record (schema `sig.port.ledger/v1`, see `share/port/README.md`),
 //! `--out FILE` writes it.
 
-pub mod elixir;
-pub mod freeze;
 pub mod glob;
-pub mod ledger;
-pub mod map;
 pub mod markers;
 pub mod record;
 
@@ -36,20 +24,14 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 pub const USAGE: &str = "usage:
-  sig port status [--root DIR] [--map FILE] [--record FILE] [--json] [--out FILE] [--check]
-  sig port freeze --commit SHA [--root DIR] [--map FILE] [--out FILE]";
-
-/// Where the map lives, relative to the repository root.
-pub const MAP: &str = "share/port/map.yaml";
+  sig port status [--root DIR] [--record FILE] [--json] [--out FILE] [--check]";
 
 struct Opts {
     root: PathBuf,
-    map: Option<PathBuf>,
     record: Option<PathBuf>,
     json: bool,
     out: Option<PathBuf>,
     check: bool,
-    commit: Option<String>,
 }
 
 /// The repository: `$SIG_ROOT`, else this checkout.
@@ -63,12 +45,10 @@ pub fn default_root() -> PathBuf {
 fn parse(args: &[String]) -> Result<Opts, String> {
     let mut o = Opts {
         root: default_root(),
-        map: None,
         record: None,
         json: false,
         out: None,
         check: false,
-        commit: None,
     };
     let mut it = args.iter();
     while let Some(a) = it.next() {
@@ -79,10 +59,8 @@ fn parse(args: &[String]) -> Result<Opts, String> {
         };
         match a.as_str() {
             "--root" => o.root = value()?.into(),
-            "--map" => o.map = Some(value()?.into()),
             "--record" => o.record = Some(value()?.into()),
             "--out" => o.out = Some(value()?.into()),
-            "--commit" => o.commit = Some(value()?),
             "--json" => o.json = true,
             "--check" => o.check = true,
             _ => return Err(format!("unknown argument {a}\n{USAGE}")),
@@ -91,28 +69,9 @@ fn parse(args: &[String]) -> Result<Opts, String> {
     Ok(o)
 }
 
-/// Build the derived ledger for a repository root and a map file.
-pub fn status(root: &Path, map_file: &Path) -> Result<ledger::Ledger, String> {
-    let text =
-        std::fs::read_to_string(map_file).map_err(|e| format!("{}: {e}", map_file.display()))?;
-    let m = map::parse(&text)?;
-    Ok(ledger::build(root, &m))
-}
-
-/// The ledger of the repository at `root` as JSON: derived from the map while one exists,
-/// else the record judged against the tree.
+/// The record of the repository at `root`, judged against its tree.
 pub fn ledger(root: &Path) -> Result<Value, String> {
-    resolve(root, None, None)
-}
-
-fn resolve(root: &Path, map: Option<&Path>, record_file: Option<&Path>) -> Result<Value, String> {
-    let map_file = map.map_or_else(|| root.join(MAP), Path::to_path_buf);
-    if record_file.is_none() && (map.is_some() || map_file.is_file()) {
-        let l = status(root, &map_file)?;
-        return serde_json::to_value(&l).map_err(|e| e.to_string());
-    }
-    let file = record_file.map_or_else(|| root.join(record::RECORD), Path::to_path_buf);
-    record::status(root, &file)
+    record::status(root, &root.join(record::RECORD))
 }
 
 fn num(v: &Value, k: &str) -> u64 {
@@ -189,33 +148,15 @@ fn write(out: &Path, json: &str) -> Result<(), String> {
 
 pub fn main(args: &[String]) -> ExitCode {
     let run = || -> Result<bool, String> {
-        let freezing = match args.first().map(String::as_str) {
-            Some("status") => false,
-            Some("freeze") => true,
-            _ => return Err(USAGE.into()),
-        };
-        let o = parse(&args[1..])?;
-        if freezing {
-            let commit = o
-                .commit
-                .as_deref()
-                .ok_or_else(|| format!("freeze needs --commit SHA\n{USAGE}"))?;
-            let map_file = o.map.clone().unwrap_or_else(|| o.root.join(MAP));
-            let out = o.out.clone().unwrap_or_else(|| o.root.join(record::RECORD));
-            let v = freeze::freeze(&o.root, &map_file, commit)?;
-            write(
-                &out,
-                &(serde_json::to_string_pretty(&v).map_err(|e| e.to_string())? + "\n"),
-            )?;
-            println!(
-                "froze {} modules ({}% done) of the Elixir tree at {commit} into {}",
-                num(&v["totals"], "modules"),
-                v["totals"]["done_percent"],
-                out.display()
-            );
-            return Ok(true);
+        if args.first().map(String::as_str) != Some("status") {
+            return Err(USAGE.into());
         }
-        let l = resolve(&o.root, o.map.as_deref(), o.record.as_deref())?;
+        let o = parse(&args[1..])?;
+        let file = o
+            .record
+            .clone()
+            .unwrap_or_else(|| o.root.join(record::RECORD));
+        let l = record::status(&o.root, &file)?;
         let json = serde_json::to_string_pretty(&l).map_err(|e| e.to_string())? + "\n";
         if let Some(out) = &o.out {
             write(out, &json)?;

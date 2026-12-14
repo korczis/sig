@@ -1,25 +1,15 @@
-//! Globs over dotted module names (`Sig.OSINT.**`) and slash paths (`config/*.exs`).
+//! Globs over dotted module names (`Sig.OSINT.**`), as port markers use them.
 //!
-//! A pattern is split on its separator. A `**` segment matches zero or more whole segments,
+//! A pattern is split on `.`. A `**` segment matches zero or more whole segments,
 //! so `Sig.OSINT.**` matches `Sig.OSINT` and every module under it; a `*` inside a segment
 //! matches any run of characters within that segment, so `Sig.*Live` matches `Sig.ChatLive`
 //! but not `Sig.Chat.Live`.
 
-/// Does `name` match `pattern`, both split on `sep`?
-pub fn matches(pattern: &str, name: &str, sep: char) -> bool {
-    let p: Vec<&str> = pattern.split(sep).collect();
-    let n: Vec<&str> = name.split(sep).collect();
-    segments(&p, &n)
-}
-
-/// A module-name glob (`.` separated).
+/// Does the module name `name` match `pattern`?
 pub fn module(pattern: &str, name: &str) -> bool {
-    matches(pattern, name, '.')
-}
-
-/// A path glob (`/` separated).
-pub fn path(pattern: &str, name: &str) -> bool {
-    matches(pattern, name, '/')
+    let p: Vec<&str> = pattern.split('.').collect();
+    let n: Vec<&str> = name.split('.').collect();
+    segments(&p, &n)
 }
 
 fn segments(p: &[&str], n: &[&str]) -> bool {
@@ -82,11 +72,8 @@ mod tests {
     }
 
     #[test]
-    fn exact_patterns_and_paths() {
+    fn exact_patterns() {
         assert!(module("Sig.Application", "Sig.Application"));
         assert!(!module("Sig.Application", "Sig.Application.Child"));
-        assert!(path("config/*.exs", "config/runtime.exs"));
-        assert!(!path("config/*.exs", "config/sub/x.exs"));
-        assert!(path("config/**/*.exs", "config/sub/x.exs"));
     }
 }

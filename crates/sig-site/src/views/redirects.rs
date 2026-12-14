@@ -1,8 +1,8 @@
 //! The Phoenix app's former URLs, each led to where its page lives now. Nothing is listed by
-//! hand: the routes are the port ledger's `routes`, read from `lib/sig_web/router.ex` (`live`
-//! and `get` lines under their `scope` prefixes and aliases) when the ledger was frozen, or
-//! from the router itself while it exists; the module a route names leads to its area in the
-//! ledger, and the area's target says where the page went.
+//! hand: the routes are the port record's `routes`, read from `lib/sig_web/router.ex` (`live`
+//! and `get` lines under their `scope` prefixes and aliases, a redirecting route given the
+//! module it redirected to) when the record was frozen; the module a route names leads to its
+//! area in the record, and the area's target says where the page went.
 //!
 //! * A route without parameters whose area moved to another page of this site gets a static
 //!   redirect page at its old path (a `meta refresh` and a link), unless the site already
@@ -14,7 +14,6 @@
 //! port: SigWeb.RedirectController
 
 use crate::pages::escape;
-use regex::Regex;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -38,70 +37,6 @@ pub struct Rule {
     pub target_label: String,
     pub kind: String,
     pub reason: String,
-}
-
-/// The browser routes of a router source: `live` and `get` lines naming a module, under the
-/// prefixes and aliases of their `scope` blocks, outside the JSON `/api` scopes.
-pub fn routes(router: &str) -> Vec<Route> {
-    let scope = Regex::new(r#"^scope\s+"([^"]*)"(?:\s*,\s*([A-Z][\w.]*))?"#).unwrap();
-    let route = Regex::new(r#"^(?:live|get)\s+"([^"]*)"\s*,\s*([A-Z][\w.]*)"#).unwrap();
-    // (prefix, alias) per open block; a `do` block that is no scope adds neither
-    let mut stack: Vec<(String, Option<String>)> = vec![];
-    let mut out: Vec<Route> = vec![];
-    for line in router.lines().map(str::trim) {
-        if line.starts_with('#') {
-            continue;
-        }
-        if let Some(c) = scope.captures(line) {
-            stack.push((c[1].to_string(), c.get(2).map(|m| m.as_str().to_string())));
-        } else if line == "end" {
-            stack.pop();
-        } else if line.ends_with(" do") || line == "do" {
-            stack.push((String::new(), None));
-        } else if let Some(c) = route.captures(line) {
-            let prefix: String = stack.iter().map(|(p, _)| p.as_str()).collect();
-            let path = format!("{prefix}{}", &c[1]).replace("//", "/");
-            if path == "/api" || path.starts_with("/api/") {
-                continue;
-            }
-            let aliases: Vec<&str> = stack.iter().filter_map(|(_, a)| a.as_deref()).collect();
-            let module = if aliases.is_empty() {
-                c[2].to_string()
-            } else {
-                format!("{}.{}", aliases.join("."), &c[2])
-            };
-            let path = if path.len() > 1 {
-                path.trim_end_matches('/').to_string()
-            } else {
-                path
-            };
-            out.push(Route { path, module });
-        }
-    }
-    out.dedup();
-    out
-}
-
-/// The module a redirecting route really leads to: `redirector` is the source of the
-/// controller that redirects (`SigWeb.RedirectController`); the path of its `~p"..."` target,
-/// up to the first interpolation, names the route it redirects to. Every route that names the
-/// controller is given that route's module.
-pub fn resolve(mut routes: Vec<Route>, controller: &str, redirector: &str) -> Vec<Route> {
-    let target = Regex::new(r##"~p"([^"#]*)"##).unwrap();
-    let Some(prefix) = target.captures(redirector).map(|c| c[1].to_string()) else {
-        return routes;
-    };
-    let Some(module) = routes
-        .iter()
-        .find(|r| r.module != controller && r.path.starts_with(&prefix))
-        .map(|r| r.module.clone())
-    else {
-        return routes;
-    };
-    for r in routes.iter_mut().filter(|r| r.module == controller) {
-        r.module = module.clone();
-    }
-    routes
 }
 
 /// The page that serves a module, when a view names one more precisely than its area's page
@@ -192,23 +127,22 @@ mod tests {
     use super::*;
     use serde_json::json;
 
-    const ROUTER: &str = r#"
-  scope "/", SigWeb do
-    pipe_through :browser
-    get "/", PageController, :home
-    live "/coverage", CoverageLive, :index
-    live "/coverage/:tab", CoverageLive, :index
-    # live "/gone", GoneLive, :index
-    get "/chat/:channel", RedirectController, :chat_room
-    live "/osint", OsintLive.Index, :index
-  end
-  scope "/api", SigWeb do
-    get "/health", HealthController, :index
-  end
-  scope "/docs", SigWeb do
-    get "/", DocumentationController, :docs_index
-  end
-"#;
+    /// The routes of a small router, as the record holds them.
+    fn routes() -> Vec<Route> {
+        [
+            ("/", "SigWeb.PageController"),
+            ("/coverage", "SigWeb.CoverageLive"),
+            ("/coverage/:tab", "SigWeb.CoverageLive"),
+            ("/chat/:channel", "SigWeb.RedirectController"),
+            ("/osint", "SigWeb.OsintLive.Index"),
+            ("/docs", "SigWeb.DocumentationController"),
+        ]
+        .map(|(path, module)| Route {
+            path: path.into(),
+            module: module.into(),
+        })
+        .to_vec()
+    }
 
     fn ledger() -> Value {
         json!({
@@ -233,27 +167,8 @@ mod tests {
     }
 
     #[test]
-    fn routes_follow_scopes_aliases_and_skip_the_api_and_comments() {
-        let r = routes(ROUTER);
-        let paths: Vec<&str> = r.iter().map(|r| r.path.as_str()).collect();
-        assert_eq!(
-            paths,
-            [
-                "/",
-                "/coverage",
-                "/coverage/:tab",
-                "/chat/:channel",
-                "/osint",
-                "/docs"
-            ]
-        );
-        assert_eq!(r[1].module, "SigWeb.CoverageLive");
-        assert_eq!(r[5].module, "SigWeb.DocumentationController");
-    }
-
-    #[test]
     fn rules_lead_to_the_area_page_and_redirect_only_static_moved_paths() {
-        let rules = rules(&routes(ROUTER), &ledger(), &[]);
+        let rules = rules(&routes(), &ledger(), &[]);
         let files: Vec<Option<String>> = rules.iter().map(redirect_file).collect();
         assert_eq!(
             files,
@@ -283,24 +198,10 @@ mod tests {
         assert_eq!(page_of("SigWeb.OsintLive", &pages), Some("osint/search/"));
         // a namespace is matched whole, not by its prefix
         assert_eq!(page_of("SigWeb.CoverageLive", &pages), None);
-        let rules = rules(&routes(ROUTER), &ledger(), &pages);
+        let rules = rules(&routes(), &ledger(), &pages);
         assert_eq!(rules[4].path, "/osint");
         assert_eq!(rules[4].page.as_deref(), Some("osint/search/"));
         assert_eq!(rules[1].page.as_deref(), Some("quality/"));
-    }
-
-    #[test]
-    fn a_redirecting_route_takes_the_module_it_redirects_to() {
-        let router = format!(
-            "{ROUTER}\n  scope \"/\", SigWeb do\n    live \"/chat/rooms/:c\", ChatLive, :room\n  end\n"
-        );
-        let source = r##"redirect(to: ~p"/chat/rooms/#{channel}")"##;
-        let r = resolve(routes(&router), "SigWeb.RedirectController", source);
-        let chat = r.iter().find(|r| r.path == "/chat/:channel").unwrap();
-        assert_eq!(chat.module, "SigWeb.ChatLive");
-        // a source without a target changes nothing
-        let same = resolve(routes(ROUTER), "SigWeb.RedirectController", "");
-        assert_eq!(same, routes(ROUTER));
     }
 
     #[test]

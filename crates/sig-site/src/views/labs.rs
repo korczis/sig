@@ -254,29 +254,13 @@ mod tests {
         );
     }
 
-    /// The catalogue holds exactly the categories and scenarios the Phoenix page declared,
-    /// while its source exists.
+    /// The repository's catalogue reads, with the three described scenarios. (It was checked
+    /// against the Phoenix page's `@lab_categories` until that page was retired.)
     #[test]
-    fn the_catalogue_matches_the_phoenix_page() {
+    fn the_repository_catalogue_reads() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let cats = read(&root).unwrap();
-        let ex = root.join("lib/sig_web/live/labs_live/index.ex");
-        let Ok(source) = fsutil::read(&ex) else {
-            return;
-        };
-        let block = &source[source.find("@lab_categories [").unwrap()..];
-        let block = &block[..block.find("\n  ]\n").unwrap()];
-        let ids = Regex::new(r"id: :(\w+)").unwrap();
-        let scenario = Regex::new(r"(?m)^\s+:(\w+),?$").unwrap();
-        let declared: Vec<String> = ids.captures_iter(block).map(|c| c[1].into()).collect();
-        let ours: Vec<String> = cats.iter().map(|c| c.id.clone()).collect();
-        assert_eq!(ours, declared);
-        let declared: Vec<String> = scenario.captures_iter(block).map(|c| c[1].into()).collect();
-        let ours: Vec<String> = cats
-            .iter()
-            .flat_map(|c| c.scenarios.iter().map(|s| s.id.clone()))
-            .collect();
-        assert_eq!(ours, declared);
+        assert!(!cats.is_empty());
         assert_eq!(
             cats.iter()
                 .flat_map(|c| &c.scenarios)

@@ -1,0 +1,657 @@
+{
+  "areas": [
+    {
+      "counts": {
+        "done_percent": 100.0,
+        "dropped": {
+          "lines": 0,
+          "modules": 0
+        },
+        "dropped_percent": 0.0,
+        "files": 2,
+        "in_progress": {
+          "lines": 0,
+          "modules": 0
+        },
+        "lines": 17,
+        "modules": 3,
+        "ported": {
+          "lines": 17,
+          "modules": 3
+        },
+        "ported_percent": 100.0,
+        "todo": {
+          "lines": 0,
+          "modules": 0
+        },
+        "unmapped": {
+          "lines": 0,
+          "modules": 0
+        },
+        "unreachable": {
+          "lines": 0,
+          "modules": 0
+        }
+      },
+      "globs": [
+        "App.Worker",
+        "App.Helpers.**"
+      ],
+      "id": "core",
+      "reason": "the application's behaviour",
+      "started": true,
+      "status": "ported",
+      "target": {
+        "crate": "app-core",
+        "kind": "crate"
+      },
+      "target_label": "crate app-core",
+      "title": "Worker and helpers",
+      "wave": 1
+    },
+    {
+      "counts": {
+        "done_percent": 100.0,
+        "dropped": {
+          "lines": 9,
+          "modules": 2
+        },
+        "dropped_percent": 100.0,
+        "files": 2,
+        "in_progress": {
+          "lines": 0,
+          "modules": 0
+        },
+        "lines": 9,
+        "modules": 2,
+        "ported": {
+          "lines": 0,
+          "modules": 0
+        },
+        "ported_percent": 0.0,
+        "todo": {
+          "lines": 0,
+          "modules": 0
+        },
+        "unmapped": {
+          "lines": 0,
+          "modules": 0
+        },
+        "unreachable": {
+          "lines": 0,
+          "modules": 0
+        }
+      },
+      "globs": [
+        "App.Plugins.**"
+      ],
+      "id": "plugins",
+      "reason": "discovered at run time",
+      "started": false,
+      "status": "dropped",
+      "target": {
+        "kind": "drop"
+      },
+      "target_label": "drop",
+      "title": "Plugins",
+      "wave": 1
+    },
+    {
+      "counts": {
+        "done_percent": 100.0,
+        "dropped": {
+          "lines": 6,
+          "modules": 1
+        },
+        "dropped_percent": 100.0,
+        "files": 1,
+        "in_progress": {
+          "lines": 0,
+          "modules": 0
+        },
+        "lines": 6,
+        "modules": 1,
+        "ported": {
+          "lines": 0,
+          "modules": 0
+        },
+        "ported_percent": 0.0,
+        "todo": {
+          "lines": 0,
+          "modules": 0
+        },
+        "unmapped": {
+          "lines": 0,
+          "modules": 0
+        },
+        "unreachable": {
+          "lines": 0,
+          "modules": 0
+        }
+      },
+      "globs": [
+        "App.Plan"
+      ],
+      "id": "plan",
+      "reason": "prose",
+      "started": false,
+      "status": "dropped",
+      "target": {
+        "kind": "drop"
+      },
+      "target_label": "drop",
+      "title": "Business plan",
+      "wave": 1
+    },
+    {
+      "counts": {
+        "done_percent": 100.0,
+        "dropped": {
+          "lines": 12,
+          "modules": 2
+        },
+        "dropped_percent": 100.0,
+        "files": 2,
+        "in_progress": {
+          "lines": 0,
+          "modules": 0
+        },
+        "lines": 12,
+        "modules": 2,
+        "ported": {
+          "lines": 0,
+          "modules": 0
+        },
+        "ported_percent": 0.0,
+        "todo": {
+          "lines": 0,
+          "modules": 0
+        },
+        "unmapped": {
+          "lines": 0,
+          "modules": 0
+        },
+        "unreachable": {
+          "lines": 0,
+          "modules": 0
+        }
+      },
+      "globs": [
+        "**"
+      ],
+      "id": "dead-code",
+      "reason": "reached from no root",
+      "started": false,
+      "status": "dropped",
+      "target": {
+        "kind": "drop"
+      },
+      "target_label": "drop",
+      "title": "Unreachable modules",
+      "wave": 1
+    },
+    {
+      "counts": {
+        "done_percent": 100.0,
+        "dropped": {
+          "lines": 17,
+          "modules": 3
+        },
+        "dropped_percent": 100.0,
+        "files": 3,
+        "in_progress": {
+          "lines": 0,
+          "modules": 0
+        },
+        "lines": 17,
+        "modules": 3,
+        "ported": {
+          "lines": 0,
+          "modules": 0
+        },
+        "ported_percent": 0.0,
+        "todo": {
+          "lines": 0,
+          "modules": 0
+        },
+        "unmapped": {
+          "lines": 0,
+          "modules": 0
+        },
+        "unreachable": {
+          "lines": 0,
+          "modules": 0
+        }
+      },
+      "globs": [
+        "App.Web.**"
+      ],
+      "id": "web",
+      "reason": "static pages",
+      "started": false,
+      "status": "dropped",
+      "target": {
+        "kind": "drop"
+      },
+      "target_label": "drop",
+      "title": "Web pages",
+      "wave": 2
+    },
+    {
+      "counts": {
+        "done_percent": 100.0,
+        "dropped": {
+          "lines": 5,
+          "modules": 1
+        },
+        "dropped_percent": 100.0,
+        "files": 1,
+        "in_progress": {
+          "lines": 0,
+          "modules": 0
+        },
+        "lines": 5,
+        "modules": 1,
+        "ported": {
+          "lines": 0,
+          "modules": 0
+        },
+        "ported_percent": 0.0,
+        "todo": {
+          "lines": 0,
+          "modules": 0
+        },
+        "unmapped": {
+          "lines": 0,
+          "modules": 0
+        },
+        "unreachable": {
+          "lines": 0,
+          "modules": 0
+        }
+      },
+      "globs": [
+        "Mix.Tasks.**"
+      ],
+      "id": "tasks",
+      "reason": "a sig subcommand",
+      "started": false,
+      "status": "dropped",
+      "target": {
+        "kind": "drop"
+      },
+      "target_label": "drop",
+      "title": "Mix tasks",
+      "wave": 2
+    },
+    {
+      "counts": {
+        "done_percent": 100.0,
+        "dropped": {
+          "lines": 18,
+          "modules": 3
+        },
+        "dropped_percent": 100.0,
+        "files": 3,
+        "in_progress": {
+          "lines": 0,
+          "modules": 0
+        },
+        "lines": 18,
+        "modules": 3,
+        "ported": {
+          "lines": 0,
+          "modules": 0
+        },
+        "ported_percent": 0.0,
+        "todo": {
+          "lines": 0,
+          "modules": 0
+        },
+        "unmapped": {
+          "lines": 0,
+          "modules": 0
+        },
+        "unreachable": {
+          "lines": 0,
+          "modules": 0
+        }
+      },
+      "globs": [
+        "App.Application",
+        "App.Configured",
+        "App.Release"
+      ],
+      "id": "runtime",
+      "reason": "the BEAM runtime",
+      "started": false,
+      "status": "dropped",
+      "target": {
+        "kind": "drop"
+      },
+      "target_label": "drop",
+      "title": "Runtime",
+      "wave": 2
+    }
+  ],
+  "check": {
+    "failures": [],
+    "ok": true,
+    "warnings": []
+  },
+  "markers": [
+    {
+      "crate": "app-core",
+      "file": "crates/app-core/src/fmt.rs",
+      "glob": "App.Helpers.**",
+      "has_code": true,
+      "line": 1,
+      "matches": 2
+    },
+    {
+      "crate": "app-core",
+      "file": "crates/app-core/src/lib.rs",
+      "glob": "App.Worker",
+      "has_code": true,
+      "line": 2,
+      "matches": 1
+    }
+  ],
+  "modules": [
+    {
+      "area": "runtime",
+      "file": "lib/app/application.ex",
+      "line": 1,
+      "lines": 10,
+      "module": "App.Application",
+      "reachable": true,
+      "status": "dropped"
+    },
+    {
+      "area": "runtime",
+      "file": "lib/app/configured.ex",
+      "line": 1,
+      "lines": 4,
+      "module": "App.Configured",
+      "reachable": true,
+      "status": "dropped"
+    },
+    {
+      "area": "dead-code",
+      "file": "lib/app/dead.ex",
+      "line": 1,
+      "lines": 4,
+      "module": "App.Dead",
+      "reachable": false,
+      "status": "dropped"
+    },
+    {
+      "area": "core",
+      "evidence": "crates/app-core/src/fmt.rs",
+      "file": "lib/app/helpers/fmt.ex",
+      "line": 1,
+      "lines": 5,
+      "module": "App.Helpers.Fmt",
+      "reachable": true,
+      "status": "ported"
+    },
+    {
+      "area": "core",
+      "evidence": "crates/app-core/src/fmt.rs",
+      "file": "lib/app/helpers/fmt.ex",
+      "line": 5,
+      "lines": 4,
+      "module": "App.Helpers.Fmt.Options",
+      "reachable": true,
+      "status": "ported"
+    },
+    {
+      "area": "plan",
+      "file": "lib/app/plan.ex",
+      "line": 1,
+      "lines": 6,
+      "module": "App.Plan",
+      "reachable": false,
+      "status": "dropped"
+    },
+    {
+      "area": "plugins",
+      "file": "lib/app/plugins/alpha.ex",
+      "line": 1,
+      "lines": 5,
+      "module": "App.Plugins.Alpha",
+      "reachable": true,
+      "status": "dropped"
+    },
+    {
+      "area": "plugins",
+      "file": "lib/app/plugins/beta.ex",
+      "line": 1,
+      "lines": 4,
+      "module": "App.Plugins.Beta",
+      "reachable": false,
+      "status": "dropped"
+    },
+    {
+      "area": "runtime",
+      "file": "lib/app/release.ex",
+      "line": 1,
+      "lines": 4,
+      "module": "App.Release",
+      "reachable": true,
+      "status": "dropped"
+    },
+    {
+      "area": "web",
+      "file": "lib/app/web/badge.ex",
+      "line": 1,
+      "lines": 5,
+      "module": "App.Web.Badge",
+      "reachable": true,
+      "status": "dropped"
+    },
+    {
+      "area": "web",
+      "file": "lib/app/web/page_live.ex",
+      "line": 1,
+      "lines": 4,
+      "module": "App.Web.PageLive",
+      "reachable": true,
+      "status": "dropped"
+    },
+    {
+      "area": "web",
+      "file": "lib/app/web/router.ex",
+      "line": 1,
+      "lines": 8,
+      "module": "App.Web.Router",
+      "reachable": true,
+      "status": "dropped"
+    },
+    {
+      "area": "core",
+      "evidence": "crates/app-core/src/lib.rs",
+      "file": "lib/app/worker.ex",
+      "line": 1,
+      "lines": 8,
+      "module": "App.Worker",
+      "reachable": true,
+      "status": "ported"
+    },
+    {
+      "area": "tasks",
+      "file": "lib/mix/tasks/app.hello.ex",
+      "line": 1,
+      "lines": 5,
+      "module": "Mix.Tasks.App.Hello",
+      "reachable": true,
+      "status": "dropped"
+    },
+    {
+      "area": "dead-code",
+      "file": "lib/sig_web/router.ex",
+      "line": 1,
+      "lines": 8,
+      "module": "SigWeb.Router",
+      "reachable": false,
+      "status": "dropped"
+    }
+  ],
+  "retired": {
+    "decision": ".ai/repo/adrs/0005-sig-retires-the-phoenix-application-the-port-ledger-becomes-a-record.md",
+    "elixir_commit": "ec6b34e923084ffc8807eb3d7a6dedc8423e051a"
+  },
+  "roots": {
+    "dynamic": [
+      {
+        "contains": "@behaviour\\s+App\\.Plugin\\b",
+        "modules": "App.Plugins.**",
+        "reason": "the plugin registry discovers modules declaring the behaviour"
+      }
+    ],
+    "files": [
+      "config/*.exs",
+      "rel/migrate"
+    ],
+    "modules": [
+      "App.Application",
+      "App.Web.Router",
+      "Mix.Tasks.**"
+    ],
+    "reached": {
+      "lines": 62,
+      "modules": 11
+    }
+  },
+  "routes": [
+    {
+      "module": "App.Web.PageLive",
+      "path": "/"
+    }
+  ],
+  "schema": "sig.port.ledger/v1",
+  "sources": {
+    "elixir": "lib",
+    "map": "share/port/map.yaml",
+    "rust": "crates"
+  },
+  "totals": {
+    "done_percent": 100.0,
+    "dropped": {
+      "lines": 67,
+      "modules": 12
+    },
+    "dropped_percent": 79.8,
+    "files": 14,
+    "in_progress": {
+      "lines": 0,
+      "modules": 0
+    },
+    "lines": 84,
+    "modules": 15,
+    "ported": {
+      "lines": 17,
+      "modules": 3
+    },
+    "ported_percent": 20.2,
+    "todo": {
+      "lines": 0,
+      "modules": 0
+    },
+    "unmapped": {
+      "lines": 0,
+      "modules": 0
+    },
+    "unreachable": {
+      "lines": 0,
+      "modules": 0
+    }
+  },
+  "waves": [
+    {
+      "areas": [
+        "core",
+        "plugins",
+        "plan",
+        "dead-code"
+      ],
+      "counts": {
+        "done_percent": 100.0,
+        "dropped": {
+          "lines": 27,
+          "modules": 5
+        },
+        "dropped_percent": 61.4,
+        "files": 7,
+        "in_progress": {
+          "lines": 0,
+          "modules": 0
+        },
+        "lines": 44,
+        "modules": 8,
+        "ported": {
+          "lines": 17,
+          "modules": 3
+        },
+        "ported_percent": 38.6,
+        "todo": {
+          "lines": 0,
+          "modules": 0
+        },
+        "unmapped": {
+          "lines": 0,
+          "modules": 0
+        },
+        "unreachable": {
+          "lines": 0,
+          "modules": 0
+        }
+      },
+      "goal": "the worker and its helpers in Rust",
+      "title": "Core",
+      "wave": 1
+    },
+    {
+      "areas": [
+        "web",
+        "tasks",
+        "runtime"
+      ],
+      "counts": {
+        "done_percent": 100.0,
+        "dropped": {
+          "lines": 40,
+          "modules": 7
+        },
+        "dropped_percent": 100.0,
+        "files": 7,
+        "in_progress": {
+          "lines": 0,
+          "modules": 0
+        },
+        "lines": 40,
+        "modules": 7,
+        "ported": {
+          "lines": 0,
+          "modules": 0
+        },
+        "ported_percent": 0.0,
+        "todo": {
+          "lines": 0,
+          "modules": 0
+        },
+        "unmapped": {
+          "lines": 0,
+          "modules": 0
+        },
+        "unreachable": {
+          "lines": 0,
+          "modules": 0
+        }
+      },
+      "goal": "everything else",
+      "title": "Rest",
+      "wave": 2
+    }
+  ]
+}
