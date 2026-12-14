@@ -1,0 +1,17 @@
+id: "M001"
+title: "SIG alone is on the trunk, deployed and verified"
+slug: "sig-alone-is-on-the-trunk-deployed-and-verified"
+order: 1
+priority: "p1"
+problem: "The repository still serves the OSINT application on main and production; the split of ADR 0006 waits on two pull requests, and nothing makes finish ask production."
+outcome: "main holds SIG only, https://korczis.github.io/sig/ serves the SIG page built from main's head and Verify production passed on it, and finish --outcome completed asks production through an at-finish gate."
+acceptance_criteria:
+  - "I001 is done: on main, deployed and verified"
+  - "I002 is done: on main, deployed and verified"
+  - "I003 is done: on main, deployed and verified"
+validation:
+  - "majordomus plan status --milestone M001"
+evidence_required:
+  - "milestone_verified"
+depends_on: []
+created_at: "2026-12-11"

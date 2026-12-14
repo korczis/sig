@@ -1,0 +1,20 @@
+id: "I012"
+milestone: "M004"
+title: "Ask SIG on the page: an interactive demo on sig_core.wasm"
+slug: "ask-sig-on-the-page-an-interactive-demo-on-sig-core-wasm"
+priority: "p1"
+profile: "implementation"
+objective: "The page loads sig_core.wasm and api/knowledge.json and answers a typed question with cited records in the browser, state in the URL, Flowbite form and cards."
+why: "ADR 0006: SIG is the owner's receptionist answering from the .ai layers; what is not tested, deployed and verified does not exist."
+scope:
+  - "site"
+  - "e2e"
+  - "scripts/site.sh"
+depends_on: ["I007", "I011"]
+acceptance_criteria:
+  - "Playwright types a question and sees cited results at 1280 and 390 px, axe AA, no console error"
+validation:
+  - "just site-check"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-11"

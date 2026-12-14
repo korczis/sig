@@ -1,0 +1,17 @@
+id: "M005"
+title: "Debt converges to zero and stays there"
+slug: "debt-converges-to-zero-and-stays-there"
+order: 5
+priority: "p1"
+problem: "Nothing proves that every capability is tested, documented, deployed and visible, or that coverage does not fall."
+outcome: "A derived existence matrix gate, a coverage gate whose baseline only rises, and docs that name every command run in CI, with zero open gaps outside their written reasons."
+acceptance_criteria:
+  - "I013 is done: on main, deployed and verified"
+  - "I014 is done: on main, deployed and verified"
+  - "I015 is done: on main, deployed and verified"
+validation:
+  - "majordomus plan status --milestone M005"
+evidence_required:
+  - "milestone_verified"
+depends_on: ["M001"]
+created_at: "2026-12-11"

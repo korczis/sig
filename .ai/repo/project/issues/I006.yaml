@@ -1,0 +1,19 @@
+id: "I006"
+milestone: "M002"
+title: "Every knowledge record carries a domain, client never public"
+slug: "every-knowledge-record-carries-a-domain-client-never-public"
+priority: "p1"
+profile: "implementation"
+objective: "Classify each layer by the domain rules in the private config (knowledge.domains: path globs to public, personal or a client domain), default personal, and refuse a configuration that maps a client layer to public."
+why: "ADR 0006: SIG is the owner's receptionist answering from the .ai layers; what is not tested, deployed and verified does not exist."
+scope:
+  - "crates/sig-cli/src/know"
+  - "share/config.example.yaml"
+depends_on: ["I005"]
+acceptance_criteria:
+  - "Tests: default personal, a glob to a client domain, a client mapped to public refused"
+validation:
+  - "just verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-11"

@@ -1,0 +1,19 @@
+id: "I004"
+milestone: "M002"
+title: "sig-core reads a context document into knowledge records"
+slug: "sig-core-reads-a-context-document-into-knowledge-records"
+priority: "p1"
+profile: "implementation"
+objective: "A pure sig-core module (no I/O) that parses Markdown with YAML front matter (context documents, ADRs, rules, curated notes, milestones, issues) into records: id, kind, title, summary, text, path; exported as the wasm32 operation know.parse."
+why: "ADR 0006: SIG is the owner's receptionist answering from the .ai layers; what is not tested, deployed and verified does not exist."
+scope:
+  - "crates/sig-core"
+depends_on: ["I001"]
+acceptance_criteria:
+  - "Unit tests over every kind, malformed front matter and no front matter"
+  - "scripts/wasm.sh proves know.parse in Node"
+validation:
+  - "just verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-11"

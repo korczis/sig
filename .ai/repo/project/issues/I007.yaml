@@ -1,0 +1,19 @@
+id: "I007"
+milestone: "M003"
+title: "Deterministic retrieval in sig-core"
+slug: "deterministic-retrieval-in-sig-core"
+priority: "p1"
+profile: "implementation"
+objective: "Rank knowledge records for a question with a deterministic lexical score (BM25 over title, summary and text, Czech diacritics folded), pure and exported as the wasm32 operation know.search."
+why: "ADR 0006: SIG is the owner's receptionist answering from the .ai layers; what is not tested, deployed and verified does not exist."
+scope:
+  - "crates/sig-core"
+depends_on: ["I004"]
+acceptance_criteria:
+  - "Unit tests: ranking order, ties broken by path, diacritics, empty query"
+  - "wasm proof in Node"
+validation:
+  - "just verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-11"
