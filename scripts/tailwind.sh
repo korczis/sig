@@ -2,9 +2,8 @@
 # The tailwind CLI at the version .tailwind-version pins, fetched once from the tailwindcss
 # GitHub release (the standalone binary, which ships the typography plugin the site uses) and
 # checked against the release's sha256sums.txt, then run with the given arguments.
-# `sig site build` compiles the site's stylesheet through it; config/config.exs reads the same
-# pin for the Phoenix app.
-#   scripts/tailwind.sh --input=assets/css/site.css --output=_site/assets/site.css --minify
+# scripts/site.sh compiles the page's stylesheet through it:
+#   scripts/tailwind.sh --input=site/src/site.css --output=_site/assets/site.css --minify
 set -eu
 cd "$(dirname "$0")/.."
 version="$(tr -d '[:space:]' < .tailwind-version)"
