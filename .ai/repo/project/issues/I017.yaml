@@ -1,0 +1,24 @@
+id: "I017"
+milestone: "M004"
+title: "Every public entity of SIG has its own derived page"
+slug: "every-public-entity-of-sig-has-its-own-derived-page"
+priority: "p2"
+profile: "implementation"
+objective: "The open gap of rule fleet.every-entity-has-a-page (fleet pack v5), declared when the pack was vendored: https://korczis.github.io/sig/ is one page, and the public entities SIG's data holds (the features of .ai/repo/features, the intents of share/intents, the ADRs, the milestones and issues of .ai/repo/project, the records of the public knowledge layer the static API serves) have no route of their own. Derive one route per public entity from that data (never a hand-typed page list), compose each page from data-driven components, link every mention through one link function, add canonical, OpenGraph and JSON-LD, sitemap.xml, robots.txt and llms.txt, serve the same data by the static API and sig mcp, and gate it: one page per entity and every internal link resolves (unit), every route loads and mounts its components (Playwright, 100 % line coverage of the served modules), in the deploy's needs."
+why: "Rule fleet.every-entity-has-a-page is blocking and SIG holds entity data, so the rule applies; it was vendored without implementation to keep the pack current, and this issue is the written gap. Only public entities qualify: under project.sig-private-by-default no private or client record, domain or channel ever gets a page, and that boundary is the reason the set is restricted, not a gap."
+scope:
+  - "site"
+  - "e2e"
+  - "scripts/site.sh"
+  - "scripts/gates"
+  - ".github/workflows"
+depends_on: ["I011", "I012"]
+acceptance_criteria:
+  - "One route per public entity, derived from the data; a unit test fails on a missing page and on an internal link that does not resolve"
+  - "Playwright loads every route and mounts its components at 1280 and 390 px, axe AA, no console error, 100 % line coverage of the served modules"
+  - "sitemap.xml, robots.txt, llms.txt and the search index are derived from the same routes; no private or client entity appears in any of them"
+validation:
+  - "just site-check"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-14"

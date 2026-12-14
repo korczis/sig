@@ -3,7 +3,7 @@
 SIG is the owner's private receptionist. `README.md` says what it is and how to build, test and
 verify it; the rules live under `.ai/`, as the bootstrap below says.
 
-<!-- majordomus:begin 4fe564d9100b 294efe4fb028e737 -->
+<!-- majordomus:begin d28aed811ca5 294efe4fb028e737 -->
 # AGENTS.md
 
 This file is a bootstrap, not the rulebook. Read `README.md` for what this
