@@ -5,17 +5,17 @@
     {
       "feature": "dev-federation",
       "column": "mcp",
-      "issue": null
+      "issue": "I016"
     },
     {
       "feature": "evidence-and-record",
       "column": "mcp",
-      "issue": null
+      "issue": "I016"
     },
     {
       "feature": "slack-proposal-run",
       "column": "mcp",
-      "issue": null
+      "issue": "I016"
     }
   ]
 }
