@@ -21,6 +21,10 @@ function evaluate(request) {
   return JSON.parse(text);
 }
 
+function record(path, id, title, summary, text) {
+  return { id, kind: "context", title, summary, text, path };
+}
+
 const domains = {
   public: { flows_to: ["public", "personal", "client"] },
   personal: { flows_to: ["personal"] },
@@ -39,6 +43,19 @@ const cases = [
     (r) => r.ok && r.record.id === "adr-0006" && r.record.kind === "adr" && r.record.summary === "It answers from the layers."],
   [{ op: "know.parse", path: ".ai/repo/rules/project/x.v1.md", text: "---\nid: [unclosed\n---\n" },
     (r) => r.ok === false && r.error.startsWith("malformed_front_matter: .ai/repo/rules/project/x.v1.md:")],
+  // the fixture of the native test know_search_through_eval (crates/sig-core/src/lib.rs):
+  // the same hits, score for score
+  [{ op: "know.search", query: "Receptionist rozhodnutí", limit: 5, records: [
+      record("adrs/0006.md", "adr-0006", "SIG is the receptionist", "It answers from the layers.",
+        "The receptionist answers from the layers."),
+      record("issues/I007.yaml", "I007", "Deterministic retrieval", "", "Czech rozhodnuti is folded."),
+      record("knowledge/disk.md", "disk", "Disk space", "du misleads.", ""),
+    ] },
+    (r) => JSON.stringify(r.hits.map((h) => [h.path, h.id, h.kind, h.title, h.summary, h.score, h.matched])) ===
+      '[["adrs/0006.md","adr-0006","context","SIG is the receptionist","It answers from the layers.",1.5993,["receptionist"]],' +
+      '["issues/I007.yaml","I007","context","Deterministic retrieval","",1.0478,["rozhodnuti"]]]'],
+  [{ op: "know.search", query: "the and", limit: 5, records: [record("a.md", "a", "The", "", "and")] },
+    (r) => Array.isArray(r.hits) && r.hits.length === 0],
 ];
 
 let failed = 0;
