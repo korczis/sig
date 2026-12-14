@@ -38,7 +38,7 @@ test('the page explains SIG, with no console error', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'A private receptionist that answers from documented knowledge',
   );
-  for (const name of ['What it does', 'How it works', 'Status']) {
+  for (const name of ['Ask SIG', 'What it does', 'How it works', 'Status']) {
     await expect(page.getByRole('heading', { level: 2, name })).toBeVisible();
   }
   await expect(page.getByRole('heading', { name: 'Drafts, never sends' })).toBeVisible();
@@ -61,6 +61,7 @@ test('the menu reaches every section', async ({ page }, testInfo) => {
     await expect(toggle).toBeHidden();
   }
   for (const [name, id] of [
+    ['Ask SIG', 'ask'],
     ['What it does', 'what'],
     ['How it works', 'how'],
     ['Status', 'status'],
@@ -72,10 +73,35 @@ test('the menu reaches every section', async ({ page }, testInfo) => {
     await expect(page).toHaveURL(new RegExp(`#${id}$`));
     await expect(page.locator(`#${id}`)).toBeInViewport();
   }
+  // The static API is one menu item away: its OpenAPI document.
+  if (testInfo.project.name === 'mobile' && !(await page.locator('#main-menu').isVisible())) {
+    await toggle.click();
+  }
+  const api = page.locator('#main-menu').getByRole('link', { name: 'API' });
+  await expect(api).toHaveAttribute('href', 'api/openapi.json');
+  await api.click();
+  await expect(page).toHaveURL(/api\/openapi\.json$/);
+  await page.goBack();
   await expect(page.getByRole('link', { name: 'Source' })).toHaveAttribute(
     'href',
     'https://github.com/korczis/sig',
   );
+});
+
+test('the status names every capability SIG has', async ({ page }) => {
+  await page.goto('./#status');
+  const list = page.getByRole('list', { name: 'What SIG does' });
+  await expect(list).toBeVisible();
+  for (const name of [
+    'sig know',
+    'know.search',
+    'sig ask',
+    'receptionist.answer',
+    'sig dev',
+    'sig mcp',
+  ]) {
+    await expect(list.locator('code', { hasText: name }).first()).toBeVisible();
+  }
 });
 
 test('the page meets WCAG 2.2 AA and does not scroll sideways', async ({ page }, testInfo) => {

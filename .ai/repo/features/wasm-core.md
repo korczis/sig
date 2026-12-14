@@ -28,4 +28,4 @@ data.
 
 ## Existence
 
-- Terms: `wasm32`, `sig_core.wasm`
+- Terms: `wasm32`, `sig_core.wasm`, `sig_core::`
