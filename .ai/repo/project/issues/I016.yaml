@@ -1,0 +1,22 @@
+id: "I016"
+milestone: "M005"
+title: "sig mcp serves dev federation, evidence and the intent run"
+slug: "sig-mcp-serves-dev-federation-evidence-and-the-intent-run"
+priority: "p1"
+profile: "implementation"
+objective: "`sig mcp` gains read-only, audience-bounded tools for the three features whose mcp cell is the last open gap of the existence matrix: dev-federation (the registry of `sig dev`), evidence-and-record (`sig evidence` reading a run back) and slack-proposal-run (the intent's ordered steps or its unapproved drafts, read only, since sig mcp serves no tool that writes), each named in crates/ by the feature's terms and called by a test, so the baseline entries are paid and scripts/gates/existence-baseline.json holds no gap. A cell no read-only tool can serve gets a written not-applicable reason in its feature record instead, which the gate checks against evidence."
+why: "M005 promises zero open existence gaps outside their written reasons; these three mcp gaps are the only ones left and no other issue owns them, so the milestone could never close."
+scope:
+  - "crates/sig-cli/src/mcp"
+  - "crates/sig-cli/tests/mcp.rs"
+  - "scripts/gates/existence-baseline.json"
+  - "README.md"
+depends_on: ["I010", "I013"]
+acceptance_criteria:
+  - "The dev-federation/mcp, evidence-and-record/mcp and slack-proposal-run/mcp entries are removed from scripts/gates/existence-baseline.json and node scripts/gates/existence.mjs exits 0"
+  - "A test starts the server and calls each new tool, including a refused audience"
+validation:
+  - "node scripts/gates/existence.mjs --self-test && node scripts/gates/existence.mjs"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-14"

@@ -9,6 +9,7 @@ acceptance_criteria:
   - "I013 is done: on main, deployed and verified"
   - "I014 is done: on main, deployed and verified"
   - "I015 is done: on main, deployed and verified"
+  - "I016 is done: on main, deployed and verified"
 validation:
   - "majordomus plan status --milestone M005"
 evidence_required:
