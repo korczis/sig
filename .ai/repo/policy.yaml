@@ -22,6 +22,7 @@ verification:
     - state_updated
     - no_open_blockers
     - note_present
+    - publication_current                # fleet.done-means-deployed-and-verified: the at-finish gate `published` of .ai/repo/ci/gates.yaml
   # A push whose tree is not the tree the branch's last finished task verified, as the
   # pre-push `finish --check` finds it: off, info, warning (absent) or error, which refuses.
   # A merge of the trunk after the verification changes the tree legitimately.

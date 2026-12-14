@@ -48,3 +48,22 @@ site-check: site
     cd e2e
     yarn install --frozen-lockfile --non-interactive
     BASE_URL=http://127.0.0.1:8099/ EXPECTED_SHA="$(git rev-parse HEAD)" yarn test
+
+# Every gate that needs no build, with each self-test (README.md, Gates); also coverage, published
+gates:
+    node scripts/gates/existence.mjs
+    node scripts/gates/existence.mjs --self-test
+    bash scripts/gates/docs.sh
+    bash scripts/gates/docs.sh --self-test
+    bash scripts/gates/coverage.sh --self-test
+    bash scripts/gates/published.test.sh
+
+# Line coverage per crate (cargo llvm-cov) against its floor in scripts/gates/coverage-baseline.json
+coverage:
+    CARGO_INCREMENTAL=0 cargo llvm-cov --workspace --locked --json --summary-only \
+      --output-path target/coverage.json
+    bash scripts/gates/coverage.sh target/coverage.json
+
+# Is HEAD (or the given commit) on main, served by production and verified there? 0, 10 or 12
+published head="HEAD":
+    bash scripts/gates/published.sh {{head}}
