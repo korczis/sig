@@ -35,13 +35,6 @@ in:
   - AGENTS.md
   - Makefile
   - justfile
-  # stack: elixir (mix.exs)
-  - apps/**/lib/**
-  - priv/**/*.exs
-  - priv/**/*.sql
-  - mix.exs
-  - mix.lock
-  # end stack: elixir
 
 out:
   # never read, by path: version control, the local half of the layer, dependencies,

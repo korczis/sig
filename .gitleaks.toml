@@ -7,6 +7,10 @@
 # only for a value that is fake by construction, never to silence a finding that was real:
 # a real one is revoked at its issuer and removed from the history.
 #
+# The entries for config/*.exs, test/**/*.exs, .envrc.example, ENVIRONMENT_SETUP.md and
+# prompts/ name files the OSINT split removed from the tree. They stay: the history scan still
+# reads the commits that carry those files, and an entry goes only with the commits it covers.
+#
 # Run locally: gitleaks git --redact --log-opts=--all .
 
 title = "sig"
