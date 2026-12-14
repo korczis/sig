@@ -577,11 +577,11 @@ pub fn apply_verifications(
 
 /// The body as canonical JSON: keys sorted, compact. What the digest is taken over, so anyone
 /// can recompute it (`jq -cS .body registry.json | tr -d '\n' | shasum -a 256`).
-pub fn canonical(body: &Body) -> String {
+pub fn canonical<T: Serialize>(body: &T) -> String {
     serde_json::to_string(&serde_json::to_value(body).unwrap()).unwrap()
 }
 
-pub fn digest(body: &Body) -> String {
+pub fn digest<T: Serialize>(body: &T) -> String {
     sig_core::sha256_hex(canonical(body).as_bytes())
 }
 
@@ -615,7 +615,7 @@ pub fn write_private(path: impl AsRef<Path>, bytes: impl AsRef<[u8]>) -> Result<
     Ok(())
 }
 
-fn ensure_private(d: &Path) -> Result<(), String> {
+pub fn ensure_private(d: &Path) -> Result<(), String> {
     std::fs::create_dir_all(d).map_err(|e| format!("{}: {e}", d.display()))?;
     #[cfg(unix)]
     {
@@ -632,9 +632,12 @@ fn ensure_private(d: &Path) -> Result<(), String> {
 pub struct Lock(#[allow(dead_code)] std::fs::File);
 
 pub fn lock(home: &Path) -> Result<Lock, String> {
-    let d = dir(home);
-    ensure_private(&d)?;
-    let p = d.join("registry.lock");
+    lock_file(&dir(home).join("registry.lock"))
+}
+
+/// Holds the lock file `p` exclusively, in a private directory created if absent.
+pub fn lock_file(p: &Path) -> Result<Lock, String> {
+    ensure_private(p.parent().unwrap())?;
     let mut o = std::fs::OpenOptions::new();
     o.create(true).truncate(false).write(true);
     #[cfg(unix)]
@@ -642,7 +645,7 @@ pub fn lock(home: &Path) -> Result<Lock, String> {
         use std::os::unix::fs::OpenOptionsExt;
         o.mode(0o600);
     }
-    let f = o.open(&p).map_err(|e| format!("{}: {e}", p.display()))?;
+    let f = o.open(p).map_err(|e| format!("{}: {e}", p.display()))?;
     f.lock().map_err(|e| format!("{}: {e}", p.display()))?;
     Ok(Lock(f))
 }

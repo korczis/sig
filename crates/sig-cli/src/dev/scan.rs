@@ -109,7 +109,7 @@ pub struct Scan {
     pub repos: BTreeMap<String, Repo>,
 }
 
-fn rel(root: &Path, p: &Path) -> String {
+pub fn rel(root: &Path, p: &Path) -> String {
     let r = p
         .strip_prefix(root)
         .unwrap_or(p)
@@ -123,7 +123,7 @@ fn rel(root: &Path, p: &Path) -> String {
 }
 
 /// `.git` as a directory is a repository; as a file, a linked worktree or a submodule.
-fn repo_kind(dir: &Path) -> Option<String> {
+pub fn repo_kind(dir: &Path) -> Option<String> {
     let dot = dir.join(".git");
     let meta = std::fs::symlink_metadata(&dot).ok()?;
     if meta.is_dir() {
@@ -169,7 +169,7 @@ fn read_text(p: &Path, stats: &mut WalkStats, root: &Path) -> Option<String> {
     }
 }
 
-fn git(repo: &Path, args: &[&str]) -> Option<String> {
+pub fn git(repo: &Path, args: &[&str]) -> Option<String> {
     let o = Command::new("git")
         .arg("-C")
         .arg(repo)
@@ -279,7 +279,7 @@ fn git_facts(repo: &Path, kind: &str) -> Git {
     }
 }
 
-fn is_secret_name(name: &str, names: &[String], exempt: &[String]) -> bool {
+pub fn is_secret_name(name: &str, names: &[String], exempt: &[String]) -> bool {
     names.iter().any(|g| glob(g, name)) && !exempt.iter().any(|g| glob(g, name))
 }
 
