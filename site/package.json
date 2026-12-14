@@ -1,0 +1,14 @@
+{
+  "name": "sig-site",
+  "version": "0.0.0",
+  "description": "The SIG page on GitHub Pages; scripts/site.sh builds it",
+  "private": true,
+  "license": "MIT",
+  "packageManager": "yarn@1.22.22",
+  "engines": {
+    "node": "26.15.0"
+  },
+  "dependencies": {
+    "flowbite": "^4.0.2"
+  }
+}

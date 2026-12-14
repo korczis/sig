@@ -1,11 +1,11 @@
 import { defineConfig, devices } from '@playwright/test';
-import { baseUrl } from './lib/env';
 
-// Production verification of the static site (GitHub Pages). It starts no server: it judges the
-// site at BASE_URL, pinned to EXPECTED_SHA by global-setup.ts and global-teardown.ts.
+// The SIG page in a real browser. It starts no server: it judges the page at BASE_URL, and when
+// EXPECTED_SHA is set, it first requires that the page was built from that commit.
 //   BASE_URL=https://korczis.github.io/sig/ EXPECTED_SHA=<sha> yarn test
-// A local build: see e2e/README.md.
+//   BASE_URL=http://127.0.0.1:8099/ yarn test       (a local build: see e2e/README.md)
 const ci = !!process.env.CI;
+const base = process.env.BASE_URL ?? 'http://127.0.0.1:8099/';
 
 export default defineConfig({
   testDir: 'tests',
@@ -16,19 +16,17 @@ export default defineConfig({
   timeout: 60_000,
   expect: { timeout: 15_000 },
   reporter: [['list'], ['html', { open: 'never' }]],
-  globalSetup: './global-setup.ts',
-  globalTeardown: './global-teardown.ts',
   use: {
-    baseURL: baseUrl(),
+    baseURL: base.endsWith('/') ? base : `${base}/`,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
-    // A reader's cache never answers for the server.
-    serviceWorkers: 'block',
   },
   projects: [
+    { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } },
+    { name: 'mobile', use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 } } },
     {
-      name: 'chromium',
-      use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } },
+      name: 'dark',
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 }, colorScheme: 'dark' },
     },
   ],
 });

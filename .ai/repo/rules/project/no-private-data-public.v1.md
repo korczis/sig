@@ -21,7 +21,7 @@ private values live; this rule is the gate that refuses one on its way in.
 # Required behaviour
 
 - Secrets live in the macOS Keychain locally (read by direnv) and in the deployment's secret
-  store; the repository carries placeholders only (`.envrc.example`, test fakes).
+  store; the repository carries placeholders only (`share/config.example.yaml`, test fakes).
 - The `privacy` job of `.github/workflows/ci.yml` runs gitleaks (version and checksum pinned
   in the job) with `.gitleaks.toml` over every commit the checkout fetched (`fetch-depth: 0`,
   `--log-opts=--all`), with `--redact` so the log never repeats a finding.

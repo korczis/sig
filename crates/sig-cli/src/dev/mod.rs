@@ -8,9 +8,6 @@
 //! sig dev inspect <repo>             one repository: files, toolchains, envrc, providers,
 //!                                    capabilities, findings, activation plan
 //! sig dev doctor                     commands, findings, missing dependencies (exit 10 on high)
-//! sig dev doctor --env [--strict] [--root DIR] [--spec FILE]
-//!                                    one repository's environment against
-//!                                    share/dev/environment.yaml (exit 10 on an error)
 //! sig dev diff <repo-a> <repo-b>     what two repositories declare differently
 //! sig dev capabilities [--status S] [--kind K]  the capability registry
 //! sig dev activate <repo> [-- cmd]   the activation plan, or run cmd inside it
@@ -22,7 +19,6 @@
 //! credential. The registry lives in the private SIG home and is never committed.
 
 mod activate;
-pub mod env;
 pub mod registry;
 pub mod scan;
 pub mod spec;
@@ -37,7 +33,7 @@ pub const USAGE: &str = "usage:
   sig dev scan [--root DIR]
   sig dev list
   sig dev inspect <repo>
-  sig dev doctor [--env [--strict] [--root DIR] [--spec FILE]]
+  sig dev doctor
   sig dev diff <repo-a> <repo-b>
   sig dev capabilities [--status S] [--kind K]
   sig dev activate <repo> [-- cmd args...]
@@ -79,16 +75,7 @@ pub fn main(home: &Path, share: &Path, args: &[String]) -> Result<Value, String>
         Some("scan") => scan_cmd(home, &spec, rest)?,
         Some("list") => list(&registry::read(home)?),
         Some("inspect") => inspect(&spec, &registry::read(home)?, rest)?,
-        Some("doctor") => {
-            only_flags(rest, &["--env", "--strict", "--root", "--spec"])?;
-            if rest.iter().any(|a| a == "--env") {
-                env_doctor(share, rest)?
-            } else if let Some(a) = rest.first() {
-                return Err(format!("{a} needs --env\n{USAGE}"));
-            } else {
-                doctor(&spec, home)?
-            }
-        }
+        Some("doctor") => doctor(&spec, home)?,
         Some("diff") => diff(&registry::read(home)?, rest)?,
         Some("capabilities") => {
             only_flags(rest, &["--status", "--kind"])?;
@@ -365,20 +352,6 @@ fn doctor(spec: &spec::Spec, home: &Path) -> Result<Value, String> {
         "unverified_capabilities": unverified,
         "next": if high.is_empty() { "sig dev verify" } else { "resolve the high findings (see registry.md)" },
     }))
-}
-
-/// `sig dev doctor --env`: the repository's environment against its declared contract.
-fn env_doctor(share: &Path, args: &[String]) -> Result<Value, String> {
-    let root = flag(args, "--root")
-        .map(|r| config::expand(&r))
-        .unwrap_or_else(env::default_root);
-    let root = std::fs::canonicalize(&root).map_err(|e| format!("{}: {e}", root.display()))?;
-    let spec = flag(args, "--spec")
-        .map(|s| config::expand(&s))
-        .unwrap_or_else(|| share.join("dev/environment.yaml"));
-    let contract = env::load(&spec)?;
-    let strict = args.iter().any(|a| a == "--strict");
-    Ok(env::doctor(&contract, &root, &env::Process, strict))
 }
 
 fn diff(reg: &registry::Registry, args: &[String]) -> Result<Value, String> {

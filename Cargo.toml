@@ -3,22 +3,13 @@
 # wasm32, a host CLI, and behaviour in data plus Rhai under share/.
 [workspace]
 resolver = "2"
-members = [
-    "crates/sig-osint",
-    "crates/sig-core",
-    "crates/sig-cli",
-    "crates/sig-blackboard",
-    "crates/sig-site",
-    "crates/sig-llm",
-    "crates/sig-agents",
-]
+members = ["crates/sig-core", "crates/sig-cli"]
 
 [workspace.package]
 edition = "2021"
 license = "MIT"
 publish = false
 rust-version = "1.89"
-repository = "https://github.com/korczis/sig"
 
 # The wasm32 module scripts/wasm.sh builds: small, whole-program optimised, no unwinding.
 [profile.release]

@@ -14,17 +14,7 @@ name = "sig_core"
 crate-type = ["rlib"]
 
 [dependencies]
-# The OSINT core: its `osint.*` operations are reached through `eval`.
-sig-osint = { path = "../sig-osint" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
 regex = { version = "1", default-features = false, features = ["std", "unicode-perl", "unicode-case"] }
-# The Blackboard: `bb.*` operations route to it (see `blackboard` in lib.rs).
-sig-blackboard = { path = "../sig-blackboard" }
-# LLM access: `llm.*` operations route to it (request building, response parsing, breakers,
-# retry decisions, the test backend), never a network or a key.
-sig-llm = { path = "../sig-llm" }
-# Agents: `agents.*` operations route to it (traits, plans, a coordination run on an
-# in-memory Blackboard, the chat).
-sig-agents = { path = "../sig-agents" }

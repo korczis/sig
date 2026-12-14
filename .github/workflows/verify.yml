@@ -1,10 +1,10 @@
 name: Verify production
 
 # Proves, from a GitHub runner (another host than the server, as a reader sees it), that GitHub
-# Pages serves the given commit and that the site works in a real browser: e2e/ crawls every page
-# reachable from the landing page, drives the wasm demo, Swagger UI and the providers page, and
-# runs axe. The suite pins itself to the served commit (revision.txt) at its start and voids the
-# run if production redeploys before its end. It passes on its exit code alone.
+# Pages serves the given commit and that the SIG page works in a real browser: e2e/ requires the
+# served commit (revision.txt, api/health.json, the footer link), checks the content and the menu
+# at desktop and phone widths, no console error, and WCAG 2.2 AA in light and dark. It passes on
+# its exit code alone.
 #
 # Called by pages.yml after every deploy; run by hand to check production at any time:
 #   gh workflow run verify.yml -f sha="$(git rev-parse origin/main)" \
@@ -77,14 +77,14 @@ jobs:
         working-directory: e2e
         run: |
           command -v yarn >/dev/null || npm install -g yarn@1.22.22
-          yarn install --frozen-lockfile
+          yarn install --frozen-lockfile --non-interactive
       - name: Typecheck the suite
         working-directory: e2e
         run: yarn typecheck
       - name: Install Chromium
         working-directory: e2e
         run: npx playwright install --with-deps chromium
-      - name: Production checks (crawl, wasm demo, API, providers, axe; pinned to the commit)
+      - name: Production checks (commit, content, menu, axe)
         working-directory: e2e
         run: yarn test
       - name: Upload the Playwright report
