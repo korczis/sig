@@ -12,6 +12,7 @@
 
 use crate::config::{self, Config};
 use crate::host::{self, algoglyph, majordomus, Evidence, Ran};
+use crate::know::{self, ask};
 use rhai::{Dynamic, Engine, Map, Scope};
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -19,6 +20,9 @@ use sig_core::{plan, policy, Fact};
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
+
+/// How many facts an answering intent's reply cites at most.
+const ANSWER_FACTS: usize = 5;
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct Intent {
@@ -69,6 +73,8 @@ struct Host {
     home: PathBuf,
     run: String,
     intent: Intent,
+    /// The run's text: the request, or the question an answering intent is asked.
+    text: String,
     readable: Vec<String>,
     ev: Evidence,
     ledger: PathBuf,
@@ -167,6 +173,80 @@ impl Host {
             return Err(reason);
         }
         self.draft = Some((text, used));
+        Ok(())
+    }
+
+    /// The facts for the run's question from the knowledge index: only layers the grant lets
+    /// the intent read and whose domain flows to the output's (`know::ask`); every refused
+    /// domain is evidence. The facts are kept for the reply, each citing its file.
+    fn ask(&mut self) -> Result<(usize, usize), String> {
+        let out = self.output()?;
+        let idx = know::index::read(&self.home)?;
+        let bound = ask::Bound {
+            domains: &self.cfg.domains,
+            audience: &out.domain,
+            readable: Some(&self.readable),
+        };
+        let answer = ask::ask(&bound, &idx, &self.text, ANSWER_FACTS)?;
+        self.ev.record(ask::evidence("know.ask", &answer));
+        self.facts = answer
+            .facts
+            .iter()
+            .map(|f| Fact {
+                key: format!("fact_{}", f.rank),
+                value: sig_core::draft::sanitize(&f.fact),
+                source: f.path.clone(),
+                domain: f.domain.clone(),
+                obtained: "indexed".into(),
+                digest: None,
+            })
+            .collect();
+        Ok((self.facts.len(), answer.refused.len()))
+    }
+
+    /// The reply: the owner's template with `{{question}}` (the question, sanitised) and
+    /// `{{facts}}` (one numbered line per fact, ending with the file it comes from). The flow
+    /// of every cited fact to the output's domain is judged again before anything is kept.
+    fn compose_reply(&mut self) -> Result<(), String> {
+        let out = self.output()?;
+        if self.facts.is_empty() {
+            return Err("no_facts: nothing to answer from".into());
+        }
+        let template_rel = self
+            .cfg
+            .templates
+            .get(&self.intent.kind)
+            .ok_or_else(|| format!("template_missing for {}", self.intent.kind))?;
+        let template = std::fs::read_to_string(self.home.join(template_rel))
+            .map_err(|e| format!("template_unreadable: {e}"))?;
+        let unknown: Vec<String> = sig_core::draft::placeholders(&template)
+            .into_iter()
+            .filter(|k| k != "question" && k != "facts")
+            .collect();
+        if !unknown.is_empty() {
+            return Err(format!(
+                "template_placeholder_unknown: {}",
+                unknown.join(",")
+            ));
+        }
+        let domains: Vec<String> = self.facts.iter().map(|f| f.domain.clone()).collect();
+        let decision = policy::authorize_flow(&self.cfg.domains, &domains, &out.domain);
+        self.ev
+            .record(json!({"step": "policy.flow", "output": self.intent.output,
+            "output_domain": out.domain, "fact_domains": domains, "decision": decision}));
+        if let policy::Decision::Deny { reason } = decision {
+            return Err(reason);
+        }
+        let lines: Vec<String> = self
+            .facts
+            .iter()
+            .enumerate()
+            .map(|(i, f)| format!("{}. {} ({})", i + 1, f.value, f.source))
+            .collect();
+        let text = template
+            .replace("{{question}}", &sig_core::draft::sanitize(&self.text))
+            .replace("{{facts}}", &lines.join("\n"));
+        self.draft = Some((text, self.facts.clone()));
         Ok(())
     }
 
@@ -392,6 +472,7 @@ pub fn run(home: &Path, kind: &str, text: &str) -> Result<Value, String> {
         home: home.to_path_buf(),
         run: run_id.clone(),
         intent,
+        text: text.to_string(),
         readable,
         ev: ev.clone(),
         ledger,
@@ -495,6 +576,26 @@ fn engine(host: &Rc<RefCell<Host>>) -> Engine {
     });
 
     let h = host.clone();
+    e.register_fn("ask_knowledge", move || -> Map {
+        match h.borrow_mut().ask() {
+            Ok((facts, refused)) => map(&[
+                ("ok", true.into()),
+                ("facts", (facts as i64).into()),
+                ("refused", (refused as i64).into()),
+            ]),
+            Err(reason) => map(&[("ok", false.into()), ("reason", reason.into())]),
+        }
+    });
+
+    let h = host.clone();
+    e.register_fn("compose_reply", move || -> Map {
+        match h.borrow_mut().compose_reply() {
+            Ok(()) => map(&[("ok", true.into())]),
+            Err(reason) => map(&[("ok", false.into()), ("reason", reason.into())]),
+        }
+    });
+
+    let h = host.clone();
     e.register_fn("write_draft", move || -> Map {
         match h.borrow_mut().write_draft() {
             Ok(path) => map(&[("ok", true.into()), ("path", path.into())]),
@@ -527,4 +628,183 @@ fn engine(host: &Rc<RefCell<Host>>) -> Engine {
         map(&[("exit", (r.exit as i64).into())])
     });
     e
+}
+
+#[cfg(test)]
+mod tests {
+    //! The answering host functions without Majordomus or AlgoGlyph: an invented index in a
+    //! temporary home, the example configuration, and the functions called through Rhai as the
+    //! intent's script calls them. `tests/e2e.rs` runs the whole intent with both.
+
+    use super::*;
+    use crate::know::index::{Body, Entry, Index, Layer};
+
+    const SHARE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../share");
+
+    fn layer(repo: &str, domain: &str, marker: &str) -> Layer {
+        let doc = format!(
+            "---\nid: {marker}\ntitle: Receptionist {marker}\n\
+             description: The receptionist answers with {marker}.\n---\n"
+        );
+        Layer {
+            root: "/r".into(),
+            repo: repo.into(),
+            domain: domain.into(),
+            records: vec![Entry {
+                domain: domain.into(),
+                record: sig_core::know::parse(".ai/repo/README.md", &doc).unwrap(),
+            }],
+            ..Default::default()
+        }
+    }
+
+    /// A home with the example configuration and template, and an index of a public, a
+    /// personal and a client layer.
+    fn host(home: &Path, template: &str) -> Rc<RefCell<Host>> {
+        let cfg: Config = serde_yaml::from_str(
+            &std::fs::read_to_string(Path::new(SHARE).join("config.example.yaml")).unwrap(),
+        )
+        .unwrap();
+        std::fs::create_dir_all(home.join("templates")).unwrap();
+        std::fs::write(home.join("templates/receptionist.answer.md"), template).unwrap();
+        let body = Body {
+            layers: vec![
+                layer("site", "public", "publicmarker"),
+                layer("notes", "personal", "personalmarker"),
+                layer("clients/x", "client", "clientmarker"),
+            ],
+            ..Default::default()
+        };
+        let idx = Index {
+            generated_at: "t".into(),
+            digest: crate::dev::registry::digest(&body),
+            body,
+        };
+        know::index::write(home, &idx).unwrap();
+        let intent = load_intent(Path::new(SHARE), "receptionist.answer").unwrap();
+        let readable =
+            policy::effective_read(&cfg.domains, &intent.read, &cfg.grants[&intent.kind]);
+        Rc::new(RefCell::new(Host {
+            cfg,
+            home: home.into(),
+            run: "sig-test".into(),
+            intent,
+            text: "Who is the receptionist?\n<!channel>".into(),
+            readable,
+            ev: Evidence::open(home, "sig-test"),
+            ledger: home.join("ledger"),
+            scope: vec![],
+            facts: vec![],
+            draft: None,
+            task: None,
+            finished: false,
+        }))
+    }
+
+    fn call(h: &Rc<RefCell<Host>>, f: &str) -> Map {
+        engine(h).eval::<Map>(&format!("{f}()")).unwrap()
+    }
+
+    fn template() -> String {
+        std::fs::read_to_string(Path::new(SHARE).join("templates/receptionist.answer.example.md"))
+            .unwrap()
+    }
+
+    #[test]
+    fn the_reply_cites_only_what_flows_to_its_audience() {
+        let tmp = tempfile::tempdir().unwrap();
+        let h = host(tmp.path(), &template());
+        let asked = call(&h, "ask_knowledge");
+        assert_eq!(asked["ok"].as_bool(), Ok(true));
+        assert_eq!(asked["facts"].as_int(), Ok(1));
+        assert_eq!(asked["refused"].as_int(), Ok(2));
+        assert_eq!(call(&h, "compose_reply")["ok"].as_bool(), Ok(true));
+        assert_eq!(call(&h, "write_draft")["ok"].as_bool(), Ok(true));
+        let draft: Value = serde_json::from_slice(
+            &std::fs::read(tmp.path().join("ledger/outbox/sig-test/draft.json")).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(
+            (draft["approved"].clone(), draft["domain"].clone()),
+            (json!(false), json!("public"))
+        );
+        let message = draft["message"].as_str().unwrap();
+        assert!(
+            message.contains("\"Who is the receptionist?\"."),
+            "{message}"
+        );
+        assert!(
+            message.contains(
+                "1. The receptionist answers with publicmarker. (site/.ai/repo/README.md)"
+            ),
+            "{message}"
+        );
+        assert!(!message.contains("personalmarker") && !message.contains("clientmarker"));
+        assert!(!message.contains("<!channel>") && !message.contains("{{"));
+        assert_eq!(
+            draft["facts"],
+            json!([{"key": "fact_1", "source": "site/.ai/repo/README.md", "domain": "public",
+                "obtained": "indexed"}])
+        );
+        let ev = h.borrow().ev.read();
+        let asked = ev.iter().find(|e| e["step"] == "know.ask").unwrap();
+        let refused: Vec<&str> = asked["refused"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|r| r["domain"].as_str().unwrap())
+            .collect();
+        assert_eq!(refused, ["client", "personal"]);
+        let flow = ev.iter().find(|e| e["step"] == "policy.flow").unwrap();
+        assert_eq!(flow["decision"]["decision"], "allow");
+    }
+
+    #[test]
+    fn a_reply_is_refused_without_facts_a_template_or_a_clear_flow() {
+        let tmp = tempfile::tempdir().unwrap();
+        let h = host(tmp.path(), &template());
+        // nothing asked yet: nothing to answer from
+        let r = call(&h, "compose_reply");
+        assert_eq!(r["ok"].as_bool(), Ok(false));
+        assert!(r["reason"].to_string().starts_with("no_facts"), "{r:?}");
+        // a fact that may not flow to the audience is refused at composition too
+        call(&h, "ask_knowledge");
+        h.borrow_mut().facts[0].domain = "personal".into();
+        let r = call(&h, "compose_reply");
+        assert_eq!(
+            r["reason"].to_string(),
+            "flow_denied: personal may not flow to public"
+        );
+        assert!(h.borrow().draft.is_none());
+        // a placeholder the reply does not fill
+        let h = host(tmp.path(), "{{question}} {{facts}} {{secret}}");
+        call(&h, "ask_knowledge");
+        let r = call(&h, "compose_reply");
+        assert_eq!(
+            r["reason"].to_string(),
+            "template_placeholder_unknown: secret"
+        );
+        // no template configured, or none on disk
+        h.borrow_mut().cfg.templates.clear();
+        assert!(call(&h, "compose_reply")["reason"]
+            .to_string()
+            .starts_with("template_missing"));
+        let h = host(tmp.path(), "");
+        call(&h, "ask_knowledge");
+        std::fs::remove_file(tmp.path().join("templates/receptionist.answer.md")).unwrap();
+        assert!(call(&h, "compose_reply")["reason"]
+            .to_string()
+            .starts_with("template_unreadable"));
+        // no output, or no index
+        h.borrow_mut().cfg.outputs.clear();
+        assert!(call(&h, "compose_reply")["reason"]
+            .to_string()
+            .starts_with("output_undeclared"));
+        let empty = tempfile::tempdir().unwrap();
+        let h = host(empty.path(), "");
+        std::fs::remove_file(empty.path().join("know/index.json")).unwrap();
+        let r = call(&h, "ask_knowledge");
+        assert_eq!(r["ok"].as_bool(), Ok(false));
+        assert!(r["reason"].to_string().starts_with("no index"), "{r:?}");
+    }
 }

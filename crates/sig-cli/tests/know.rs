@@ -681,3 +681,310 @@ fn k11_arguments_are_checked() {
     let missing = sig(&fx, &["know", "scan", "--root", "/nonexistent-sig-root"]);
     assert!(missing.2.contains("/nonexistent-sig-root"), "{}", missing.2);
 }
+
+// --- sig ask ----------------------------------------------------------------------------------
+
+/// Layers in every kind of domain, each answering the same question with its own marker: the
+/// public site, the owner's notes, two clients, and one domain the configuration drops later.
+fn ask_fixture() -> Fx {
+    let fx = fixture();
+    let doc = |marker: &str| {
+        format!(
+            "---\nid: {marker}\nkind: context\ntitle: Receptionist {marker}\n\
+             description: The receptionist answers with {marker}.\n---\n\n# {marker}\n"
+        )
+    };
+    for (rel, marker) in [
+        ("pub", "publicmarker"),
+        ("notes", "personalmarker"),
+        ("clients/acme", "acmemarker"),
+        ("clients/globex", "globexmarker"),
+    ] {
+        repo(
+            &fx,
+            rel,
+            &[
+                (".ai/manifest.yaml", "schema: ai-repository/v1\n"),
+                (".ai/repo/knowledge/curated/answer.md", &doc(marker)),
+                (
+                    ".ai/repo/adrs/0001-why.md",
+                    &format!("---\nid: adr-0001\nkind: adr\ntitle: Why {marker}\n---\n"),
+                ),
+            ],
+        );
+    }
+    ask_config(&fx, "");
+    fx
+}
+
+/// The example configuration with two named clients and the fixture's domain rules; `extra` is
+/// appended to the `domains` map.
+fn ask_config(fx: &Fx, extra: &str) {
+    let example = std::fs::read_to_string(Path::new(SHARE).join("config.example.yaml")).unwrap();
+    let head = &example[..example.find("\n# The knowledge base").unwrap()];
+    let head = head.replace(
+        "  public:   { flows_to: [public, personal, client] }\n",
+        "  public:   { flows_to: [public, personal, client, acme, globex] }\n",
+    );
+    let head = head.replace(
+        "  client:   { flows_to: [client] }\n",
+        &format!(
+            "  client:   {{ flows_to: [client] }}\n  acme:     {{ flows_to: [acme], class: client }}\n  \
+             globex:   {{ flows_to: [globex], class: client }}\n{extra}"
+        ),
+    );
+    write(
+        &fx.home.join("config.yaml"),
+        &format!(
+            "{head}\nknowledge:\n  domains:\n    - {{ glob: \"clients/acme\", domain: acme }}\n    \
+             - {{ glob: \"clients/globex\", domain: globex }}\n    \
+             - {{ glob: \"pub\", domain: public }}\n    - {{ glob: \".\", domain: public }}\n"
+        ),
+    );
+}
+
+fn ask(fx: &Fx, args: &[&str]) -> Value {
+    let mut all = vec!["ask"];
+    all.extend(args);
+    let (code, out, err) = sig(fx, &all);
+    assert_eq!(code, 0, "{out}{err}");
+    assert!(!out.contains(CANARY));
+    json(&out)
+}
+
+fn fact_domains(v: &Value) -> Vec<String> {
+    let mut d: Vec<String> = v["facts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|f| f["domain"].as_str().unwrap().to_string())
+        .collect();
+    d.sort();
+    d.dedup();
+    d
+}
+
+fn refused_of<'a>(v: &'a Value, domain: &str) -> &'a Value {
+    v["refused"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["domain"] == domain)
+        .unwrap_or_else(|| panic!("{domain} is not reported refused: {v}"))
+}
+
+#[test]
+fn k12_a_personal_record_never_reaches_a_public_audience() {
+    let fx = ask_fixture();
+    scan(&fx);
+    let (code, out, err) = sig(
+        &fx,
+        &[
+            "ask",
+            "receptionist",
+            "answers",
+            "--audience",
+            "public",
+            "--limit",
+            "50",
+        ],
+    );
+    assert_eq!(code, 0, "{err}");
+    let v = json(&out);
+    assert_eq!(v["question"], "receptionist answers");
+    assert_eq!(v["audience"], "public");
+    assert_eq!(fact_domains(&v), ["public"]);
+    assert_eq!(v["read"], serde_json::json!(["public"]));
+    assert_eq!(
+        v["facts"][0]["fact"],
+        "The receptionist answers with publicmarker."
+    );
+    // nothing of the personal or client layers is in the answer, not even a client's name
+    for hidden in ["personalmarker", "acme", "globex", "notes", "clients/"] {
+        assert!(
+            !out.contains(hidden),
+            "{hidden} reached a public answer: {out}"
+        );
+    }
+    // ... and each refused domain is reported with its reason and counts
+    let personal = refused_of(&v, "personal");
+    assert_eq!(
+        personal["reason"],
+        "flow_denied: personal may not flow to public"
+    );
+    // the personal default holds the base fixture's layers too: a, a/vendor/inner, notes, ...
+    assert!(personal["records"].as_u64().unwrap() >= 2, "{personal}");
+    let clients = refused_of(&v, "client");
+    assert_eq!(
+        clients["reason"],
+        "flow_denied: client may not flow to public"
+    );
+    assert_eq!(
+        (clients["layers"].clone(), clients["records"].clone()),
+        (2.into(), 4.into())
+    );
+    // the default audience is public
+    let default = ask(&fx, &["receptionist"]);
+    assert_eq!(
+        (default["audience"].clone(), fact_domains(&default)),
+        ("public".into(), vec!["public".to_string()])
+    );
+}
+
+#[test]
+fn k13_a_client_record_reaches_only_its_client() {
+    let fx = ask_fixture();
+    scan(&fx);
+    let acme = ask(
+        &fx,
+        &["receptionist", "--audience", "acme", "--limit", "50"],
+    );
+    assert_eq!(fact_domains(&acme), ["acme", "public"]);
+    let text = acme.to_string();
+    assert!(
+        text.contains("acmemarker") && !text.contains("globex"),
+        "{text}"
+    );
+    assert!(!text.contains("personalmarker"), "{text}");
+    // the other client is refused, by its class and not its name
+    assert_eq!(
+        refused_of(&acme, "client")["reason"],
+        "flow_denied: client may not flow to acme"
+    );
+    assert_eq!(refused_of(&acme, "client")["layers"], 1);
+    assert!(refused_of(&acme, "personal")["reason"]
+        .as_str()
+        .unwrap()
+        .starts_with("flow_denied"));
+    // the client's records reach no other audience
+    for audience in ["public", "personal", "globex", "client"] {
+        let v = ask(
+            &fx,
+            &["acmemarker", "--audience", audience, "--limit", "50"],
+        );
+        assert!(v["facts"].as_array().unwrap().is_empty(), "{audience}: {v}");
+        assert!(!v.to_string().contains("clients/acme"), "{audience}: {v}");
+    }
+    // the owner's own domain reads public and personal, never a client
+    let personal = ask(
+        &fx,
+        &["receptionist", "--audience", "personal", "--limit", "50"],
+    );
+    assert_eq!(fact_domains(&personal), ["personal", "public"]);
+}
+
+#[test]
+fn k14_every_fact_names_its_path() {
+    let fx = ask_fixture();
+    let root = fx.root.display().to_string();
+    // a repository that is a root itself is cited by its file path alone
+    let pub_root = fx.root.join("pub").display().to_string();
+    let (code, out, err) = sig(&fx, &["know", "scan", "--root", &root, "--root", &pub_root]);
+    assert_eq!(code, 0, "{out}{err}");
+    let v = ask(
+        &fx,
+        &[
+            "receptionist publicmarker",
+            "acmemarker",
+            "--audience",
+            "acme",
+            "--limit",
+            "50",
+        ],
+    );
+    let facts = v["facts"].as_array().unwrap();
+    assert!(facts.len() >= 6, "{v}");
+    for (i, f) in facts.iter().enumerate() {
+        assert_eq!(f["rank"], i + 1);
+        let path = f["path"].as_str().unwrap();
+        let repo = f["repo"].as_str().unwrap();
+        assert!(repo == "." || path.starts_with(&format!("{repo}/")), "{f}");
+        let file = Path::new(f["root"].as_str().unwrap()).join(path);
+        assert!(file.is_file(), "{f} names no file");
+        let text = std::fs::read_to_string(&file).unwrap();
+        assert!(text.contains(f["id"].as_str().unwrap()), "{f}");
+        assert!(!f["fact"].as_str().unwrap().is_empty());
+        assert!(f["score"].as_f64().unwrap() > 0.0);
+    }
+    let cited: Vec<&str> = facts.iter().map(|f| f["path"].as_str().unwrap()).collect();
+    assert!(
+        cited.contains(&".ai/repo/knowledge/curated/answer.md"),
+        "{cited:?}"
+    );
+    assert!(
+        cited.contains(&"pub/.ai/repo/knowledge/curated/answer.md"),
+        "{cited:?}"
+    );
+    assert!(
+        cited.contains(&"clients/acme/.ai/repo/adrs/0001-why.md"),
+        "{cited:?}"
+    );
+    // ranked best first; a fact without a summary is its title
+    let adr = facts.iter().find(|f| f["kind"] == "adr").unwrap();
+    assert!(adr["fact"].as_str().unwrap().starts_with("Why "), "{adr}");
+    let scores: Vec<f64> = facts.iter().map(|f| f["score"].as_f64().unwrap()).collect();
+    assert!(scores.windows(2).all(|w| w[0] >= w[1]), "{scores:?}");
+    // the answer is evidence: the files and refusals, the question only as its digest
+    let run = v["run"].as_str().unwrap();
+    let ev =
+        std::fs::read_to_string(fx.home.join("evidence").join(format!("{run}.jsonl"))).unwrap();
+    let line = json(ev.lines().next().unwrap());
+    assert_eq!(line["step"], "know.ask");
+    assert_eq!(line["facts"].as_array().unwrap().len(), facts.len());
+    assert_eq!(line["facts"][0]["path"], facts[0]["path"]);
+    assert_eq!(line["refused"], v["refused"]);
+    assert!(!ev.contains("publicmarker") && line["question_sha256"].is_string());
+}
+
+#[test]
+fn k15_ask_arguments_and_refusals() {
+    let fx = ask_fixture();
+    // no index yet
+    let (code, _, err) = sig(&fx, &["ask", "receptionist"]);
+    assert_eq!((code, err.contains("no index")), (2, true), "{err}");
+    scan(&fx);
+    let fails = |args: &[&str], says: &str| {
+        let (code, out, err) = sig(&fx, args);
+        assert_eq!(code, 2, "{args:?}: {out}");
+        assert!(err.contains(says), "{args:?}: {err}");
+    };
+    fails(&["ask"], "sig ask <question>");
+    fails(&["ask", "  "], "sig ask <question>");
+    fails(
+        &["ask", "x", "--audience", "nowhere"],
+        "unknown_audience: `nowhere`",
+    );
+    fails(&["ask", "x", "--audience"], "--audience needs a domain");
+    fails(
+        &["ask", "x", "--limit", "0"],
+        "--limit needs a number from 1 to 50",
+    );
+    fails(&["ask", "x", "--limit", "51"], "--limit needs a number");
+    fails(&["ask", "x", "--limit"], "--limit needs a number");
+    fails(&["ask", "x", "--deep"], "unknown argument --deep");
+    // a limit caps the facts; a question nothing matches answers none, still with refusals
+    let two = ask(
+        &fx,
+        &["receptionist", "--audience", "personal", "--limit", "2"],
+    );
+    assert_eq!(two["facts"].as_array().unwrap().len(), 2);
+    let none = ask(&fx, &["nothingmatchesthis"]);
+    assert!(none["facts"].as_array().unwrap().is_empty());
+    assert!(!none["refused"].as_array().unwrap().is_empty());
+    // a domain the configuration no longer declares is refused as undeclared, not dropped
+    ask_config(&fx, "");
+    let cfg = std::fs::read_to_string(fx.home.join("config.yaml")).unwrap();
+    std::fs::write(
+        fx.home.join("config.yaml"),
+        cfg.replace("  globex:   { flows_to: [globex], class: client }\n", "")
+            .replace(", acme, globex]", ", acme]"),
+    )
+    .unwrap();
+    let v = ask(&fx, &["receptionist", "--audience", "public"]);
+    let undeclared = refused_of(&v, "globex");
+    assert_eq!(
+        undeclared["reason"],
+        "domain_undeclared: globex is not declared"
+    );
+    assert_eq!(undeclared["layers"], 1);
+}

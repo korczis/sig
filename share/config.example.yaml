@@ -16,12 +16,17 @@ domains:
 # Intent kind -> domains the owner lets it read (narrowed further by what the intent asks).
 grants:
   slack.proposal: [public, client]
+  receptionist.answer: [public]
 
-# Named outputs. A Slack draft goes to a channel or DM id in the domain it belongs to.
+# Named outputs. A Slack draft goes to a channel or DM id in the domain it belongs to. A
+# receptionist reply goes to whoever asked; its domain is the audience the answer is bounded by.
 outputs:
   slack:
     domain: client
     channel_id: "U00000000"
+  reply:
+    domain: public
+    channel_id: "visitor"
 
 sources:
   - { id: public.majordomus.version, domain: public, kind: command, fact: majordomus_version,
@@ -46,6 +51,7 @@ capabilities:
 
 templates:
   slack.proposal: templates/slack.proposal.md
+  receptionist.answer: templates/receptionist.answer.md
 
 # The knowledge base (`sig know scan`): the `.ai/repo` layers of the repositories under these
 # roots (default ~/dev). Each repository is in one domain: the first rule whose glob matches its
