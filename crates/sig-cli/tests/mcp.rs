@@ -826,3 +826,69 @@ fn m07_intent_steps_and_drafts_are_read_without_running_or_sending() {
         .join("ledger/outbox/sig-20261201T000000Z-aaaaaa/draft.json")
         .is_file());
 }
+
+/// The lines of one run, as `sig evidence` prints them.
+fn lines_of(fx: &Fx, run: &str) -> Vec<Value> {
+    sig(fx, &["evidence", run]).as_array().unwrap().clone()
+}
+
+#[test]
+fn m08_a_run_that_touched_a_client_repository_reaches_no_other_audience() {
+    let fx = fixture();
+    sig(&fx, &["dev", "scan", "--root", fx.root.to_str().unwrap()]);
+    // the same activation in a client's repository and in the owner's notes
+    let acme = sig(&fx, &["dev", "activate", "clients/acme", "--", "true"]);
+    let notes = sig(&fx, &["dev", "activate", "notes", "--", "true"]);
+    assert_eq!(acme["outcome"], "completed", "{acme}");
+    let (acme, notes) = (
+        acme["run"].as_str().unwrap(),
+        notes["run"].as_str().unwrap(),
+    );
+    // the line that names the repository and its tenant names its domain beside them
+    let activated = |run| {
+        lines_of(&fx, run)
+            .into_iter()
+            .find(|l| l["step"] == "dev.activate")
+            .unwrap()
+    };
+    assert_eq!(activated(acme)["domain"], "acme");
+    assert_eq!(activated(acme)["repo"], "clients/acme");
+    assert_eq!(activated(notes)["domain"], "personal");
+
+    // the owner's session reads the notes run, and refuses the client's by class only
+    let mut s = Session::start(&fx, &["--audience", "personal"]);
+    let (err, v) = s.call("evidence_read", json!({"run": notes}));
+    assert!(!err, "{v}");
+    assert_eq!(v["lines"], json!(lines_of(&fx, notes)));
+    assert_eq!(v["refused"], json!([]));
+    let (err, v) = s.call("evidence_read", json!({"run": acme}));
+    assert!(!err, "{v}");
+    assert_eq!(v["lines"], json!([]));
+    assert_eq!(v["of"], 2, "{v}");
+    let client = refusal(&v, "client");
+    assert_eq!(
+        (client["reason"].clone(), client["runs"].clone()),
+        (
+            json!("flow_denied: client may not flow to personal"),
+            json!(1)
+        )
+    );
+    let (_, v) = s.call("evidence_read", json!({"limit": 50}));
+    let runs = v["runs"].to_string();
+    assert!(runs.contains(notes) && !runs.contains(acme), "{v}");
+    assert_eq!(refusal(&v, "client")["runs"], 1);
+    s.close();
+    // never the client's name to another audience, the refusals' own evidence included
+    let mut s = Session::start(&fx, &["--audience", "globex"]);
+    let (_, v) = s.call("evidence_read", json!({"run": acme}));
+    assert_eq!(v["lines"], json!([]));
+    assert_eq!(refusal(&v, "client")["runs"], 1);
+    s.close();
+    let ev = evidence(&fx);
+    for l in ev
+        .lines()
+        .filter(|l| l.contains("\"step\":\"mcp.evidence_read\""))
+    {
+        assert!(!l.contains("acme"), "{l}");
+    }
+}

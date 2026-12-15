@@ -16,7 +16,10 @@
 //! ```
 //!
 //! Nothing here sources an `.envrc`, runs a repository script, opens a secret file or prints a
-//! credential. The registry lives in the private SIG home and is never committed.
+//! credential. The registry lives in the private SIG home and is never committed. An evidence
+//! line that names a repository (`dev.activate`, the `dev.verify` of one repository) carries
+//! its domain beside it ([`evidence_domain`]), which `sig mcp`'s `evidence_read` judges the run
+//! by.
 
 mod activate;
 pub mod registry;
@@ -24,6 +27,7 @@ pub mod scan;
 pub mod spec;
 mod verify;
 
+use crate::know::domains;
 use crate::{config, host};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
@@ -66,6 +70,18 @@ fn default_root() -> PathBuf {
 
 pub fn redact(v: Value) -> Value {
     sig_core::redact::value(&v, std::env::var("HOME").ok().as_deref())
+}
+
+/// The domain an evidence line records beside the repository it names (`repo`, its id under
+/// the scanned root): `know::domains::of_repository` under the `knowledge.domains` rules of
+/// the private config, so `evidence_read` (`sig mcp`) refuses the run to every audience that
+/// domain does not flow to. Without a readable config it is `null`, and `evidence_read`
+/// refuses such a line to every audience.
+pub fn evidence_domain(home: &Path, repo: &str) -> Value {
+    match config::load(home) {
+        Ok(cfg) => json!(domains::of_repository(&cfg, repo)),
+        Err(_) => Value::Null,
+    }
 }
 
 pub fn main(home: &Path, share: &Path, args: &[String]) -> Result<Value, String> {
@@ -466,7 +482,8 @@ fn activate_cmd(spec: &spec::Spec, home: &Path, args: &[String]) -> Result<Value
         return Ok(json!({"plan": plan.describe(), "run": "pass `-- <command>` to run inside it"}));
     }
     ev.record(
-        json!({"step": "dev.activate", "repo": id, "tenant": plan.tenant, "command": cmd[0],
+        json!({"step": "dev.activate", "repo": id, "domain": evidence_domain(home, &id),
+        "tenant": plan.tenant, "command": cmd[0],
         "grants": plan.grants.iter().map(|g| &g.env).collect::<Vec<_>>(), "refused": plan.refused}),
     );
     let exit = plan.exec(spec, &cmd)?;
@@ -529,9 +546,59 @@ fn verify_cmd(spec: &spec::Spec, home: &Path, args: &[String]) -> Result<Value, 
     };
     registry::write(home, &updated)?;
     drop(held);
-    let run = host::run_id();
-    host::Evidence::open(home, &run)
-        .record(json!({"step": "dev.verify", "outcome": out["outcome"],
-        "verified": out["verified"], "plan": out["plan"]}));
+    host::Evidence::open(home, &host::run_id()).record(verify_line(home, repo.as_deref(), &out));
     Ok(out)
+}
+
+/// The evidence line of `sig dev verify`: a repository's verification (`<repo>` or
+/// `repository:<repo>`) names the repository, so the line carries its domain beside it; a
+/// capability of another kind names none.
+fn verify_line(home: &Path, selected: Option<&str>, out: &Value) -> Value {
+    let mut line = json!({"step": "dev.verify", "outcome": out["outcome"],
+        "verified": out["verified"], "plan": out["plan"]});
+    let named = selected.map(|r| r.strip_prefix("repository:").unwrap_or(r));
+    if let Some(r) = named.filter(|r| !r.contains(':')) {
+        line["repo"] = json!(r);
+        line["domain"] = evidence_domain(home, r);
+    }
+    line
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_verification_names_its_repository_with_the_domain_beside_it() {
+        let home = tempfile::tempdir().unwrap();
+        let out = json!({"outcome": "completed", "verified": 2, "plan": {}});
+        // no config to classify by: the domain is null, and evidence_read refuses the line
+        let line = verify_line(home.path(), Some("clients/acme"), &out);
+        assert_eq!(
+            (&line["repo"], &line["domain"]),
+            (&json!("clients/acme"), &Value::Null)
+        );
+        let example = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../share/config.example.yaml"
+        );
+        std::fs::copy(example, home.path().join("config.yaml")).unwrap();
+        for (selected, domain) in [
+            ("clients/acme", "client"),
+            ("repository:public-site", "public"),
+            ("notes", "personal"),
+        ] {
+            let line = verify_line(home.path(), Some(selected), &out);
+            assert_eq!(line["domain"], domain, "{selected}: {line}");
+            assert_eq!(line["verified"], 2);
+        }
+        // a capability, or every one, names no repository
+        for selected in [Some("provider:keychain"), None] {
+            let line = verify_line(home.path(), selected, &out);
+            assert!(
+                line.get("repo").is_none() && line.get("domain").is_none(),
+                "{line}"
+            );
+        }
+    }
 }

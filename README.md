@@ -110,6 +110,12 @@ of its right-hand side (literal, reference, command, empty), a remote URL loses 
   cannot resolve is refused, and nothing runs when a grant fails.
 - **AlgoGlyph** orders verification over the capability dependency graph; the order is
   re-checked by `sig_core::plan::verify`, and a cycle is reported, not broken.
+- **Evidence names a repository with its domain:** the `dev.activate` line (repository,
+  tenant, command, grant names) and the `dev.verify` line of one repository carry the
+  repository's `domain` from the `knowledge.domains` rules of the private config (a repository
+  a client rule matches is that client's), or `null` without a config. `sig mcp`'s
+  `evidence_read` judges a run by it: a client's run reaches no other audience, and a line
+  without a declared domain none at all. The `dev.scan` line names no repository (counts only).
 - **wasm32:** the `.envrc` reader is also the core's `dev.envrc` operation.
 
 The private overlay `$SIG_HOME/dev/federation.yaml` adds tenants and grants; lists are
@@ -199,7 +205,7 @@ sig mcp [--audience DOMAIN]     # an MCP server over stdio, bounded by the audie
 | `know_ask` | `question`, `limit` | the answer of `sig ask`: the facts with their files, and `refused` |
 | `know_layers` | none | the repositories the session may read, with record counts by kind, and `refused` |
 | `dev_registry` | none | the registry of `sig dev` as `sig dev list` shows it, without tenant or enclosing repository: only repositories whose domain (the `knowledge.domains` rules) flows to the audience, and `refused` |
-| `evidence_read` | `run` (optional), `limit` | `sig evidence <run>`, or the newest runs with their line counts; evidence is the owner's (`personal`), so a run is read only when `personal` and every domain its lines name flow to the audience, and `refused` counts the rest |
+| `evidence_read` | `run` (optional), `limit` | `sig evidence <run>`, or the newest runs with their line counts; evidence is the owner's (`personal`), so a run is read only when `personal` and every domain its lines name (as a value or a key) flow to the audience, and `refused` counts the rest. A line that names a repository carries its domain beside it, so a run that touched a client's repository reaches no other audience, the owner's included; a repository named without a declared domain is refused as `unclassified` |
 | `intent_steps` | `kind` (`slack.proposal`, `receptionist.answer`) | the steps `sig run` executes, each with its dependencies and Rhai function, and whether the declared order keeps them (AlgoGlyph orders them at run time) |
 | `intent_drafts` | `kind` (optional), `limit` | the drafts `sig run` left in `ledger/outbox/`, newest first: message, facts, `approved`, and `intact` (the draft still matches its SHA-256); only drafts whose domain flows to the audience, never the channel, and `refused` |
 
@@ -227,7 +233,9 @@ call that names another audience refused, a client session that reads its own la
 the other client only as `client`, the protocol and argument errors, and the refusals at start.
 `m05` to `m07` do the same for the records: a dev registry scanned from the invented
 repositories (a public session lists only the public one), evidence that a public session may
-not read and a client's run the owner's session sees only as `client`, the steps of
+not read and a client's run the owner's session sees only as `client` (`m08`: `sig dev
+activate` in a client's repository leaves a run the owner's session is refused by class, while
+the same activation in the owner's notes is read back), the steps of
 `slack.proposal`, and drafts in a temporary outbox (a client's draft refused to the public, an
 edited draft reported as not `intact`, an unreadable one counted, the channel never shown).
 
