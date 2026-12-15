@@ -430,13 +430,23 @@ answering host functions are also unit-tested in `crates/sig-cli/src/run.rs` wit
 
 Every job's `runs-on` is one expression (ADR 0007): while the repository variable
 `SIG_RUNNER` names a label (`sig-ci`), CI, the deploy and the production check run on sig's
-self-hosted runner; a pull request from a fork, and every job while the variable is unset, runs
-on GitHub-hosted `ubuntu-latest`. `scripts/runner.sh` runs on the host: `build` makes the image
-(`ci/runner/Dockerfile`: GitHub's runner image, a C toolchain and the Rust of
-`.tool-versions`), `serve` gives each job a one-time JIT runner in a fresh container under the
-host name `sig-ci` (3 CPUs, 6 GB), `install` keeps `serve` running as a systemd user unit, and
-`status` and `uninstall` do what they say. `bash scripts/runner.sh --self-test` runs in the
-`gates` job.
+self-hosted runners; a pull request from a fork, and every job while the variable is unset, runs
+on GitHub-hosted `ubuntu-latest`. `scripts/runner.sh` runs on a machine whose `gh` has admin on
+the repository: `build` makes the image (`ci/runner/Dockerfile`: GitHub's runner image, a C
+toolchain, the Rust of `.tool-versions` and Chromium's libraries), `serve` gives each job a
+one-time JIT runner in a fresh container under the host name `sig-ci` (3 CPUs and 6 GiB, less on
+a smaller host), `install` keeps `serve` running as a systemd user unit, and `status` and
+`uninstall` do what they say.
+
+The runner is architecture-neutral (ADR 0008): the container runs on the Docker host that
+`DOCKER_HOST` names, x86_64 or arm64, and the image tag and the runner's `X64` or `ARM64` label
+follow that host's `docker info`. Each command takes an instance name (`default` when none is
+given); an instance has its own unit and container names, and an env file outside the
+repository, `~/.config/sig-ci-runner/<instance>.env`, names its Docker host. So one machine
+with `gh` drives a second runner on an arm64 host that has Docker and no `gh`:
+`scripts/runner.sh install arm64`. The cargo caches are keyed by `runner.arch`, and the privacy
+job pins gitleaks per architecture. `bash scripts/runner.sh --self-test` runs in the `gates`
+job.
 
 ### Gates
 
