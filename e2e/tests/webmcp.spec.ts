@@ -142,9 +142,11 @@ test('the data tools serve the static API, filtered', async ({ page }) => {
     ['api/health.json', 'api/features.json', 'api/projects.json'].map(get),
   );
   expect((await callLocal(page, 'get_health', {})).structuredContent).toEqual(health);
-  const column = features.columns.find((c: string) =>
-    features.features.some((f: any) => f.cells[c].state === 'gap'),
-  );
+  // the first surface with a gap, or the first surface when none is left (an empty answer)
+  const column =
+    features.columns.find((c: string) =>
+      features.features.some((f: any) => f.cells[c].state === 'gap'),
+    ) ?? features.columns[0];
   const gaps = (await callLocal(page, 'list_features', { gap: column })).structuredContent;
   expect(gaps.features.map((f: any) => f.id)).toEqual(
     features.features.filter((f: any) => f.cells[column].state === 'gap').map((f: any) => f.id),
