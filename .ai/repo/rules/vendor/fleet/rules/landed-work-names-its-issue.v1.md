@@ -52,8 +52,30 @@ carries the pack and a plan) gave:
   for an id the plan does not hold, and a list that grew against the base. In a pull request it
   passes the merge to come (`--merge-branch`, `--merge-title`, `--merge-number`), so a change
   that stamps its own issue DONE is judged as it will land.
-- The first baseline is the reading on the day the gate lands; it is never grown to admit a new
-  DONE, and an issue landed from an unnamed branch is stamped DONE only after a merge names it.
+- The first baseline is the reading on the day the gate lands, seeded by the adoption change
+  itself from `majordomus plan delivery --at HEAD` (every DONE issue whose stage is below
+  `merged`), so an adopter starts green and the gate refuses only new ones. It is never grown to
+  admit a new DONE, and an issue landed from an unnamed branch is stamped DONE only after a merge
+  names it.
+- Only a realising commit proves delivery. A merge counts when its stage is `merged`,
+  `released` or `deployed` through a commit that changes the issue's scope; a filing pull
+  request (one that only adds or edits the issue's record under `.ai/repo/project/`) is not a
+  delivery. Majordomus 1.5.0 counts filing pull requests as deliveries in `plan delivery` and
+  `plan drift` (record I5048): until I5048 lands, the gate, or the reviewer when the gate cannot
+  tell, treats such a reading as `none`, and the adoption change documents this known
+  false-positive class beside its baseline.
+
+# Declared wiring
+
+What `majordomus doctor` can check in an adopter:
+
+- `.ai/repo/ci/gates.yaml` declares a gate with id `delivery` in the job that runs on every pull
+  request, plus its self-test (`delivery-self-test`), and both are listed in the CI model's
+  gate list.
+- The delivery baseline is a file named in that gate's command (template:
+  `scripts/gates/delivery-baseline.json`), JSON with one entry per id.
+- A repository without a plan declares `plan.delivery: not_applicable` with its reason in
+  `.ai/repo/policy.yaml`, and is not judged.
 
 # Failure behaviour
 
@@ -72,4 +94,7 @@ fall.
 Each repository adopts the rule through its own pull request: copy and adapt the template gate,
 record the first baseline from `majordomus plan delivery --at HEAD`, wire it into CI and the CI
 model, and name the rule in the repository's README and agent bootstrap. A repository without a
-plan (no `.ai/repo/project/issues/`) states that in its policy and is not judged.
+plan (no `.ai/repo/project/issues/`) states that in its policy (`plan.delivery:
+not_applicable`) and is not judged. Reviewed by the fleet on 2026-12-15 (the prismatic-majordomus
+orchestrator and an independent advisor): seeded baseline, the I5048 false-positive class and the
+declared wiring were added the same day, before any adopter merged the rule.

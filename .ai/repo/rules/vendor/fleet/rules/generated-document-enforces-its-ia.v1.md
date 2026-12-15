@@ -45,6 +45,11 @@ check. A gate on the model and the mentions catches them; a link-target check al
    names a party id, never a free-text name; a party's view splits what it answers, what it
    pushes and what it only follows; the gate refuses a role held by a party that does not see
    the item. Timelines, people and sources are data too, never hand-written sections.
+   Each party's section in every export is derived the same way (its decisions, the questions
+   it answers and pushes, each with its date and the reply channel); a hand-typed list of ids
+   in a party's brief went stale the moment a decision was added. A prerequisite (who answers
+   for a question) is due before what needs it, and each decision says what does not start
+   without an answer, so silence is never read as consent.
 5. **The model is whole.** Every flow is walked by a scenario or says why not; every component
    fulfils a requirement or says why not; no orphan component; every scenario step exists in the
    scenario's phase; every party sees something; every claim, question, decision, requirement and
