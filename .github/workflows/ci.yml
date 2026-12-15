@@ -278,7 +278,12 @@ jobs:
         run: |
           yarn install --frozen-lockfile --non-interactive
           yarn typecheck
-          npx playwright install --with-deps chromium
+          # The self-hosted image carries Chromium's system libraries (ADR 0007): no apt there.
+          if [ "$RUNNER_ENVIRONMENT" = github-hosted ]; then
+            npx playwright install --with-deps chromium
+          else
+            npx playwright install chromium
+          fi
       - name: The page in a real browser
         working-directory: e2e
         env:

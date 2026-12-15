@@ -26,7 +26,10 @@ die() { echo "runner: $*" >&2; exit 1; }
 
 rust_version() { awk '$1 == "rust" {print $2}' "$here/.tool-versions"; }
 runner_version() { sed -n 's/^ARG RUNNER_VERSION=//p' "$here/ci/runner/Dockerfile"; }
-image() { echo "sig-ci-runner:$(rust_version)-$(runner_version)"; }
+playwright_version() {
+  sed -n 's/.*"@playwright\/test": *"\([0-9.]*\)".*/\1/p' "$here/e2e/package.json" | head -n 1
+}
+image() { echo "sig-ci-runner:$(rust_version)-$(runner_version)-pw$(playwright_version)"; }
 
 # The labels a job asks for: GitHub adds none to a JIT runner, so they are all named here.
 jit_args() {
@@ -37,7 +40,10 @@ jit_args() {
 build() {
   local rust; rust="$(rust_version)"
   [ -n "$rust" ] || die ".tool-versions pins no rust"
-  docker build --pull -t "$(image)" --build-arg "RUST_VERSION=$rust" "$here/ci/runner"
+  local pw; pw="$(playwright_version)"
+  [ -n "$pw" ] || die "e2e/package.json pins no @playwright/test"
+  docker build --pull -t "$(image)" --build-arg "RUST_VERSION=$rust" \
+    --build-arg "PLAYWRIGHT_VERSION=$pw" "$here/ci/runner"
 }
 
 # One job: register a one-time runner, run it in a fresh container, then remove its
@@ -110,8 +116,9 @@ self_test() {
   mkdir -p "$t/ci/runner"
   printf 'rust 1.2.3\nnodejs 9\n' >"$t/.tool-versions"
   printf 'ARG RUNNER_VERSION=4.5.6\nFROM x\n' >"$t/ci/runner/Dockerfile"
+  mkdir -p "$t/e2e"; printf '{\n  "devDependencies": {\n    "@playwright/test": "7.8.9"\n  }\n}\n' >"$t/e2e/package.json"
   local saved="$here"; here="$t"
-  [ "$(image)" = "sig-ci-runner:1.2.3-4.5.6" ] && echo "ok    the image is tagged by its pins" \
+  [ "$(image)" = "sig-ci-runner:1.2.3-4.5.6-pw7.8.9" ] && echo "ok    the image is tagged by its pins" \
     || { echo "FAIL  image tag: $(image)"; fail=1; }
   local a; a="$(jit_args n1 | tr '\n' ' ')"
   for want in 'name=n1' 'labels[]=self-hosted' "labels[]=$LABEL" 'runner_group_id=1'; do

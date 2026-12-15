@@ -89,10 +89,4 @@ gates:
 classes:
   - id: everything
     paths: ['**']
-<<<<<<< HEAD
-    gates: [rust, wasm, site, privacy, privacy-self-test, existence, existence-self-test, coverage, coverage-self-test, docs, docs-self-test, published-test, delivery, delivery-self-test, ci-runs-once, ci-runs-once-self-test]
-||||||| parent of cb063a3 (docs(adr): 0007, trusted CI and deploys on a self-hosted runner; wire its self-test)
-    gates: [rust, wasm, site, privacy, privacy-self-test, existence, existence-self-test, coverage, coverage-self-test, docs, docs-self-test, published-test, delivery, delivery-self-test]
-=======
-    gates: [rust, wasm, site, privacy, privacy-self-test, existence, existence-self-test, coverage, coverage-self-test, docs, docs-self-test, published-test, delivery, delivery-self-test, runner-self-test]
->>>>>>> cb063a3 (docs(adr): 0007, trusted CI and deploys on a self-hosted runner; wire its self-test)
+    gates: [rust, wasm, site, privacy, privacy-self-test, existence, existence-self-test, coverage, coverage-self-test, docs, docs-self-test, published-test, delivery, delivery-self-test, ci-runs-once, ci-runs-once-self-test, runner-self-test]

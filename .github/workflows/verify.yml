@@ -90,7 +90,13 @@ jobs:
         run: yarn typecheck
       - name: Install Chromium
         working-directory: e2e
-        run: npx playwright install --with-deps chromium
+        # The self-hosted image carries Chromium's system libraries (ADR 0007): no apt there.
+        run: |
+          if [ "$RUNNER_ENVIRONMENT" = github-hosted ]; then
+            npx playwright install --with-deps chromium
+          else
+            npx playwright install chromium
+          fi
       - name: Production checks (commit, content, menu, axe, API)
         working-directory: e2e
         run: yarn test
