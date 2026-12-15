@@ -23,7 +23,10 @@ The gate `published` (`scripts/gates/published.sh`, issue I002) is how
 https://korczis.github.io/sig/ or not verified there (rule
 `fleet.done-means-deployed-and-verified`, `publication_current` in `../policy.yaml`);
 `scripts/gates/published.test.sh` proves its answers against local fakes. The gates
-`existence`, `coverage` and `docs` are ratchets whose baselines live beside their scripts in
-`scripts/gates/`; each has a self-test that plants the defect it must refuse. `README.md`
-(section Gates) and `just gates` name every one. A job renamed in `ci.yml` is renamed here in
-the same commit.
+`existence`, `coverage` and `delivery` are ratchets whose baselines live beside their scripts in
+`scripts/gates/` (`*-baseline.json`, which may only shrink or, for coverage floors, rise); every
+gate that judges the tree has a self-test that plants the defect it must refuse. The gate
+`readme` (`scripts/readme.mjs --check`) refuses a stale derived region of the public Markdown, and
+the pre-commit hook runs it too. `README.md` (section Gates) draws and tables every gate from this
+file, so a gate added here appears there with `just readme`; `just gates` runs every one that
+needs no build. A job renamed in `ci.yml` is renamed here in the same commit.

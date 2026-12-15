@@ -84,6 +84,16 @@ gates:
     python3 scripts/gates/ci-runs-once.py --self-test
     python3 scripts/gates/rules-resolve.py .
     python3 scripts/gates/rules-resolve.py --self-test
+    node scripts/readme.mjs --check
+    node scripts/readme.mjs --self-test
+
+# Rewrite every derived region of the public Markdown (figures, tables, counts) from the data
+readme:
+    node scripts/readme.mjs
+
+# Refuse a stale derived region or a tool table that misses a tool (the gate readme)
+readme-check:
+    node scripts/readme.mjs --check
 
 # The privacy gate: gitleaks over HEAD and origin's branches, then its self-test (needs gitleaks)
 privacy:
