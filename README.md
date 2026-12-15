@@ -280,7 +280,7 @@ answering host functions are also unit-tested in `crates/sig-cli/src/run.rs` wit
 
 Every gate lives in `scripts/gates/`, is modelled in `.ai/repo/ci/gates.yaml` and runs in
 `.github/workflows/ci.yml`; `just gates` runs the ones that need no build, `just coverage` the
-coverage gate and `just published` the publication gate. A baseline may only shrink (gaps) or
+coverage gate, `just privacy` the privacy gate and `just published` the publication gate. A baseline may only shrink (gaps) or
 rise (floors), and each gate has a self-test that plants the defect it must refuse.
 
 | Gate | Command | Refuses | CI job |
@@ -288,10 +288,14 @@ rise (floors), and each gate has a self-test that plants the defect it must refu
 | existence | `node scripts/gates/existence.mjs` | a feature of `.ai/repo/features/` that is not tested, documented, enforced, on the page, deployed, served by API and MCP (the `tools/list` server of `sig mcp` or the page's WebMCP catalogue `site/api/webmcp.json`), unless its gap is in `scripts/gates/existence-baseline.json` or the record gives its reason; a listed gap that is paid; a baseline that grew | `gates` |
 | coverage | `bash scripts/gates/coverage.sh target/coverage.json` | a crate whose `cargo llvm-cov` line coverage is below its floor in `scripts/gates/coverage-baseline.json`, a crate without a floor, a lowered floor | `coverage` |
 | docs | `bash scripts/gates/docs.sh` | a `sig` subcommand (and `sig dev` subcommand) not named here or in the usage text, a relative Markdown link that resolves to nothing | `gates` |
+| delivery | `bash scripts/gates/delivery.sh` | a plan issue whose status is DONE that `majordomus plan delivery --at HEAD` does not read as merged, released or deployed, unless `scripts/gates/delivery-baseline.json` lists it; a listed issue that is proven; an unknown id; a baseline that grew. Work that delivers an issue merges from the branch `feature/<slug>` (the issue's slug) with `(I0xx)` in its title: Majordomus 1.5.0 reads a three-digit id from no title (rule `project.landed-work-names-its-issue`) | `gates` |
+| privacy | `bash scripts/gates/privacy.sh` | a secret gitleaks finds in what GitHub holds (in CI every ref of its clone; locally `HEAD` and the branches of `origin`, never the archived GitLab refs a local `--all` also reads); `--pre-push`, wired in `.githooks/pre-push`, refuses a secret in the commits a push sends and any history that shares no commit with `origin/main` (rule `project.no-private-data-public`) | `privacy` |
 | published | `bash scripts/gates/published.sh [<head>]` | work called done that is not on `origin/main`, not served by https://korczis.github.io/sig/ (`revision.txt`) or not verified there (the Pages run's Verify production job): 0 done, 10 not yet, 12 cannot tell | asked by `majordomus finish --outcome completed` (`publication_current`) |
 
 The self-tests are `node scripts/gates/existence.mjs --self-test`,
-`bash scripts/gates/coverage.sh --self-test`, `bash scripts/gates/docs.sh --self-test` and
+`bash scripts/gates/coverage.sh --self-test`, `bash scripts/gates/docs.sh --self-test`,
+`bash scripts/gates/delivery.sh --self-test` (a stub `majordomus`),
+`bash scripts/gates/privacy.sh --self-test` (a local origin and a generated token) and
 `bash scripts/gates/published.test.sh` (a local origin, a local production and a stub `gh`).
 `node scripts/gates/existence.mjs --shrink` removes the gaps a change paid from the baseline.
 

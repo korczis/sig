@@ -18,8 +18,21 @@ gates:
     summary: scripts/site.sh builds the page and the Playwright suite in e2e/ checks it in a real browser (served commit, content, menu, WCAG 2.2 AA)
   - id: privacy
     job: privacy
-    runs: gitleaks git --redact --exit-code 1 --config .gitleaks.toml --log-opts=--all .
-    summary: no secret in any commit of the history (rule project.no-private-data-public)
+    runs: bash scripts/gates/privacy.sh
+    summary: no secret in any commit GitHub holds (CI's clone, every ref) or this checkout would add (HEAD and origin's branches); the pre-push hook scans what a push sends (rule project.no-private-data-public)
+  - id: privacy-self-test
+    job: privacy
+    runs: bash scripts/gates/privacy.sh --self-test
+    summary: the privacy gate passes beside a leaking branch never pushed, refuses a leak at HEAD, a push of that branch and a push of unrelated history, in a temporary repository
+  # Rule project.landed-work-names-its-issue: Majordomus reads a merge back to every DONE issue.
+  - id: delivery
+    job: gates
+    runs: bash scripts/gates/delivery.sh
+    summary: every plan issue whose status is DONE reads as merged, released or deployed in `majordomus plan delivery --at HEAD`, unless scripts/gates/delivery-baseline.json lists it, which may only shrink
+  - id: delivery-self-test
+    job: gates
+    runs: bash scripts/gates/delivery.sh --self-test
+    summary: the delivery gate refuses a DONE issue no merge names, a listed issue that is proven, an unknown id and a grown baseline, against a stub majordomus
   # Rule fleet.capability-exists-on-every-surface: the derived existence matrix as a ratchet.
   - id: existence
     job: gates
@@ -62,4 +75,4 @@ gates:
 classes:
   - id: everything
     paths: ['**']
-    gates: [rust, wasm, site, privacy, existence, existence-self-test, coverage, coverage-self-test, docs, docs-self-test, published-test]
+    gates: [rust, wasm, site, privacy, privacy-self-test, existence, existence-self-test, coverage, coverage-self-test, docs, docs-self-test, published-test, delivery, delivery-self-test]

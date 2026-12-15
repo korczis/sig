@@ -75,6 +75,13 @@ gates:
     bash scripts/gates/docs.sh --self-test
     bash scripts/gates/coverage.sh --self-test
     bash scripts/gates/published.test.sh
+    bash scripts/gates/delivery.sh
+    bash scripts/gates/delivery.sh --self-test
+
+# The privacy gate: gitleaks over HEAD and origin's branches, then its self-test (needs gitleaks)
+privacy:
+    bash scripts/gates/privacy.sh
+    bash scripts/gates/privacy.sh --self-test
 
 # Line coverage per crate (cargo llvm-cov) against its floor in scripts/gates/coverage-baseline.json
 coverage:

@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "about": "Plan issues that may be DONE without a merge Majordomus reads back to them (rule project.landed-work-names-its-issue). scripts/gates/delivery.sh refuses a DONE issue not listed here whose stage at HEAD is below merged, a listed issue that is proven (remove it), an id the plan does not hold, and a list that grew against the base. Every entry predates the rule (2026-12-15): their branches named no slug, and Majordomus 1.5.0 reads a three-digit id in no title or subject.",
+  "issues": [
+    { "issue": "I001", "reason": "delivered before the rule" },
+    { "issue": "I002", "reason": "delivered before the rule; PR #4's title names it" },
+    { "issue": "I003", "reason": "delivered before the rule" },
+    { "issue": "I004", "reason": "delivered before the rule; PR #5's title names it" },
+    { "issue": "I005", "reason": "delivered before the rule; PR #5's title names it" },
+    { "issue": "I006", "reason": "delivered before the rule; PR #5's title names it" },
+    { "issue": "I007", "reason": "delivered before the rule; PR #6's title names it" },
+    { "issue": "I008", "reason": "delivered before the rule; PR #8's title names it" },
+    { "issue": "I009", "reason": "delivered before the rule; PR #8's title names it" },
+    { "issue": "I010", "reason": "delivered before the rule; PR #8's title names it" },
+    { "issue": "I011", "reason": "delivered before the rule" },
+    { "issue": "I012", "reason": "delivered before the rule" },
+    { "issue": "I013", "reason": "delivered before the rule; PR #4's title names it" },
+    { "issue": "I014", "reason": "delivered before the rule; PR #4's title names it" },
+    { "issue": "I015", "reason": "delivered before the rule; PR #4's title names it" },
+    { "issue": "I016", "reason": "in flight on feature/mcp-last-gaps (PR #19) when the rule landed" },
+    { "issue": "I017", "reason": "in flight on feature/site-pro-seo when the rule landed" },
+    { "issue": "I018", "reason": "delivered before the rule" }
+  ]
+}
