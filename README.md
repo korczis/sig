@@ -311,6 +311,7 @@ rise (floors), and each gate has a self-test that plants the defect it must refu
 | docs | `bash scripts/gates/docs.sh` | a `sig` subcommand (and `sig dev` subcommand) not named here or in the usage text, a relative Markdown link that resolves to nothing | `gates` |
 | delivery | `bash scripts/gates/delivery.sh` | a plan issue whose status is DONE that `majordomus plan delivery --at HEAD` does not read as merged, released or deployed, unless `scripts/gates/delivery-baseline.json` lists it; a listed issue that is proven; an unknown id; a baseline that grew. Work that delivers an issue merges from the branch `feature/<slug>` (the issue's slug) with `(I0xx)` in its title: Majordomus 1.5.0 reads a three-digit id from no title (rule `project.landed-work-names-its-issue`). A merge that only files or edits the issue's record is no delivery, though Majordomus 1.5.0 counts it as one (I5048): such a reading is treated as `none` by the reviewer until I5048 lands (fleet rule `fleet.landed-work-names-its-issue`) | `gates` |
 | ci-runs-once | `python3 scripts/gates/ci-runs-once.py --worktree .` | a workflow that triggers on `pull_request` and also on `push` to a branch other than main, which runs every pull request's head twice (fleet rule `fleet.ci-runs-once-per-change`; a branch without a pull request runs CI by `workflow_dispatch`) | `gates` |
+| rules-resolve | `python3 scripts/gates/rules-resolve.py .` | a `depends_on` of a rule under `.ai/repo/rules/` that names an `id@version` no rule file provides, or two rule files that provide the same `id@version`: what `majordomus doctor` refuses at pre-commit, refused in CI before a merge (2978649 named `project.no-private-data-public@1` when only v2 exists) | `gates` |
 | privacy | `bash scripts/gates/privacy.sh` | a secret gitleaks finds in what GitHub holds (in CI every ref of its clone; locally `HEAD` and the branches of `origin`, never the archived GitLab refs a local `--all` also reads); `--pre-push`, wired in `.githooks/pre-push`, refuses a secret in the commits a push sends and any history that shares no commit with `origin/main` (rule `project.no-private-data-public`) | `privacy` |
 | published | `bash scripts/gates/published.sh [<head>]` | work called done that is not on `origin/main`, not served by https://korczis.github.io/sig/ (`revision.txt`) or not verified there (the Pages run's Verify production job): 0 done, 10 not yet, 12 cannot tell | asked by `majordomus finish --outcome completed` (`publication_current`) |
 
@@ -324,6 +325,7 @@ The self-tests are `node scripts/gates/existence.mjs --self-test`,
 `bash scripts/gates/coverage.sh --self-test`, `bash scripts/gates/docs.sh --self-test`,
 `bash scripts/gates/delivery.sh --self-test` (a stub `majordomus`),
 `python3 scripts/gates/ci-runs-once.py --self-test`,
+`python3 scripts/gates/rules-resolve.py --self-test`,
 `bash scripts/gates/privacy.sh --self-test` (a local origin and a generated token) and
 `bash scripts/gates/published.test.sh` (a local origin, a local production and a stub `gh`).
 `node scripts/gates/existence.mjs --shrink` removes the gaps a change paid from the baseline.
