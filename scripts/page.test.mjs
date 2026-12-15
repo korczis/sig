@@ -22,6 +22,7 @@ import {
   llms,
   main,
   render,
+  words,
 } from './page.mjs';
 import { site } from './routes.mjs';
 
@@ -63,6 +64,11 @@ test('cellNote, featureTags and the questions say what the data holds', () => {
   const questions = faq(d);
   assert.equal(questions.length, 6);
   assert.match(questions[4].a, /registers 2 read-only WebMCP tools \(`find`, `none`\)/);
+  assert.match(questions[4].a, /`sig mcp` serves 2 tools over stdio \(`look_up`, `list_all`\)/);
+  assert.deepEqual(
+    [[], ['a'], ['a', 'b'], ['a', 'b', 'c']].map(words),
+    ['', 'a', 'a and b', 'a, b and c'],
+  );
 });
 
 test('data reads the api/ files, the intents and the fronts that exist', () => {
@@ -134,6 +140,19 @@ test("the landing's values: every card, bar, option, row and question from the d
   assert.match(v.tools, /<td class="px-4 py-3 font-mono">q, n<\/td>/);
   assert.match(v.tools, /<td class="px-4 py-3 font-mono">none<\/td>/);
   assert.match(v.api_files, /href="api\/health.json">api\/health.json<\/a>/);
+  assert.equal(v.mcp_count, '2');
+  assert.equal(
+    v.mcp_list,
+    '<code class="font-mono text-heading">look_up</code> and ' +
+      '<code class="font-mono text-heading">list_all</code>',
+  );
+  assert.match(v.mcp_tools, /data-mcp-tool="look_up"><th scope="row"[^>]*>look_up<\/th>/);
+  assert.match(v.mcp_tools, /Look a &quot;term&quot; up<\/span>/);
+  assert.match(v.mcp_tools, /<code[^>]*>code<\/code>/, 'a description is inline Markdown');
+  assert.match(v.mcp_tools, /font-mono">term \(required\), audience<\/td>/);
+  assert.match(v.mcp_tools, /data-mcp-tool="list_all">.*font-mono">none<\/td>/s);
+  assert.equal(v.mcp_source, d.mcp.source);
+  assert.match(v.mcp_source, /^https:\/\/github\.com\/korczis\/sig\/blob\/c{40}\/crates\//);
   assert.match(v.faq, /aria-expanded="true".*aria-expanded="false"/s);
   assert.match(v.faq, /<div id="faq-body-1" class="hidden"/);
   const javascript = { ...d.projects.projects[1], url: 'javascript:alert(1)' };
@@ -175,6 +194,9 @@ test('llms.txt names the API, the tools and every page at its canonical address'
   );
   assert.match(text, /- find\(q, n\): Find\. Finds/);
   assert.match(text, /- none\(\): None\. Takes nothing/);
+  assert.ok(text.includes('## MCP tools of sig mcp\n\nOn the owner'));
+  assert.match(text, /- look_up\(term, audience\): Look a "term" up\. Finds a/);
+  assert.match(text, /- list_all\(\): List all\. Lists everything\./);
   assert.ok(text.includes('## Issues\n\nThe plan in work'));
   assert.ok(text.includes('- [The first issue](https://korczis.github.io/sig/issues/i001/): '));
   assert.ok(text.includes("- [The owner's hub](https://korczis.github.io/)"));

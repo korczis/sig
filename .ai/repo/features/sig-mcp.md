@@ -27,4 +27,3 @@ It never widens its session's audience, and it serves no tool that writes.
 
 - Terms: `sig mcp`, `know_layers`
 - deployed: not applicable, it is a local stdio server over the private index under $SIG_HOME; nothing is hosted
-- api: not applicable, the MCP server is itself the programmatic surface; the public records have their static API in feature static-api

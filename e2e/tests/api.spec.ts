@@ -23,6 +23,7 @@ test('every file of api/ matches its schema in api/openapi.json', async ({ reque
     '/api/features.json',
     '/api/health.json',
     '/api/knowledge.json',
+    '/api/mcp.json',
     '/api/openapi.json',
     '/api/projects.json',
     '/api/search.json',
@@ -92,5 +93,16 @@ test('the derived files agree with the build and with each other', async ({ requ
     expect(JSON.stringify(tool)).not.toContain('$ref');
     expect(tool.inputSchema.type).toBe('object');
     expect(tool.annotations).toEqual({ readOnlyHint: true });
+  }
+  // The local MCP server's tools, read from its source at the build's commit.
+  const mcp = await get('api/mcp.json');
+  expect(mcp.commit, 'the MCP tools are from the build\'s commit').toBe(health.commit);
+  expect(mcp.source).toBe(
+    `https://github.com/korczis/sig/blob/${health.commit}/crates/sig-cli/src/mcp/mod.rs`,
+  );
+  const names = mcp.tools.map((t: { name: string }) => t.name);
+  expect(new Set(names).size, 'every tool once').toBe(names.length);
+  for (const tool of mcp.tools) {
+    for (const r of tool.required) expect(tool.arguments, `${tool.name}: ${r}`).toContain(r);
   }
 });

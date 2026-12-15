@@ -1,6 +1,6 @@
 // The SIG site, rendered at build time from the data the build already derived:
 //   node scripts/page.mjs <site dir> <commit> [--root DIR]
-// It reads <site dir>/api/{features,projects,webmcp,openapi,knowledge}.json, the intents of
+// It reads <site dir>/api/{features,projects,webmcp,mcp,openapi,knowledge}.json, the intents of
 // share/intents and the front matter of the records' files under --root (the repository), and
 // writes every page scripts/routes.mjs derives: the landing (site/landing.html), a catalogue per
 // kind and a page per entity, each inside the one shell site/layout.html (the Pro marketing
@@ -74,6 +74,7 @@ export function featureTags(f, columns) {
 /** The questions of the landing, answered from what the records say; JSON-LD reads them too. */
 export function faq(d) {
   const tools = d.webmcp.tools.map((t) => `\`${t.name}\``);
+  const served = d.mcp.tools.map((t) => `\`${t.name}\``);
   return [
     {
       q: 'Who does SIG answer, and from what?',
@@ -107,8 +108,8 @@ export function faq(d) {
       a:
         `Yes. Every page registers ${tools.length} read-only WebMCP tools (${tools.join(', ')}) ` +
         'with the agent of a browser that supports WebMCP, and the same tools are on ' +
-        "`window.sigTools` in every browser. On the owner's machine, `sig mcp` serves the " +
-        'knowledge base over stdio.',
+        "`window.sigTools` in every browser. On the owner's machine, `sig mcp` serves " +
+        `${served.length} tools over stdio (${served.join(', ')}), listed in \`api/mcp.json\`.`,
     },
     {
       q: 'How do I know which build I am reading?',
@@ -261,6 +262,38 @@ function projectCard(ctx, p) {
 
 const option = (value, label) => el('option', { value }, esc(label));
 
+const code = (text) => el('code', { class: 'font-mono text-heading' }, esc(text));
+
+/** Words for a list: `a`, `a and b`, `a, b and c`. */
+export function words(items) {
+  return items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
+}
+
+/** A row of the MCP view: the tool, what it does and its arguments, the required ones marked. */
+function mcpRow(t) {
+  const args = t.arguments.map((a) => (t.required.includes(a) ? `${a} (required)` : a));
+  const cells = [
+    el(
+      'th',
+      { scope: 'row', class: 'px-4 py-3 text-start font-mono font-medium text-heading' },
+      esc(t.name),
+    ),
+    el(
+      'td',
+      { class: 'px-4 py-3' },
+      el('span', { class: 'block font-medium text-heading' }, esc(t.title)) +
+        el('span', { class: 'block text-sm' }, inline(t.description)),
+    ),
+    el('td', { class: 'px-4 py-3 font-mono' }, esc(args.length ? args.join(', ') : 'none')),
+  ];
+  const row = el(
+    'tr',
+    { class: 'border-b border-default last:border-0', 'data-mcp-tool': t.name },
+    cells.join(''),
+  );
+  return `\n              ${row}`;
+}
+
 function toolRow(t) {
   const args = Object.keys(t.inputSchema.properties ?? {});
   const cells = [
@@ -360,6 +393,7 @@ export function data(siteDir, root = HERE) {
     features: read(siteDir, 'features.json'),
     projects: read(siteDir, 'projects.json'),
     webmcp: read(siteDir, 'webmcp.json'),
+    mcp: read(siteDir, 'mcp.json'),
     openapi: read(siteDir, 'openapi.json'),
     knowledge: read(siteDir, 'knowledge.json'),
   };
@@ -446,6 +480,10 @@ export function landingValues(d, s, ctx) {
     tool_count: String(d.webmcp.tools.length),
     tools: d.webmcp.tools.map(toolRow).join(''),
     webmcp_api: href(d.webmcp.api),
+    mcp_count: String(d.mcp.tools.length),
+    mcp_list: words(d.mcp.tools.map((t) => code(t.name))),
+    mcp_tools: d.mcp.tools.map(mcpRow).join(''),
+    mcp_source: href(d.mcp.source),
     api_count: String(files.length),
     api_files: files.map(([file, op]) => apiRow(file, op)).join(''),
     faq: faqItems(faq(d)),
@@ -527,6 +565,16 @@ export function llms(d, s) {
       const args = Object.keys(t.inputSchema.properties ?? {});
       return `- ${t.name}(${args.join(', ')}): ${t.title}. ${t.description}`;
     }),
+    '',
+    `## MCP tools of ${d.mcp.server}`,
+    '',
+    `On the owner's machine, \`${d.mcp.server}\` serves these tools over ${d.mcp.transport} to an`,
+    `MCP client, bounded by the audience the client declares; read from ${d.mcp.source}`,
+    `and published in ${SITE}api/mcp.json.`,
+    '',
+    ...d.mcp.tools.map(
+      (t) => `- ${t.name}(${t.arguments.join(', ')}): ${t.title}. ${t.description}`,
+    ),
   ];
   for (const k of KINDS) {
     const members = s.pages.filter((p) => p.kind === k.kind);

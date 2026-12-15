@@ -1,6 +1,7 @@
 // A planted SIG site for the builders' tests (scripts/routes.test.mjs, seo, components, page,
-// links): one record of every kind and every shape the route module branches on, the files whose
-// front matter it reads, an intent, and the real templates site/layout.html and site/landing.html.
+// links, mcp): one record of every kind and every shape the route module branches on, the files
+// whose front matter it reads, an intent, an MCP server's source, and the real templates
+// site/layout.html and site/landing.html.
 // Invented data only; nothing here is a real record.
 import { cpSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -232,6 +233,54 @@ export const WEBMCP = {
   ],
 };
 
+// The planted MCP server's source, in the shape of crates/sig-cli/src/mcp/mod.rs, and the
+// api/mcp.json scripts/mcp.mjs derives from it.
+export const MCP_SOURCE = `//! A planted server.
+const TOOLS: [(&str, &[&str]); 2] = [
+    ("look_up", &["term", "audience"]),
+    ("list_all", &[]),
+];
+
+fn tools() -> Value {
+    json!([
+        {"name": "look_up",
+         "title": "Look a \\"term\\" up",
+         "description": "Finds a \\\\term\\\\ in the \\
+            planted records, with \`code\`.",
+         "inputSchema": {"type": "object", "required": ["term"],
+            "properties": {"term": {"type": "string"}, "audience": {}}}},
+        {"name": "list_all",
+         "title": "List all",
+         "description": "Lists everything.",
+         "inputSchema": {"type": "object"}},
+    ])
+}
+`;
+
+export const MCP = {
+  schema: 'sig/mcp/v1',
+  commit: COMMIT,
+  server: 'sig mcp',
+  transport: 'stdio',
+  source: `https://github.com/korczis/sig/blob/${COMMIT}/crates/sig-cli/src/mcp/mod.rs`,
+  tools: [
+    {
+      name: 'look_up',
+      title: 'Look a "term" up',
+      description: 'Finds a \\term\\ in the planted records, with `code`.',
+      arguments: ['term', 'audience'],
+      required: ['term'],
+    },
+    {
+      name: 'list_all',
+      title: 'List all',
+      description: 'Lists everything.',
+      arguments: [],
+      required: [],
+    },
+  ],
+};
+
 export const OPENAPI = {
   servers: [{ url: 'https://korczis.github.io/sig' }],
   paths: {
@@ -269,6 +318,7 @@ export function siteData() {
     knowledge: structuredClone(KNOWLEDGE),
     projects: structuredClone(PROJECTS),
     webmcp: structuredClone(WEBMCP),
+    mcp: structuredClone(MCP),
     openapi: structuredClone(OPENAPI),
     intents: [
       {
@@ -310,6 +360,8 @@ export function plant() {
   mkdirSync(join(root, 'share', 'intents'), { recursive: true });
   writeFileSync(join(root, 'share', 'intents', 'alpha.beta.yaml'), INTENT);
   writeFileSync(join(root, 'share', 'intents', 'alpha.beta.rhai'), '// not yaml\n');
+  mkdirSync(join(root, 'crates', 'sig-cli', 'src', 'mcp'), { recursive: true });
+  writeFileSync(join(root, 'crates', 'sig-cli', 'src', 'mcp', 'mod.rs'), MCP_SOURCE);
   for (const [p, text] of Object.entries(FRONTS)) {
     mkdirSync(dirname(join(root, p)), { recursive: true });
     writeFileSync(join(root, p), text);
@@ -320,6 +372,7 @@ export function plant() {
     'features.json': FEATURES,
     'projects.json': PROJECTS,
     'webmcp.json': WEBMCP,
+    'mcp.json': MCP,
     'openapi.json': OPENAPI,
     'knowledge.json': KNOWLEDGE,
   };
