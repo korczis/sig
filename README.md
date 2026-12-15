@@ -13,7 +13,7 @@ under `.ai/`.
 What runs today: the runtime below the receptionist, the knowledge base it answers from
 (`sig know`), the answer itself, the top facts for a question with the file each comes from,
 bounded by the audience (`sig ask`), the draft reply (the intent `receptionist.answer`), the
-same answers for an MCP client (`sig mcp`), and [the page](#the-page), which answers public
+same answers and SIG's own records, read only, for an MCP client (`sig mcp`), and [the page](#the-page), which answers public
 questions in the browser with the same core compiled to `wasm32` and offers them to the
 browser's AI agent as WebMCP tools.
 
@@ -189,27 +189,35 @@ configuration no longer declares is refused, and the arguments are checked.
 sig mcp [--audience DOMAIN]     # an MCP server over stdio, bounded by the audience (default public)
 ```
 
-`sig mcp` serves the knowledge base to an MCP client (newline-delimited JSON-RPC 2.0 over
-stdio: `initialize`, `ping`, `tools/list`, `tools/call`) with three tools over the same core
-as `sig ask`:
+`sig mcp` serves an MCP client (newline-delimited JSON-RPC 2.0 over stdio: `initialize`,
+`ping`, `tools/list`, `tools/call`) three tools over the knowledge base, the same core as
+`sig ask`, and four that read SIG's own records back without changing them:
 
 | Tool | Arguments | Result |
 | --- | --- | --- |
 | `know_search` | `query`, `limit` (1-50, default 5) | the ranked records, each with its file, and `refused` |
 | `know_ask` | `question`, `limit` | the answer of `sig ask`: the facts with their files, and `refused` |
 | `know_layers` | none | the repositories the session may read, with record counts by kind, and `refused` |
+| `dev_registry` | none | the registry of `sig dev` as `sig dev list` shows it, without tenant or enclosing repository: only repositories whose domain (the `knowledge.domains` rules) flows to the audience, and `refused` |
+| `evidence_read` | `run` (optional), `limit` | `sig evidence <run>`, or the newest runs with their line counts; evidence is the owner's (`personal`), so a run is read only when `personal` and every domain its lines name flow to the audience, and `refused` counts the rest |
+| `intent_steps` | `kind` (`slack.proposal`, `receptionist.answer`) | the steps `sig run` executes, each with its dependencies and Rhai function, and whether the declared order keeps them (AlgoGlyph orders them at run time) |
+| `intent_drafts` | `kind` (optional), `limit` | the drafts `sig run` left in `ledger/outbox/`, newest first: message, facts, `approved`, and `intact` (the draft still matches its SHA-256); only drafts whose domain flows to the audience, never the channel, and `refused` |
+
+No tool writes, runs, sends or approves anything: `sig run`, `sig record` and `sig dev scan`
+stay on the command line.
 
 - **Bounded by the audience the client declares** when it starts the server, `public` unless
   named, as in a client's configuration:
   `{"mcpServers": {"sig": {"command": "sig", "args": ["mcp", "--audience", "public"]}}}`.
-  Only layers whose domain flows to it are read, and every refused domain is reported (a client
-  other than the audience by its class only). A call may name `audience` only to repeat that
+  Only what flows to it is read, and every refused domain is reported (a client other than the
+  audience by its class only). A call may name `audience` only to repeat that
   bound; any other is refused (`audience_refused`), so a client cannot widen its session.
 - **Refused before it serves:** no private config, an audience the config does not declare, or
   an unknown argument exits 2 with the reason and serves nothing.
 - **Errors:** an unknown method is `-32601`, an unknown tool `-32602`, a line that is not JSON
-  `-32700`; a tool's own refusal (no index, a missing or empty question, a limit out of range,
-  an unknown argument) is a result with `isError: true` and the reason.
+  `-32700`; a tool's own refusal (no index or registry, a missing or empty question, an unknown
+  run or intent, a limit out of range, an unknown argument) is a result with `isError: true`
+  and the reason.
 - **Evidence:** the session's start and every call are lines in `evidence/<run>.jsonl`, a
   question only as its SHA-256.
 
@@ -217,6 +225,11 @@ as `sig ask`:
 directory and calls every tool: the public default, a personal layer refused and reported, a
 call that names another audience refused, a client session that reads its own layer and sees
 the other client only as `client`, the protocol and argument errors, and the refusals at start.
+`m05` to `m07` do the same for the records: a dev registry scanned from the invented
+repositories (a public session lists only the public one), evidence that a public session may
+not read and a client's run the owner's session sees only as `client`, the steps of
+`slack.proposal`, and drafts in a temporary outbox (a client's draft refused to the public, an
+edited draft reported as not `intact`, an unreadable one counted, the channel never shown).
 
 ### Setup
 

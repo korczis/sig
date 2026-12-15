@@ -123,9 +123,13 @@ test('the filters narrow the grid and the heatmap, and live in the address', asy
   const text = page.getByRole('searchbox', { name: 'Words in a feature' });
   const surface = page.getByRole('combobox', { name: 'Surface' });
 
-  // One surface's gaps: the grid and the heatmap show exactly those features.
-  const column = doc.columns.find((c) => doc.features.some((f) => f.cells[c].state === 'gap'));
-  const withGap = doc.features.filter((f) => column && f.cells[column].state === 'gap');
+  // One surface's gaps: the grid and the heatmap show exactly those features. With no gap left
+  // anywhere (the baseline may only shrink, to zero) the first surface's filter shows none.
+  const column =
+    doc.columns.find((c) => doc.features.some((f) => f.cells[c].state === 'gap')) ??
+    doc.columns[0];
+  const withGap = doc.features.filter((f) => f.cells[column].state === 'gap');
+  const pick = withGap[0] ?? doc.features[0];
   await surface.selectOption(`gap-${column}`);
   await expect(page).toHaveURL(new RegExp(`[?&]surface=gap-${column}`));
   expect(await shownIds(page, 'feature-list')).toEqual(withGap.map((f) => `feature-${f.id}`));
@@ -143,10 +147,12 @@ test('the filters narrow the grid and the heatmap, and live in the address', asy
   await expect(page.locator('#feature-count')).toHaveText(`0 of ${doc.features.length} shown`);
 
   // A filtered view is a link; an unknown surface is ignored.
-  await page.goto(`./?surface=gap-${column}&feature=${withGap[0].id}#features`);
-  await expect(text).toHaveValue(withGap[0].id);
+  await page.goto(`./?surface=gap-${column}&feature=${pick.id}#features`);
+  await expect(text).toHaveValue(pick.id);
   await expect(surface).toHaveValue(`gap-${column}`);
-  expect(await shownIds(page, 'feature-list')).toContain(`feature-${withGap[0].id}`);
+  const shown = await shownIds(page, 'feature-list');
+  if (withGap.length) expect(shown).toContain(`feature-${pick.id}`);
+  else expect(shown).toEqual([]);
   await page.goto('./?surface=bogus#features');
   await expect(surface).toHaveValue('');
   await expect(page.locator('#feature-count')).toHaveText(

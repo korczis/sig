@@ -28,4 +28,3 @@ It never sends the reply; a person approves and sends it.
 - Terms: `receptionist.answer`
 - deployed: not applicable, the run writes a private draft under $SIG_HOME (rule project.sig-private-by-default) and runs on the owner's machine
 - api: not applicable, a static public API cannot run an intent without publishing private data
-- mcp: not applicable, `sig mcp` serves no tool that writes, and a run writes a draft; the facts a reply cites are served by its `know_ask` tool (feature sig-mcp)
