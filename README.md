@@ -290,6 +290,12 @@ rise (floors), and each gate has a self-test that plants the defect it must refu
 | docs | `bash scripts/gates/docs.sh` | a `sig` subcommand (and `sig dev` subcommand) not named here or in the usage text, a relative Markdown link that resolves to nothing | `gates` |
 | published | `bash scripts/gates/published.sh [<head>]` | work called done that is not on `origin/main`, not served by https://korczis.github.io/sig/ (`revision.txt`) or not verified there (the Pages run's Verify production job): 0 done, 10 not yet, 12 cannot tell | asked by `majordomus finish --outcome completed` (`publication_current`) |
 
+The site has its own gate, run by `scripts/site.sh` on every build: `node scripts/links.mjs _site`
+refuses a route without a page, a page in no route, an orphan, a broken internal link or
+fragment, a missing canonical address or card, and JSON-LD that does not parse (rule
+`project.every-entity-has-a-page`); `scripts/links.test.mjs` plants each defect and sees it
+refused. It runs in the `site` gate (`just site-check`), in CI's `site` job and in every deploy.
+
 The self-tests are `node scripts/gates/existence.mjs --self-test`,
 `bash scripts/gates/coverage.sh --self-test`, `bash scripts/gates/docs.sh --self-test` and
 `bash scripts/gates/published.test.sh` (a local origin, a local production and a stub `gh`).
@@ -297,33 +303,64 @@ The self-tests are `node scripts/gates/existence.mjs --self-test`,
 
 ## The page
 
-https://korczis.github.io/sig/ is a static Flowbite Pro landing (Tailwind, `site/index.html`),
-built by `scripts/site.sh` into `_site/` with `revision.txt` and `api/health.json` naming the
-commit. Nothing on it is typed twice: `scripts/page.mjs` fills the template from the files the
-build derived, so the hero's figures, the features grid, the project cards, the tool and API
-tables and [`llms.txt`](https://korczis.github.io/sig/llms.txt) are the data. Its sections:
+https://korczis.github.io/sig/ is a static site on the owner's Flowbite Pro (Tailwind 4, Flowbite
+4 with its v4 semantic design tokens, light and dark), mobile first, built by `scripts/site.sh`
+into `_site/` with `revision.txt` and `api/health.json` naming the commit. Every page shares one
+shell, `site/layout.html`: the Pro marketing navbar (fixed; under `lg` Flowbite's collapse opens
+the menu, with the Explore dropdown of every catalogue and the site's search) and the Pro sitemap
+footer. Alpine.js (self-hosted from `site/package.json`, `site/src/app.js`) runs the theme toggle,
+the filters, the search and the tabs; Flowbite JS keeps its own components (the collapse, the
+dropdown, the FAQ accordion). Inter is self-hosted too: nothing loads from a CDN.
+
+Nothing on it is typed twice. **A page per entity:** one route module, `scripts/routes.mjs`,
+derives every page from the data the build already holds: the landing (`site/landing.html`), a
+catalogue per kind (`features/`, `intents/`, `decisions/`, `milestones/`, `issues/`,
+`records/`, `projects/`) with a filter and an order kept in the address, and a page per public
+entity: every feature of `.ai/repo/features`, every intent of `share/intents`, every ADR,
+milestone and issue of the plan, every other record of the public knowledge layer
+(`api/knowledge.json`), and every related project. A record that is also a feature, a decision,
+a milestone or an issue is that entity's page. `scripts/components.mjs` renders each page from
+the specs the route module derives (facts, the record rendered from its Markdown by
+`scripts/markdown.mjs`, the surfaces of a feature, the steps of an intent, related entities,
+breadcrumbs, previous and next); every internal address comes from its one link function, which
+refuses an unknown entity or route at build time (rule `project.every-entity-has-a-page`). Only
+this repository's public layer reaches the build, so no private or client entity can get a page.
+
+**Search engines and programs:** `scripts/seo.mjs` gives every page its title, description,
+canonical address, OpenGraph and Twitter cards and schema.org JSON-LD (WebSite,
+SoftwareSourceCode and FAQPage on the landing, CollectionPage on a catalogue, TechArticle, HowTo,
+CreativeWork or SoftwareSourceCode on an entity, a BreadcrumbList below the landing);
+`scripts/og.mjs` draws each page's 1200x630 card (`og/<name>.png`, rendered by `rsvg-convert`);
+`sitemap.xml`, `robots.txt`, [`llms.txt`](https://korczis.github.io/sig/llms.txt) and
+`api/search.json` come from the same routes, and `404.html` answers any other address.
+`scripts/links.mjs` judges every build: a route without a page, a page in no route, an orphan,
+an internal link or fragment that resolves to nothing, a page without its canonical address or
+its card, or JSON-LD that does not parse, fails it. The landing's sections:
 
 - **Ask SIG** (`#ask`) answers a typed question in the browser (below).
 - **What SIG is now** (`#now`) and **How a run works** (`#how`) explain the receptionist, the
-  knowledge base, the answer, the `wasm32` core, `sig mcp`, the static API and WebMCP.
+  knowledge base, the answer, the `wasm32` core, `sig mcp`, the static API, WebMCP and the pages.
 - **Every feature, on every surface** (`#features`): a card per feature record of
   `.ai/repo/features/` with its state on every column of the existence matrix, and the matrix
   itself as an ECharts heatmap (`site/src/viz.js`, the page's one chart layer) whose cells open
-  their feature. Both come from `api/features.json` (`scripts/features.mjs`, which joins each
-  record with `scripts/gates/existence.mjs`). A filter by words and by gap narrows the grid and
-  the heatmap; the heatmap maximizes to the viewport (Escape restores it).
+  their feature's page. Both come from `api/features.json` (`scripts/features.mjs`, which joins
+  each record with `scripts/gates/existence.mjs`). A filter by words and by gap narrows the grid
+  and the heatmap; the heatmap maximizes to the viewport (Escape restores it).
+- **Every entity has its own page** (`#explore`): a card per catalogue, with its count.
 - **Related projects** (`#projects`): the owner's public repositories that Majordomus supervises
   (`.ai/manifest.yaml`) or that publish a Pages site, neither forks nor archived, read from the
   GitHub API at build time by `scripts/projects.mjs` into `api/projects.json`, each linked to its
-  repository and its site, with a filter; the owner's hub is https://korczis.github.io/.
-- **API, MCP and WebMCP** (`#api`): the static API, the WebMCP tools and `sig mcp`.
+  page, its repository and its site, with a filter; the owner's hub is https://korczis.github.io/.
+- **API, MCP and WebMCP** (`#api`): the static API, the WebMCP tools and `sig mcp`, as tabs.
+- **Questions, answered** (`#faq`): the questions a visitor asks, also as FAQPage JSON-LD.
 
-Every filter and the maximized heatmap live in the address (`?feature=`, `?surface=`,
-`?project=`, `?kind=`, `?matrix=max`, `#feature-<id>`), so a view is a link; the dark-mode toggle
-is remembered as the Flowbite Pro shell does (`localStorage` `color-theme`).
-`.github/workflows/pages.yml` deploys the page from `main` after CI, and `verify.yml` then checks
-production in a real browser with the Playwright suite in `e2e/` (see `e2e/README.md`).
-CI runs the same suite against the page it builds.
+Every filter, the open tab and the maximized heatmap live in the address (`?feature=`,
+`?surface=`, `?project=`, `?kind=`, `?tab=`, `?matrix=max`, and `?filter=`, `?sort=` on a
+catalogue), so a view is a link; the dark-mode toggle is remembered as Flowbite does
+(`localStorage` `color-theme`, read before the first paint). `.github/workflows/pages.yml`
+deploys the site from `main` after CI, and `verify.yml` then checks production in a real browser
+with the Playwright suite in `e2e/` (see `e2e/README.md`). CI runs the same suite against the
+site it builds.
 
 The page publishes a static JSON API under `api/`, described by
 [`api/openapi.json`](https://korczis.github.io/sig/api/openapi.json) (OpenAPI 3.1, from
@@ -337,6 +374,7 @@ documented paths differ:
 | `api/features.json` | every feature record and its row of the existence matrix | `scripts/features.mjs` |
 | `api/projects.json` | the owner's related public projects | `scripts/projects.mjs` |
 | `api/webmcp.json` | the page's WebMCP tools, with their schemas resolved | `scripts/api.mjs webmcp` |
+| `api/search.json` | every page of the site: its route, kind, title and description, as the search reads it | `scripts/page.mjs` (`scripts/routes.mjs`) |
 | `api/openapi.json` | the document itself | `site/api/openapi.json` |
 
 `api/knowledge.json` is written by `scripts/knowledge.sh`: `git archive <commit> .ai` into an
@@ -381,6 +419,7 @@ implements exactly those names and refuses any drift:
 | `know_ask` | the answer to a question with its citations, as Ask SIG shows it |
 | `list_features` | `api/features.json`, filtered by words and by a surface's gap |
 | `list_projects` | `api/projects.json`, filtered by words, supervision and Pages |
+| `search_site` | every page of the site (`api/search.json`) that matches a query, ranked as the navbar's search ranks it |
 | `get_health` | `api/health.json`: the commit the page was built from |
 
 The Ask SIG form is also a declarative WebMCP tool (`toolname="ask_sig"`, `tooldescription`,
@@ -388,17 +427,23 @@ The Ask SIG form is also a declarative WebMCP tool (`toolname="ask_sig"`, `toold
 `SubmitEvent.respondWith()`. Every tool only reads what the page already serves.
 
 Tests: `scripts/*.test.mjs` (`node --test`) prove the builders (`api.mjs`, `features.mjs`,
-`projects.mjs`, `page.mjs`) and `site/src/webmcp.js`, and CI requires every line and branch of
-each to run. In a real browser, `e2e/tests/site.spec.ts`, `ask.spec.ts`, `landing.spec.ts`,
-`webmcp.spec.ts` and `api.spec.ts` check the page at 1280 and 390 px in light and dark (WCAG 2.2
-AA, no sideways scroll, no console error), the derived grid, cards and heatmap (a cell click
-opens its feature), the filters and the address, dark mode, the WebMCP tools registered with a
-fake `document.modelContext` and answering from the real wasm, and require every line of
-`ask.js`, `core.js`, `landing.js`, `viz.js`, `tools.js` and `webmcp.js` to run (V8 coverage).
+`projects.mjs`, `routes.mjs`, `components.mjs`, `markdown.mjs`, `yaml.mjs`, `seo.mjs`,
+`og.mjs`, `page.mjs`, `links.mjs`) over a planted site (`scripts/fixtures/site.mjs`), with
+negative controls (a missing page, a broken link, a wrong canonical are refused), and
+`site/src/webmcp.js` and `site/src/search.js`; CI requires every line and branch of each to run.
+In a real browser, `e2e/tests/routes.spec.ts` loads every route of `api/search.json` and
+requires its components mounted, its canonical address, JSON-LD and breadcrumb, WCAG 2.2 AA and
+no sideways scroll, at 1280 and 390 px and in the dark; `site.spec.ts`, `app.spec.ts`,
+`ask.spec.ts`, `landing.spec.ts`, `webmcp.spec.ts` and `api.spec.ts` check the shell and its
+menu, the Alpine theme, filters, search and tabs, the derived grid, cards and heatmap (a cell
+opens its feature's page), dark mode, the WebMCP tools registered with a fake
+`document.modelContext` and answering from the real wasm, and require every line of `app.js`,
+`search.js`, `ask.js`, `core.js`, `landing.js`, `viz.js`, `tools.js` and `webmcp.js` to run (V8
+coverage).
 
 ```sh
-just site        # build _site/ with api/ (needs `yarn --cwd site install` once, and cargo)
-just site-check  # build, the site builders' tests, then the Playwright suite against :8099
+just site        # build _site/ (needs `yarn --cwd site install` once, cargo and rsvg-convert)
+just site-check  # build (links.mjs judges it), the builders' tests, then Playwright against :8099
 ```
 
 On a machine that cannot build Rust, `SIG_SITE_PREBUILT=<dir> scripts/site.sh` copies

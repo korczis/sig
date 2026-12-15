@@ -208,22 +208,27 @@ jobs:
             target
           key: cargo-site-${{ runner.os }}-${{ env.RUST_VERSION }}-${{ hashFiles('Cargo.lock') }}
           restore-keys: cargo-site-${{ runner.os }}-${{ env.RUST_VERSION }}-
-      - name: Flowbite (site/yarn.lock)
+      - name: Flowbite, Alpine, ECharts and Inter (site/yarn.lock)
         run: yarn --cwd site install --frozen-lockfile --non-interactive
+      # scripts/og.mjs renders every page's Open Graph card with rsvg-convert (librsvg).
+      - name: rsvg-convert for the Open Graph cards
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq librsvg2-bin && rsvg-convert --version
       # api/projects.json reads the GitHub API (scripts/projects.mjs); the job's token lifts the
       # anonymous rate limit, and any failure of the API fails the build.
       - name: Build the page
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: ./scripts/site.sh _site "$GITHUB_SHA"
-      # The site's builders and its WebMCP module: every line of scripts/*.mjs (api, features,
-      # projects, page) and of site/src/webmcp.js runs (the thresholds refuse less), knowledge.sh
+      # The site's builders, its WebMCP module and its search: every line and branch of
+      # scripts/*.mjs (api, features, projects, routes, components, markdown, yaml, seo, og, page,
+      # links) and of site/src/webmcp.js and search.js runs (the thresholds refuse less), knowledge.sh
       # never reads ~/dev or the private SIG home, and scripts/site.sh refuses its prebuilt local
       # preview here, where CI is set.
       - name: The site builders' tests, with coverage
         run: >-
           node --test --experimental-test-coverage
           --test-coverage-include='scripts/*.mjs' --test-coverage-include=site/src/webmcp.js
+          --test-coverage-include=site/src/search.js
           --test-coverage-exclude='scripts/*.test.mjs' --test-coverage-exclude=scripts/wasm-check.mjs
           --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100
           'scripts/*.test.mjs'

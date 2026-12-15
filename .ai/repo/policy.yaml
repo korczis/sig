@@ -234,7 +234,13 @@ projections:
 # kit-use judge does not hold to the kit, each `- {path: <glob>, because: <why>}` with both
 # keys; the never-publish gate exempts nothing.
 ui:
-  kit: ""
+  kit: flowbite-pro
   visibility: public
-  publish: []
-  evidence: []
+  publish: [_site]
+  evidence: [~/.claude/skills/flowbite-pro/pro-fingerprints.tsv]
+  exempt:
+    # Every page of https://korczis.github.io/sig/ is rendered into this one shell: the Pro
+    # marketing navbar (fixed, collapsing under lg) and the Pro sitemap footer, around the landing
+    # or an entity's read page. A public marketing and read site has no admin sidebar.
+    - path: site/layout.html
+      because: "public marketing site; every page shares the Pro marketing navbar and sitemap footer, so the admin shell's sidebar does not apply"

@@ -29,6 +29,11 @@
   dependencies:
     tslib "^2.4.0"
 
+"@fontsource-variable/inter@5.3.2":
+  version "5.3.2"
+  resolved "https://proton.peccary-in.ts.net:9453/npm/@fontsource-variable/inter/-/inter-5.3.2.tgz#645bd03c4122c3aec900498e842283d3bd9c45de"
+  integrity sha512-uCZvVMkXSHx/ZIfx4ahVFFH1iyI+Lm2utPI5X12NXXfoAjWBm50tC6N9clm5vBrAl0Fm0sa5Vrnr1qYGcEs67A==
+
 "@jridgewell/gen-mapping@^0.3.5":
   version "0.3.13"
   resolved "https://registry.yarnpkg.com/@jridgewell/gen-mapping/-/gen-mapping-0.3.13.tgz#6342a19f44347518c93e43b1ac69deb3c4656a1f"
@@ -220,6 +225,25 @@
   version "1.20.2"
   resolved "https://registry.yarnpkg.com/@types/resolve/-/resolve-1.20.2.tgz#97d26e00cd4a0423b4af620abecf3e6f442b7975"
   integrity sha512-60BCwRFOZCQhDncwQdxxeOEEkbc5dIMccYLwbxsS4TUNeVECQ/pBJ0j09mrHOl/JJvpRPGwO9SvE4nR2Nb/a4Q==
+
+"@vue/reactivity@~3.5.40":
+  version "3.5.47"
+  resolved "https://proton.peccary-in.ts.net:9453/npm/@vue/reactivity/-/reactivity-3.5.47.tgz#e076639548abcbefa6d81abef1c3d1a5b0080b4b"
+  integrity sha512-6iuspHOyn9yenqhwELQiOeBa+JX3bpLVadwg8cwNkslqcOJZHuSUsbF7EUw92nV4ifKjZzF78EQnLThHwOnfAA==
+  dependencies:
+    "@vue/shared" "3.5.47"
+
+"@vue/shared@3.5.47":
+  version "3.5.47"
+  resolved "https://proton.peccary-in.ts.net:9453/npm/@vue/shared/-/shared-3.5.47.tgz#880f4aa0890806f88775595236c01feea4f16884"
+  integrity sha512-MrIBiAoWPEs9NBg2ZElTghaUMDfpVL+Zbogw31saY9vmHXShBncOAUzuYkAVASRWB3AsDhgCcn8L9LDG7Lez2Q==
+
+alpinejs@3.17.6:
+  version "3.17.6"
+  resolved "https://proton.peccary-in.ts.net:9453/npm/alpinejs/-/alpinejs-3.17.6.tgz#7a746f3df4944625cb61f5e28657178eeb17a23e"
+  integrity sha512-cUjW/G/rjIUy9o/XKnwHFOeQ3+k00p4gs+coaKMxA68Zhs3ZNpMsjTANA0ibsY3hP+9ZnvGVumQzsO1SUQeTRA==
+  dependencies:
+    "@vue/reactivity" "~3.5.40"
 
 deepmerge@^4.2.2:
   version "4.3.1"

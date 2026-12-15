@@ -228,7 +228,9 @@ test('the command line derives api/webmcp.json from this repository', () => {
   const doc = join(ROOT, 'site', 'api', 'openapi.json');
   assert.equal(main(['webmcp', catalogue, doc], out, err), 0, err.text);
   const tools = JSON.parse(out.text).tools;
-  const names = ['know_search', 'know_ask', 'list_features', 'list_projects', 'get_health'];
+  const names = [
+    'know_search', 'know_ask', 'list_features', 'list_projects', 'search_site', 'get_health',
+  ];
   assert.deepEqual(tools.map((t) => t.name), names);
   assert.ok(tools.every((t) => !JSON.stringify(t).includes('$ref')), 'every $ref is resolved');
   assert.equal(main(['webmcp', catalogue, join(ROOT, 'README.md')], sink(), sink()), 1);

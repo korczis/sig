@@ -210,6 +210,9 @@ test('every line of assets/tools.js and assets/webmcp.js runs', async ({ page },
       ['list_projects', { text: 'zzqxv', supervised: true, pages: false }],
       ['list_projects', { supervised: false, pages: true }],
       ['get_health', undefined],
+      ['search_site', { query: 'issue', kind: 'Issue', limit: 2 }],
+      ['search_site', { query: 'zzqxv' }],
+      ['search_site', { query: '' }],
       ['know_search', { query: 'x'.repeat(201), limit: 0 }],
       ['know_search', { query: '', limit: 51 }],
       ['know_search', { limit: 'a', other: 1 }],
@@ -221,9 +224,16 @@ test('every line of assets/tools.js and assets/webmcp.js runs', async ({ page },
       calls,
     );
     expect(results.map((r: Result) => Boolean(r.isError))).toEqual([
-      ...Array(8).fill(false),
-      ...Array(5).fill(true),
+      ...Array(10).fill(false),
+      ...Array(6).fill(true),
     ]);
+    const found = results[8].structuredContent;
+    expect(found.pages.length).toBe(2);
+    for (const p of found.pages) {
+      expect(p.kind).toBe('Issue');
+      expect(p.url).toBe(new URL(p.path, page.url()).href);
+    }
+    expect(results[9].structuredContent.pages).toEqual([]);
     const listed = await page.evaluate(() => (window as any).sigTools.list());
     expect(listed.map((t: { name: string }) => t.name)).toEqual(
       catalogue.tools.map((t: { name: string }) => t.name),
@@ -318,6 +328,13 @@ test('every line of assets/tools.js and assets/webmcp.js runs', async ({ page },
     await page.goto('./?nowebmcp');
     await expect(status(page)).toHaveAttribute('data-state', 'local');
   });
+  // A page below the landing has no status line, and registers the same tools.
+  await measured(async () => {
+    await page.goto('./features/');
+    await expect
+      .poll(() => page.evaluate(() => (window as any).__registered?.length ?? 0))
+      .toBe(catalogue.tools.length);
+  });
 
   // A catalogue that the page's tools do not match, and none at all: the page says so.
   const others = { ...catalogue, tools: catalogue.tools.slice(1) };
@@ -338,5 +355,5 @@ test('every line of assets/tools.js and assets/webmcp.js runs', async ({ page },
       'The WebMCP tools could not start: api/webmcp.json answered HTTP 404',
     );
   });
-  check(5);
+  check(6);
 });

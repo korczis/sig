@@ -4,17 +4,17 @@
 // as a cited card. The question lives in the address (?q=): a link reopens the same answer, and
 // Back returns to the previous one. The form is also a declarative WebMCP tool (its toolname
 // attributes): when an agent submits it (SubmitEvent.agentInvoked), the answer goes back to the
-// agent through SubmitEvent.respondWith() as well as onto the page. Built by scripts/site.sh into
-// assets/ask.js; every line runs in e2e/tests/ask.spec.ts.
+// agent through SubmitEvent.respondWith() as well as onto the page. A cited record links to its own
+// page of the site as well as to its file. Built by scripts/site.sh into assets/ask.js; every line
+// runs in e2e/tests/ask.spec.ts.
 import { answer as answerOf, core } from './core.js';
 
-// Flowbite Pro classes: the blog-section card, its badge, muted text and the inline link.
-const CARD = 'rounded-lg bg-white p-6 shadow-md dark:bg-gray-800';
-const BADGE =
-  'rounded-sm bg-primary-100 px-2.5 py-0.5 text-xs font-medium text-primary-800 ' +
-  'dark:bg-primary-900 dark:text-primary-300';
-const MUTED = 'text-sm text-gray-600 dark:text-gray-300';
-const LINK = 'font-medium text-primary-700 hover:underline dark:text-primary-300';
+// Flowbite Pro classes in Flowbite v4's semantic tokens: the blog-section card, its badge, muted
+// text and the inline link.
+const CARD = 'rounded-base border border-default bg-neutral-primary-soft p-6 shadow-xs';
+const BADGE = 'rounded-sm bg-brand-softer px-2 py-0.5 text-sm font-medium text-fg-brand-strong';
+const MUTED = 'text-sm text-body-subtle';
+const LINK = 'font-medium text-fg-brand underline-offset-2 hover:underline';
 
 const form = document.getElementById('ask-form');
 const input = document.getElementById('ask-q');
@@ -31,25 +31,33 @@ function el(tag, className, text) {
 }
 
 function citation(hit) {
-  const link = el('a', `break-all font-mono text-sm ${LINK}`, hit.path);
+  const link = el(
+    'a',
+    `inline-flex min-h-11 items-center break-all font-mono text-sm ${LINK}`,
+    hit.path,
+  );
   link.href = hit.url;
   return link;
 }
 
-/** A Flowbite card (the Pro blog-section card) for the n-th cited record. */
+/** A Flowbite card (the Pro blog-section card) for the n-th cited record, linked to its page. */
 function card(hit, n) {
   const item = el('li');
-  const article = el(
-    'article',
-    `flex h-full flex-col gap-3 border border-gray-200 dark:border-gray-700 ${CARD}`,
-  );
-  const head = el('div', `flex items-center justify-between ${MUTED}`);
+  const article = el('article', `flex h-full flex-col gap-3 ${CARD}`);
+  const head = el('div', `flex items-center justify-between gap-2 ${MUTED}`);
   head.append(el('span', BADGE, hit.kind), el('span', '', `[${n}] score ${hit.score}`));
-  const title = el('h3', 'text-xl font-bold tracking-tight text-gray-900 dark:text-white');
-  title.textContent = hit.title;
-  const summary = el('p', 'line-clamp-4 text-gray-600 dark:text-gray-300', hit.summary);
-  const foot = el('div', 'mt-auto flex flex-col gap-1 border-t border-gray-200 pt-3');
-  foot.classList.add('dark:border-gray-700');
+  const title = el('h3', 'text-xl font-bold tracking-tight text-heading');
+  if (hit.page) {
+    const page = el(
+      'a',
+      'inline-flex min-h-11 items-center hover:text-fg-brand hover:underline',
+      hit.title,
+    );
+    page.href = hit.page;
+    title.append(page);
+  } else title.textContent = hit.title;
+  const summary = el('p', 'line-clamp-4 text-base leading-7 text-body', hit.summary);
+  const foot = el('div', 'mt-auto flex flex-col gap-1 border-t border-default pt-3');
   foot.append(citation(hit), el('span', MUTED, `Matched: ${hit.matched.join(', ')}`));
   article.append(head, title, summary, foot);
   item.append(article);
@@ -58,12 +66,12 @@ function card(hit, n) {
 
 /** The answer: the best record's summary, cited as [1]. */
 function lead(text, hit) {
-  const article = el('article', `border border-primary-200 dark:border-primary-800 ${CARD}`);
+  const article = el('article', 'rounded-base border border-brand bg-brand-softer p-6 shadow-xs');
   article.setAttribute('aria-labelledby', 'ask-answer-title');
-  const title = el('h3', 'mb-2 text-lg font-semibold text-gray-900 dark:text-white', 'Answer');
+  const title = el('h3', 'mb-2 text-lg font-semibold text-heading', 'Answer');
   title.id = 'ask-answer-title';
-  const body = el('p', 'mb-3 text-gray-700 dark:text-gray-200', text);
-  const from = el('p', MUTED, `[1] ${hit.title}: `);
+  const body = el('p', 'mb-3 text-base leading-7 text-heading', text);
+  const from = el('p', 'text-sm text-heading', `[1] ${hit.title}: `);
   from.append(citation(hit));
   article.append(title, body, from);
   return article;

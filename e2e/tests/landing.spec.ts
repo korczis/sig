@@ -2,10 +2,11 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { consoleErrors, coverage } from './coverage';
 
-// The landing (site/src/landing.js over site/src/viz.js): the features grid and the project cards
-// that scripts/page.mjs rendered from api/features.json and api/projects.json, the existence
-// heatmap drawn from the same file, the filters and the dark-mode toggle, each kept in the address
-// or in localStorage.
+// The landing (site/src/landing.js over site/src/viz.js, the Alpine filters of site/src/app.js):
+// the features grid and the project cards that scripts/page.mjs rendered from api/features.json
+// and api/projects.json, the existence heatmap drawn from the same file, the filters and the
+// dark-mode toggle, each kept in the address or in localStorage; a heatmap cell and a card's title
+// open the feature's own page.
 
 type Cell = {
   state: 'ok' | 'n/a' | 'gap';
@@ -23,6 +24,9 @@ type Project = {
   description: string;
   topics: string[];
 };
+
+const READY =
+  "Each cell opens its feature's page. Hover a cell for its evidence; the cards below say the same.";
 
 const get = async <T>(page: Page, file: string): Promise<T> =>
   (await page.request.get(file)).json() as Promise<T>;
@@ -44,7 +48,7 @@ async function cellAt(page: Page, x: number, y: number) {
   return page.evaluate(
     ([cx, cy]) => {
       const box = document.getElementById('matrix-chart')!;
-      box.scrollIntoView({ block: 'center' });
+      box.scrollIntoView({ block: 'center', behavior: 'instant' });
       const chart = (window as any).echarts.getInstanceByDom(box);
       const [px, py] = chart.convertToPixel({ xAxisIndex: 0, yAxisIndex: 0 }, [cx, cy]);
       const r = box.getBoundingClientRect();
@@ -55,9 +59,7 @@ async function cellAt(page: Page, x: number, y: number) {
 }
 
 async function matrixReady(page: Page) {
-  await expect(page.locator('#matrix-status')).toHaveText(
-    'Each cell links to its feature. Hover a cell for its evidence; the cards below say the same.',
-  );
+  await expect(page.locator('#matrix-status')).toHaveText(READY);
   await expect(page.locator('#matrix-chart canvas').first()).toBeVisible();
 }
 
@@ -69,7 +71,9 @@ test('the features grid and the heatmap are api/features.json', async ({ page })
   expect(await shownIds(page, 'feature-list')).toEqual(doc.features.map((f) => `feature-${f.id}`));
   for (const f of doc.features) {
     const card = page.locator(`#feature-${f.id}`);
-    await expect(card.getByRole('heading', { level: 3 })).toHaveText(f.short_title);
+    const title = card.getByRole('heading', { level: 3 });
+    await expect(title).toHaveText(f.short_title);
+    await expect(title.getByRole('link')).toHaveAttribute('href', `features/${f.id}/`);
     const surfaces = card.getByRole('list', { name: `${f.short_title} on every surface` });
     for (const c of doc.columns) await expect(surfaces).toContainText(`${c}: ${f.cells[c].state}`);
     await expect(card.getByRole('link', { name: f.path })).toHaveAttribute(
@@ -78,16 +82,16 @@ test('the features grid and the heatmap are api/features.json', async ({ page })
     );
   }
   expect(await heatmapRows(page)).toEqual(doc.features.map((f) => f.short_title));
-  // A cell is a link to its feature's card.
+  // A cell opens its feature's own page.
   const last = doc.features.length - 1;
   const at = await cellAt(page, 0, last);
   await page.mouse.click(at.x, at.y);
-  await expect(page).toHaveURL(new RegExp(`#feature-${doc.features[last].id}$`));
-  await expect(page.locator(`#feature-${doc.features[last].id}`)).toBeInViewport();
+  await expect(page).toHaveURL(new RegExp(`/features/${doc.features[last].id}/$`));
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
-test('the related projects are api/projects.json, each linked', async ({ page }) => {
+test('the related projects are api/projects.json, each with its page', async ({ page }) => {
   const doc = await get<{ hub: string; projects: Project[] }>(page, 'api/projects.json');
   await page.goto('./#projects');
   const list = page.getByRole('list', { name: 'Related projects', exact: true });
@@ -96,7 +100,9 @@ test('the related projects are api/projects.json, each linked', async ({ page })
     `${doc.projects.length} of ${doc.projects.length} shown`,
   );
   for (const p of doc.projects) {
-    await expect(list.getByRole('heading', { level: 3, name: p.name, exact: true })).toBeVisible();
+    const heading = list.getByRole('heading', { level: 3, name: p.name, exact: true });
+    await expect(heading).toBeVisible();
+    await expect(heading.getByRole('link')).toHaveAttribute('href', /^projects\/[a-z0-9-]+\/$/);
     const repo = list.getByRole('link', { name: `${p.name} repository`, exact: true });
     await expect(repo).toHaveAttribute('href', p.url);
     const site = list.getByRole('link', { name: `${p.name} site`, exact: true });
@@ -193,6 +199,7 @@ test('dark mode toggles, is remembered, and redraws the heatmap', async ({ page 
   );
   await page.reload();
   await expect(toggle).toHaveAttribute('aria-pressed', String(!startsDark));
+  await expect(html).toHaveClass(startsDark ? /^(?!.*\bdark\b)/ : /\bdark\b/);
   // Both themes meet WCAG 2.2 AA, at this width, without a sideways scroll.
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
@@ -263,25 +270,18 @@ test('every line of assets/landing.js and assets/viz.js runs', async ({ page }, 
       await page.mouse.move(at.x, at.y);
       await expect(page.locator('#matrix-chart')).toContainText(words);
     }
-    // Filters: words and a surface, set and cleared; Enter does not leave the page.
+    // Filters redraw it; the theme redraws it.
     await text.fill(first.id);
-    await text.press('Enter');
-    await expect(page).toHaveURL(new RegExp(`feature=${first.id}`));
+    await expect.poll(() => heatmapRows(page)).toEqual([first.short_title]);
     await text.fill('');
     await surface.selectOption('gap');
     await surface.selectOption({ index: 0 });
-    // The theme, both ways; the maximize toggle, Escape when it is and is not maximized.
     await toggle.click();
     await toggle.click();
+    // The maximize toggle, Escape when it is and is not maximized.
     await page.keyboard.press('Escape');
     await page.locator('#matrix-maximize').click();
     await page.keyboard.press('Escape');
-    // A cell opens its feature; Back is a popstate the filters follow.
-    const at = await cellAt(page, 0, 0);
-    await page.mouse.click(at.x, at.y);
-    await expect(page).toHaveURL(new RegExp(`#feature-${first.id}$`));
-    await page.goBack();
-    await expect(page).not.toHaveURL(/#feature-/);
     // Narrow, the surface names turn.
     await page.setViewportSize({ width: 390, height: 844 });
     await toggle.click();
@@ -308,20 +308,36 @@ test('every line of assets/landing.js and assets/viz.js runs', async ({ page }, 
       }
     });
     expect(refused).toBe('viz: #nowhere has no size');
+    // A cell follows its card's link; the test keeps the click, so this document stays.
+    await page.evaluate(() =>
+      document.addEventListener(
+        'click',
+        (event) => {
+          const a = (event.target as Element).closest('#feature-list h3 a') as HTMLAnchorElement;
+          if (!a) return;
+          event.preventDefault();
+          (window as any).__followed = a.href;
+        },
+        true,
+      ),
+    );
+    const at = await cellAt(page, 0, 0);
+    await page.mouse.click(at.x, at.y);
+    await expect
+      .poll(() => page.evaluate(() => (window as any).__followed))
+      .toMatch(new RegExp(`/features/${first.id}/$`));
   });
 
-  // Without api/features.json the page says so, and the filters and the toggle still work.
+  // Without api/features.json the page says so, and the filters still work.
   await page.unroute('**/api/features.json');
   await page.route('**/api/features.json', (route) => route.fulfill({ status: 404, body: 'gone' }));
   await measured(async () => {
-    // Not ./#features, which the last load ended on: that would only move the hash.
     await page.goto('./?missing#features');
     await expect(page.locator('#matrix-status')).toHaveText(
-      'The heatmap could not load api/features.json: HTTP 404.',
+      'The heatmap could not load: api/features.json answered HTTP 404.',
     );
     await text.fill(first.id);
     await expect(page.locator(`#feature-${first.id}`)).toBeVisible();
-    await toggle.click();
   });
   check(2);
 });

@@ -101,14 +101,19 @@ export function heatmap(chart, { rows, columns, open }) {
         type: 'category',
         data: columns,
         position: 'top',
-        axisLabel: { color: t.muted, interval: 0, rotate: chart.getWidth() < 560 ? 45 : 0 },
+        axisLabel: {
+          color: t.muted,
+          fontSize: 13,
+          interval: 0,
+          rotate: chart.getWidth() < 560 ? 45 : 0,
+        },
         axisLine: { lineStyle: { color: t.grid } },
       },
       yAxis: {
         type: 'category',
         data: rows.map((r) => r.short_title),
         inverse: true,
-        axisLabel: { color: t.ink },
+        axisLabel: { color: t.ink, fontSize: 13 },
         axisLine: { lineStyle: { color: t.grid } },
       },
       visualMap: {
@@ -124,7 +129,12 @@ export function heatmap(chart, { rows, columns, open }) {
         {
           type: 'heatmap',
           data,
-          label: { show: true, color: '#111827', formatter: (p) => STATES[p.value[2]] },
+          label: {
+            show: true,
+            color: '#111827',
+            fontSize: 13,
+            formatter: (p) => STATES[p.value[2]],
+          },
           itemStyle: { borderColor: t.surface, borderWidth: 2 },
           emphasis: { itemStyle: { borderColor: t.ink, borderWidth: 2 } },
         },

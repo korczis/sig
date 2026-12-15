@@ -19,7 +19,15 @@ function prebuilt(commit = BUILT, without = '') {
   const dir = mkdtempSync(join(tmpdir(), 'sig-prebuilt-'));
   if (without !== 'sig_core.wasm') writeFileSync(join(dir, 'sig_core.wasm'), WASM);
   if (without !== 'knowledge.json') {
-    const knowledge = { schema: 'sig/knowledge/v1', commit, domain: 'public', records: [{}] };
+    const record = {
+      id: 'x',
+      kind: 'context',
+      title: 'X',
+      summary: 'S',
+      text: 'T',
+      path: '.ai/repo/x.md',
+    };
+    const knowledge = { schema: 'sig/knowledge/v1', commit, domain: 'public', records: [record] };
     writeFileSync(join(dir, 'knowledge.json'), JSON.stringify(knowledge));
   }
   return dir;
@@ -48,10 +56,26 @@ test('a prebuilt preview builds the page from the records it was given', () => {
   assert.deepEqual(file('assets/sig_core.wasm'), WASM);
   assert.equal(JSON.parse(file('api/knowledge.json')).commit, BUILT);
   assert.equal(JSON.parse(file('api/projects.json')).projects.length, 4, 'from the fixture');
-  for (const f of ['api/features.json', 'api/webmcp.json', 'llms.txt', 'assets/site.css']) {
+  for (const f of [
+    'api/features.json',
+    'api/webmcp.json',
+    'api/search.json',
+    'llms.txt',
+    'sitemap.xml',
+    'robots.txt',
+    '404.html',
+    'records/x/index.html',
+    'og/records-x.png',
+    'assets/site.css',
+    'assets/app.js',
+    'assets/alpine.esm.js',
+    'assets/inter.woff2',
+  ]) {
     assert.ok(existsSync(join(r.out, f)), f);
   }
-  assert.doesNotMatch(file('index.html').toString(), /\{\{/);
+  assert.doesNotMatch(file('index.html').toString(), /\{\{[a-z_]+\}\}/);
+  assert.match(r.stdout, /links: \d+ pages, one per route, every internal link resolves/);
+  assert.match(file('.nojekyll').toString(), /without Jekyll/);
   assert.match(r.stdout, new RegExp(`site.sh: built .* from ${BUILT.slice(0, 7)}`));
   const same = site({ SIG_SITE_PREBUILT: dir }, [BUILT]);
   assert.equal(same.status, 0, 'the commit of the records may be named');

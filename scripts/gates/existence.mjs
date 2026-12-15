@@ -22,6 +22,7 @@ export const COLUMNS = ['tested', 'documented', 'enforced', 'page', 'deployed', 
 const FEATURES = '.ai/repo/features';
 const BASELINE = 'scripts/gates/existence-baseline.json';
 const GATES = '.ai/repo/ci/gates.yaml';
+const PAGES = ['site/landing.html', 'site/layout.html'];
 const SKIP = new Set(['.git', 'node_modules', 'target', '_site', 'dist']);
 
 // --- the tree -----------------------------------------------------------------------------------
@@ -206,8 +207,8 @@ export const JUDGES = {
     }
     return null;
   },
-  // The page names it.
-  page: (t, f) => (t.has('site/index.html') ? find(t, ['site/index.html'], f.terms) : null),
+  // The site's landing or its shell names it (every entity also has its own derived page).
+  page: (t, f) => find(t, PAGES.filter((p) => t.has(p)), f.terms),
   // The Pages build (scripts/site.sh) publishes it and the production suite (e2e/, run by
   // verify.yml against the live site) checks it.
   deployed: (t, f) => {

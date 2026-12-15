@@ -74,6 +74,19 @@
         }
       }
     },
+    "/api/search.json": {
+      "get": {
+        "operationId": "getSearch",
+        "summary": "Every page of the site, as its search reads it",
+        "description": "Built by scripts/page.mjs from the routes of scripts/routes.mjs, the same routes that make every page, sitemap.xml and llms.txt: the landing, a catalogue per kind and a page per public entity (feature, intent, decision, milestone, issue, knowledge record, related project), each with its path under https://korczis.github.io/sig/, its kind, title, description and the repository file it renders. The navbar's search and the WebMCP tool search_site rank it in the browser; scripts/links.mjs refuses a build where a path has no page.",
+        "responses": {
+          "200": {
+            "description": "The pages of the site",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Search" } } }
+          }
+        }
+      }
+    },
     "/api/openapi.json": {
       "get": {
         "operationId": "getOpenApi",
@@ -275,7 +288,8 @@
           "summary": { "type": "string" },
           "score": { "type": "number" },
           "matched": { "type": "array", "items": { "type": "string" } },
-          "url": { "type": "string", "pattern": "^https://github\\.com/korczis/sig/blob/[0-9a-f]{40}/" }
+          "url": { "type": "string", "pattern": "^https://github\\.com/korczis/sig/blob/[0-9a-f]{40}/" },
+          "page": { "type": "string", "pattern": "^https?://", "description": "The record's own page of the site" }
         }
       },
       "KnowSearchResult": {
@@ -313,6 +327,63 @@
           "text": { "type": "string", "description": "Words a project's name, description or topics must contain" },
           "supervised": { "type": "boolean", "description": "Only projects supervised by Majordomus" },
           "pages": { "type": "boolean", "description": "Only projects with a GitHub Pages site" }
+        }
+      },
+      "Search": {
+        "type": "object",
+        "required": ["schema", "commit", "pages"],
+        "additionalProperties": false,
+        "properties": {
+          "schema": { "const": "sig/search/v1" },
+          "commit": { "$ref": "#/components/schemas/Commit" },
+          "pages": { "type": "array", "minItems": 1, "items": { "$ref": "#/components/schemas/SearchPage" } }
+        }
+      },
+      "SearchPage": {
+        "type": "object",
+        "description": "One page of the site",
+        "required": ["path", "kind", "title", "description", "text"],
+        "additionalProperties": false,
+        "properties": {
+          "path": { "type": "string", "pattern": "^([a-z0-9-]+/)*$|^[a-z0-9-]+\\.html$", "description": "The page's route under the site's root; '' is the landing" },
+          "kind": { "type": "string", "minLength": 1, "description": "Page for the landing and a catalogue, else the entity's kind" },
+          "title": { "type": "string", "minLength": 1 },
+          "description": { "type": "string", "minLength": 50, "maxLength": 170 },
+          "text": { "type": "string" },
+          "source": { "type": "string", "description": "The repository file the page renders, where it renders one" }
+        }
+      },
+      "SearchQuery": {
+        "type": "object",
+        "required": ["query"],
+        "additionalProperties": false,
+        "properties": {
+          "query": { "type": "string", "minLength": 1, "maxLength": 200, "description": "Words every matching page must contain" },
+          "kind": { "type": "string", "description": "Only pages of this kind (Feature, Intent, Decision, Milestone, Issue, Record, Project or Page)" },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 50, "default": 8, "description": "How many pages at most" }
+        }
+      },
+      "SearchResult": {
+        "type": "object",
+        "required": ["query", "commit", "pages"],
+        "properties": {
+          "query": { "type": "string" },
+          "commit": { "$ref": "#/components/schemas/Commit" },
+          "pages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "A page of api/search.json with its absolute address",
+              "required": ["path", "kind", "title", "description", "url"],
+              "properties": {
+                "path": { "type": "string" },
+                "kind": { "type": "string" },
+                "title": { "type": "string" },
+                "description": { "type": "string" },
+                "url": { "type": "string", "pattern": "^https?://" }
+              }
+            }
+          }
         }
       },
       "NoInput": { "type": "object", "additionalProperties": false, "properties": {} },
