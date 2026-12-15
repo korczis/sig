@@ -269,7 +269,7 @@ fn scan_cmd(home: &Path, spec: &spec::Spec, args: &[String]) -> Result<Value, St
         "governance": governance, "summary": value}))
 }
 
-fn list(reg: &registry::Registry) -> Value {
+pub fn list(reg: &registry::Registry) -> Value {
     json!(reg.body.repos.iter().map(|(id, r)| json!({
         "repo": id, "kind": r.kind, "nested_in": r.nested_in, "supervised": r.supervised,
         "tenant": r.tenant, "builds": r.builds, "toolchains": r.toolchains.keys().collect::<Vec<_>>(),

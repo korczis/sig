@@ -88,7 +88,7 @@ impl Bound<'_> {
         }
     }
 
-    fn shown(&self, domain: &str) -> String {
+    pub fn shown(&self, domain: &str) -> String {
         if domain != self.audience && is_client(self.domains, domain) {
             "client".into()
         } else {
@@ -97,7 +97,7 @@ impl Bound<'_> {
     }
 
     /// Why a layer in `domain` is not read for this audience, or `None` when it is.
-    fn refusal(&self, domain: &str) -> Option<String> {
+    pub fn refusal(&self, domain: &str) -> Option<String> {
         let shown = self.shown(domain);
         match self.domains.get(domain) {
             None => Some(format!("domain_undeclared: {shown} is not declared")),

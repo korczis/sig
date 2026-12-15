@@ -18,7 +18,7 @@
 //! in one domain (`domains.rs`); a client's repository is never classified anything else.
 
 pub mod ask;
-mod domains;
+pub mod domains;
 pub mod index;
 
 use crate::config;

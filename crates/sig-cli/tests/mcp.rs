@@ -210,7 +210,18 @@ fn m01_every_tool_over_stdio_bounded_by_the_default_public_audience() {
     let list = s.request("tools/list", json!({}));
     let tools = list["result"]["tools"].as_array().unwrap();
     let names: Vec<&str> = tools.iter().map(|t| t["name"].as_str().unwrap()).collect();
-    assert_eq!(names, ["know_search", "know_ask", "know_layers"]);
+    assert_eq!(
+        names,
+        [
+            "know_search",
+            "know_ask",
+            "know_layers",
+            "dev_registry",
+            "evidence_read",
+            "intent_steps",
+            "intent_drafts"
+        ]
+    );
     assert!(tools.iter().all(|t| t["inputSchema"]["type"] == "object"));
     assert_eq!(tools[1]["inputSchema"]["required"], json!(["question"]));
 
