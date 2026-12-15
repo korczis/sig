@@ -22,3 +22,18 @@ validation:
 evidence_required:
   - "acceptance"
 created_at: "2026-12-14"
+started_at: 2026-12-15T19:46:12Z
+started_event: sha256:45ccaa6baf9bcbf1bc6338c58c2eaaf0f5ff3d10b47143d738c10d7f613d0092
+updated_at: 2026-12-15T19:46:14Z
+verified_at: 2026-12-15T19:46:12Z
+verified_event: sha256:58df0f6c7f603e9d56abfe622e8fd96cc20c21a582227bcf8d1e7e621d9f105f
+completed_at: 2026-12-15T19:46:14Z
+completed_event: sha256:12ccccaa4a3d222b03110d5b3aa064f30a2aa45fc019cbd4bd397ca159610283
+evidence:
+  - covers: "acceptance"
+    type: ci
+    command: "curl https://korczis.github.io/sig/revision.txt; Playwright check of production; site-audit --axe"
+    result: "production serves 2978649477c0632911b3d98fa33ee50406b6c4be (PR #20); 117 entity pages in sitemap.xml all 200; site-audit 33 PASS 0 FAIL; landing at 390 and 1280 px without horizontal scroll, 0 console errors"
+    artifact: "https://korczis.github.io/sig/sitemap.xml"
+    commit: 2978649477c0632911b3d98fa33ee50406b6c4be
+    recorded_at: 2026-12-15T19:46:13Z
