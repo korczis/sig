@@ -82,6 +82,8 @@ gates:
     bash scripts/gates/delivery.sh --self-test
     python3 scripts/gates/ci-runs-once.py --worktree .
     python3 scripts/gates/ci-runs-once.py --self-test
+    python3 scripts/gates/rules-resolve.py .
+    python3 scripts/gates/rules-resolve.py --self-test
 
 # The privacy gate: gitleaks over HEAD and origin's branches, then its self-test (needs gitleaks)
 privacy:

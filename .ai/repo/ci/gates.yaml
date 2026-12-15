@@ -42,6 +42,15 @@ gates:
     job: gates
     runs: python3 scripts/gates/ci-runs-once.py --self-test
     summary: the check refuses branches-ignore, an unfiltered push and feature patterns, and admits trunk, tags and an exempt line
+  # Every rule dependency resolves: what `majordomus doctor` refuses at pre-commit, CI refuses too.
+  - id: rules-resolve
+    job: gates
+    runs: python3 scripts/gates/rules-resolve.py .
+    summary: every depends_on of every rule under .ai/repo/rules names an id@version a rule file provides, and no two rule files provide the same id@version
+  - id: rules-resolve-self-test
+    job: gates
+    runs: python3 scripts/gates/rules-resolve.py --self-test
+    summary: the check refuses a dependency on v1 when only v2 exists (2978649), a duplicate id@version and a malformed dependency, and passes a clean tree, in temporary trees
   # Rule fleet.capability-exists-on-every-surface: the derived existence matrix as a ratchet.
   - id: existence
     job: gates
@@ -84,4 +93,4 @@ gates:
 classes:
   - id: everything
     paths: ['**']
-    gates: [rust, wasm, site, privacy, privacy-self-test, existence, existence-self-test, coverage, coverage-self-test, docs, docs-self-test, published-test, delivery, delivery-self-test, ci-runs-once, ci-runs-once-self-test]
+    gates: [rust, wasm, site, privacy, privacy-self-test, existence, existence-self-test, coverage, coverage-self-test, docs, docs-self-test, published-test, delivery, delivery-self-test, ci-runs-once, ci-runs-once-self-test, rules-resolve, rules-resolve-self-test]
