@@ -7,7 +7,7 @@ description: Every feature, intent, decision, milestone, issue, public knowledge
 statement: A public entity of SIG's data has exactly one page, derived by scripts/routes.mjs (a KINDS entry and its composition in site()), never by a typed page list; every mention links there through link(); every internal link of every page resolves; every page has its canonical address, OpenGraph, Twitter and JSON-LD; sitemap.xml, robots.txt, llms.txt and api/search.json come from the same routes; and no private or client entity ever gets a route.
 status: active
 class: blocking
-depends_on: [fleet.every-entity-has-a-page@1, project.sig-private-by-default@1, project.no-private-data-public@1]
+depends_on: [fleet.every-entity-has-a-page@1, project.sig-private-by-default@1, project.no-private-data-public@2]
 tags: [site, seo, derived, information-architecture]
 ---
 
