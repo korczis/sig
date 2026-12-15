@@ -43,7 +43,8 @@ build() {
   local pw; pw="$(playwright_version)"
   [ -n "$pw" ] || die "e2e/package.json pins no @playwright/test"
   docker build --pull -t "$(image)" --build-arg "RUST_VERSION=$rust" \
-    --build-arg "PLAYWRIGHT_VERSION=$pw" "$here/ci/runner"
+    --build-arg "PLAYWRIGHT_VERSION=$pw" --build-arg "NODE_VERSION=$(cat "$here/.node-version")" \
+    "$here/ci/runner"
 }
 
 # One job: register a one-time runner, run it in a fresh container, then remove its

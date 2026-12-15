@@ -13,12 +13,16 @@ RUN apt-get update \
   && apt-get install -y --no-install-recommends build-essential pkg-config xz-utils zstd \
     ca-certificates \
   && rm -rf /var/lib/apt/lists/*
+# Playwright needs a current Node to install its dependencies: the one .node-version pins, from
+# nodejs.org, used for this step only (a job gets its own from actions/setup-node).
 ARG PLAYWRIGHT_VERSION
-RUN test -n "$PLAYWRIGHT_VERSION" \
-  && apt-get update && apt-get install -y --no-install-recommends nodejs npm \
-  && npx -y "playwright@$PLAYWRIGHT_VERSION" install-deps chromium \
-  && apt-get purge -y nodejs npm && apt-get autoremove -y \
-  && rm -rf /var/lib/apt/lists/* /root/.npm
+ARG NODE_VERSION
+RUN test -n "$PLAYWRIGHT_VERSION" && test -n "$NODE_VERSION" \
+  && curl -fsSL "https://nodejs.org/dist/v$NODE_VERSION/node-v$NODE_VERSION-linux-x64.tar.xz" \
+    | tar -xJ -C /tmp \
+  && PATH="/tmp/node-v$NODE_VERSION-linux-x64/bin:$PATH" \
+    npx -y "playwright@$PLAYWRIGHT_VERSION" install-deps chromium \
+  && rm -rf "/tmp/node-v$NODE_VERSION-linux-x64" /root/.npm /var/lib/apt/lists/*
 
 USER runner
 ARG RUST_VERSION
