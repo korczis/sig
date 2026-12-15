@@ -162,7 +162,9 @@ jobs:
       ${{ (vars.SIG_RUNNER && (github.event_name != 'pull_request'
       || github.event.pull_request.head.repo.full_name == github.repository))
       && vars.SIG_RUNNER || 'ubuntu-latest' }}
-    timeout-minutes: 10
+    # 20, not 10: on the shared self-hosted host its checkout of the full history and the Node
+    # setup alone took 6 minutes while another repository linked Rust beside it (ADR 0007).
+    timeout-minutes: 20
     env:
       MAJORDOMUS_VERSION: v1.5.0
     steps:
