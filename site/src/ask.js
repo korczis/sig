@@ -1,5 +1,6 @@
 // Ask SIG: the page answers a question from this repository's public knowledge records, in the
-// browser. core.js loads sig_core.wasm and api/knowledge.json and ranks the records with the
+// browser. core.js loads sig_core.wasm and api/knowledge.json, on the first focus, question or
+// link that asks (never with the page itself, which stays light), and ranks the records with the
 // core's `know.search` op (BM25); this script renders the best record as the answer and every hit
 // as a cited card. The question lives in the address (?q=): a link reopens the same answer, and
 // Back returns to the previous one. The form is also a declarative WebMCP tool (its toolname
@@ -77,6 +78,10 @@ function lead(text, hit) {
   return article;
 }
 
+/** What the status says once the records are loaded and no question is asked. */
+const readyText = ({ knowledge }) =>
+  `Ready: ${knowledge.records.length} public records from commit ${knowledge.commit.slice(0, 7)}.`;
+
 /** Renders the answer to `query` and returns it, or the reason there is none. */
 function render(state, query) {
   answer.replaceChildren();
@@ -84,8 +89,7 @@ function render(state, query) {
   results.replaceChildren();
   const { records, commit } = state.knowledge;
   if (!query) {
-    const short = commit.slice(0, 7);
-    status.textContent = `Ready: ${records.length} public records from commit ${short}.`;
+    status.textContent = readyText(state);
     return { question: query, commit, answer: null, citations: [] };
   }
   let found;
@@ -112,18 +116,32 @@ function asked() {
   return (new URLSearchParams(window.location.search).get('q') ?? '').trim();
 }
 
-async function main() {
+let loading = null;
+/** The core and the records, fetched on the first use (focus, a question, a link with ?q=). */
+function load() {
+  loading ??= core().then(
+    (state) => {
+      status.textContent = readyText(state);
+      return state;
+    },
+    (e) => {
+      status.textContent = `Ask SIG could not load: ${e.message}`;
+      button.disabled = true;
+      return null;
+    },
+  );
+  return loading;
+}
+
+/** The answer to `query`, once the records are there. */
+async function answerTo(query) {
+  const state = await load();
+  return state ? render(state, query) : { question: query, error: status.textContent };
+}
+
+function main() {
   input.value = asked();
-  button.disabled = true;
-  let state;
-  try {
-    state = await core();
-  } catch (e) {
-    status.textContent = `Ask SIG could not load: ${e.message}`;
-    return;
-  }
-  button.disabled = false;
-  render(state, input.value);
+  input.addEventListener('focus', load, { once: true });
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     const query = input.value.trim();
@@ -132,16 +150,16 @@ async function main() {
     else url.searchParams.delete('q');
     url.hash = 'ask';
     window.history.pushState(null, '', url);
-    const found = render(state, query);
+    const found = answerTo(query);
     // A declarative WebMCP call: the agent gets the answer the page shows.
-    if (event.agentInvoked && typeof event.respondWith === 'function') {
-      event.respondWith(Promise.resolve(found));
-    }
+    if (event.agentInvoked && typeof event.respondWith === 'function') event.respondWith(found);
   });
   window.addEventListener('popstate', () => {
     input.value = asked();
-    render(state, input.value);
+    answerTo(input.value);
   });
+  // A link that asks is answered at once; otherwise nothing loads until the reader asks.
+  if (input.value) answerTo(input.value);
 }
 
 main();

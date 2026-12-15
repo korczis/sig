@@ -426,6 +426,9 @@ export function landingValues(d, s, ctx) {
     surface_count: String(columns.length),
     gap_count: String(d.features.gaps),
     surface_bars: columns.map((c) => surfaceBar(c, holds(c), total)).join(''),
+    // The heatmap's own height (landing.js draws 32 px a row and 110 px of axes), so the box keeps
+    // its place before ECharts loads.
+    matrix_height: String(Math.max(total, 1) * 32 + 110),
     features: d.features.features.map((f) => featureCard(ctx, f, columns, s.commit)).join(''),
     feature_options: [
       option('', 'Every feature'),
@@ -473,7 +476,6 @@ export function render(page, s, d, templates) {
   if (page.kind === 'landing') {
     main = fill(templates.landing, landingValues(d, s, ctx), 'site/landing.html');
     scripts = [
-      `<script src="${ctx.root}assets/echarts.min.js"></script>`,
       `<script type="module" src="${ctx.root}assets/ask.js"></script>`,
       `<script type="module" src="${ctx.root}assets/landing.js"></script>`,
     ].join('\n    ');

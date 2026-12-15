@@ -3,9 +3,11 @@
 // change with 'sig:filter' and the theme toggle with 'dark-mode', and the heatmap redraws. A cell
 // opens its feature's own page by following the link the server rendered on the feature's card (the
 // one link function, scripts/routes.mjs). The maximize toggle is kept in the address (?matrix=max).
+// ECharts and api/features.json are fetched only when the matrix comes within 200 px of the
+// viewport; until then the box keeps the chart's own height, so nothing shifts when it draws.
 // Every line runs in e2e/tests/landing.spec.ts.
-import { fetched } from './core.js';
-import { ecInit, frame, heatmap } from './viz.js';
+import { at, fetched } from './core.js';
+import { ecInit, frame, heatmap, library, whenVisible } from './viz.js';
 
 const byId = (id) => document.getElementById(id);
 
@@ -28,15 +30,21 @@ function matrix(features) {
 
 async function main() {
   const status = byId('matrix-status');
+  const figure = byId('matrix-frame');
+  frame(figure, byId('matrix-maximize'), 'matrix');
+  // ECharts (1 MB) and the features load only when the matrix is about to be seen.
+  await whenVisible(figure, '200px');
   let features;
   try {
-    features = await (await fetched('api/features.json')).json();
+    [features] = await Promise.all([
+      fetched('api/features.json').then((r) => r.json()),
+      library(at('assets/echarts.min.js')),
+    ]);
   } catch (e) {
     status.textContent = `The heatmap could not load: ${e.message}.`;
     return;
   }
   const draw = matrix(features);
-  frame(byId('matrix-frame'), byId('matrix-maximize'), 'matrix');
   window.addEventListener('sig:filter', draw);
   document.addEventListener('dark-mode', draw);
   draw();

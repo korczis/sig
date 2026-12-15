@@ -4,7 +4,8 @@
 // every change of the box. Colours come from the validated palette and the page's theme. frame()
 // makes a chart maximizable: the frame fills the viewport, Escape restores it, focus returns to
 // the button, and the state is kept in the address (?<param>=max) so a maximized view is a link.
-// ECharts itself is assets/echarts.min.js (site/package.json), loaded before this module.
+// ECharts itself is assets/echarts.min.js (site/package.json), which library() loads only when a
+// chart is about to be seen (whenVisible), so a page's first load stays light.
 const PALETTE = {
   light: ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#6250d6', '#e34948'],
   dark: ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#008300', '#9085e9', '#e66767'],
@@ -21,6 +22,37 @@ export function theme() {
     surface: dark ? '#1f2937' : '#ffffff',
     palette: dark ? PALETTE.dark : PALETTE.light,
   };
+}
+
+/** Resolves once `el` comes within `rootMargin` of the viewport (an IntersectionObserver). */
+export function whenVisible(el, rootMargin) {
+  return new Promise((resolve) => {
+    const seen = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        seen.disconnect();
+        resolve();
+      },
+      { rootMargin },
+    );
+    seen.observe(el);
+  });
+}
+
+/** Loads ECharts (`src`, a classic script defining window.echarts) once, when a chart needs it. */
+let loading = null;
+export function library(src) {
+  loading ??= new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = src;
+    script.onload = resolve;
+    script.onerror = () => {
+      loading = null;
+      reject(new Error(`${src.replace(/^.*\/assets\//, 'assets/')} did not load`));
+    };
+    document.head.append(script);
+  });
+  return loading;
 }
 
 /** The one door to ECharts: a chart in `box`, which must be shown and have a size. */

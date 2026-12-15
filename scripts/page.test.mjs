@@ -115,6 +115,7 @@ test("the landing's values: every card, bar, option, row and question from the d
     [v.record_count, v.feature_count, v.page_count, v.surface_count, v.gap_count],
     ['12', '2', String(s.pages.length - 1), '3', '3'],
   );
+  assert.equal(v.matrix_height, String(2 * 32 + 110));
   assert.match(v.surface_bars, /tested<\/span><span class="text-body">1 of 2<\/span>.*width: 50%/s);
   assert.match(v.features, /<li id="feature-whole" class="scroll-mt-24[^"]*" data-text="whole /);
   assert.match(v.features, /data-tags="gap gap-tested gap-mcp gap-api"/);
@@ -152,7 +153,8 @@ test('render puts every kind of page into the one shell', () => {
     landing: readFileSync(join(ROOT, 'site', 'landing.html'), 'utf8'),
   };
   const landing = render(page(''), s, d, templates);
-  assert.match(landing, /<script src="assets\/echarts.min.js"><\/script>/);
+  assert.doesNotMatch(landing, /echarts.min.js/, 'ECharts loads only when the matrix is seen');
+  assert.match(landing, /<script type="module" src="assets\/landing.js"><\/script>/);
   assert.match(landing, /"FAQPage"/);
   assert.match(landing, /<link rel="stylesheet" href="assets\/site.css" \/>/);
   const issue = render(page('issues/i001/'), s, d, templates);

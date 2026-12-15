@@ -58,7 +58,9 @@ async function cellAt(page: Page, x: number, y: number) {
   );
 }
 
+/** The matrix in view (ECharts loads only then), drawn. */
 async function matrixReady(page: Page) {
+  await page.locator('#matrix-frame').scrollIntoViewIfNeeded();
   await expect(page.locator('#matrix-status')).toHaveText(READY);
   await expect(page.locator('#matrix-chart canvas').first()).toBeVisible();
 }
@@ -210,6 +212,43 @@ test('dark mode toggles, is remembered, and redraws the heatmap', async ({ page 
   expect(errors).toEqual([]);
 });
 
+// What a reader's first visit downloads before any interaction: the page, its stylesheet, font
+// and scripts; never ECharts (1 MB), sig_core.wasm (850 kB) or the records, which load on use.
+// The bound is measured: about 520 kB uncompressed for the fixture's projects, about 560 kB with
+// the owner's live ones (GitHub Pages then compresses it further).
+const FIRST_LOAD_BYTES = 600_000;
+
+test('the first load stays light; the heavy parts load when they are used', async ({ page }) => {
+  const errors = consoleErrors(page);
+  const sizes = new Map<string, number>();
+  page.on('response', async (r) => {
+    const body = await r.body().catch(() => Buffer.alloc(0));
+    sizes.set(new URL(r.url()).pathname, body.length);
+  });
+  await page.goto('./');
+  await page.waitForLoadState('networkidle');
+  const paths = [...sizes.keys()];
+  for (const heavy of ['echarts.min.js', 'sig_core.wasm', 'knowledge.json', 'features.json']) {
+    expect(paths.some((p) => p.endsWith(heavy)), heavy).toBe(false);
+  }
+  const total = [...sizes.values()].reduce((a, b) => a + b, 0);
+  expect(total, `${total} bytes: ${paths.join(', ')}`).toBeLessThan(FIRST_LOAD_BYTES);
+  // Scrolled to, the heatmap mounts.
+  await matrixReady(page);
+  expect([...sizes.keys()].some((p) => p.endsWith('echarts.min.js'))).toBe(true);
+  // From a cold page, the first call of a tool and the first question answer with hits.
+  await page.goto('./?cold');
+  const found = await page.evaluate(() =>
+    (window as any).sigTools.call('know_search', { query: 'receptionist', limit: 3 }),
+  );
+  expect(found.structuredContent.hits.length).toBeGreaterThan(0);
+  await page.goto('./?colder');
+  await page.getByRole('searchbox', { name: 'Your question' }).fill('receptionist');
+  await page.getByRole('button', { name: 'Ask', exact: true }).click();
+  await expect(page.getByRole('article', { name: 'Answer' })).toContainText('[1]');
+  expect(errors).toEqual([]);
+});
+
 test('the heatmap maximizes, Escape restores it, and the state is a link', async ({ page }) => {
   await page.goto('./#features');
   await matrixReady(page);
@@ -308,6 +347,13 @@ test('every line of assets/landing.js and assets/viz.js runs', async ({ page }, 
       }
     });
     expect(refused).toBe('viz: #nowhere has no size');
+    // ECharts is loaded once, however often a chart asks for it.
+    const again = await page.evaluate(async () => {
+      const { library } = await import(new URL('assets/viz.js', document.baseURI).href);
+      const src = new URL('assets/echarts.min.js', document.baseURI).href;
+      return library(src) === library(src);
+    });
+    expect(again).toBe(true);
     // A cell follows its card's link; the test keeps the click, so this document stays.
     await page.evaluate(() =>
       document.addEventListener(
@@ -328,16 +374,27 @@ test('every line of assets/landing.js and assets/viz.js runs', async ({ page }, 
       .toMatch(new RegExp(`/features/${first.id}/$`));
   });
 
-  // Without api/features.json the page says so, and the filters still work.
+  // Without api/features.json the page says so once the matrix is seen, and the filters work.
   await page.unroute('**/api/features.json');
   await page.route('**/api/features.json', (route) => route.fulfill({ status: 404, body: 'gone' }));
   await measured(async () => {
-    await page.goto('./?missing#features');
+    await page.goto('./?missing');
+    await expect(page.locator('#matrix-status')).toHaveText('Loading the matrix…');
+    await page.locator('#matrix-frame').scrollIntoViewIfNeeded();
     await expect(page.locator('#matrix-status')).toHaveText(
       'The heatmap could not load: api/features.json answered HTTP 404.',
     );
     await text.fill(first.id);
     await expect(page.locator(`#feature-${first.id}`)).toBeVisible();
   });
-  check(2);
+  // Without ECharts the page says so too.
+  await page.unroute('**/api/features.json');
+  await page.route('**/assets/echarts.min.js', (route) => route.fulfill({ status: 404, body: 'x' }));
+  await measured(async () => {
+    await page.goto('./?noecharts#features');
+    await expect(page.locator('#matrix-status')).toHaveText(
+      'The heatmap could not load: assets/echarts.min.js did not load.',
+    );
+  });
+  check(3);
 });

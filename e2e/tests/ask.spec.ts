@@ -7,7 +7,9 @@ import { consoleErrors, coverage } from './coverage';
 // The form is also a declarative WebMCP tool: an agent's submit gets the same answer back.
 const QUESTION = 'Who is the receptionist, and what does it answer from?';
 
+/** The records loaded: the first focus of the question asks for them. */
 async function ready(page: Page) {
+  await page.locator('#ask-q').focus();
   const text = /^Ready: \d+ public records from commit [0-9a-f]{7}\.$/;
   await expect(page.locator('#ask-status')).toHaveText(text);
 }
@@ -218,8 +220,15 @@ test('every line of assets/ask.js and assets/core.js runs, failures included', a
   );
   await measured(async () => {
     await page.goto('./');
+    await expect(status).toHaveText(/load when you do\./);
+    await question.fill('zebra');
+    await question.press('Enter');
     await expect(status).toHaveText('Ask SIG could not load: api/knowledge.json answered HTTP 404');
     await expect(page.getByRole('button', { name: 'Ask' })).toBeDisabled();
+    expect(await agentSubmit(page, 'zebra')).toEqual({
+      question: 'zebra',
+      error: 'Ask SIG could not load: api/knowledge.json answered HTTP 404',
+    });
   });
 
   check(4);

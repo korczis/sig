@@ -138,7 +138,7 @@
       </form>
     </div>
     <p id="ask-status" role="status" class="mx-auto mt-8 max-w-3xl text-center text-base font-medium text-heading">
-      Loading the public records…
+      Ask a question: SIG's core and its public records load when you do.
     </p>
     <div id="ask-answer" class="mx-auto mt-8 max-w-3xl" hidden></div>
     <ol id="ask-results" class="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2" aria-label="Cited records"></ol>
@@ -374,7 +374,8 @@
         data-chart
         role="img"
         aria-label="The existence matrix: a row per feature and a column per surface, each cell ok, n/a or gap. Each feature's card below lists the same states as text."
-        class="h-96 w-full"
+        class="w-full rounded-base bg-neutral-secondary-soft"
+        style="height: {{matrix_height}}px"
       ></div>
       <p id="matrix-status" class="mt-2 text-base text-body">Loading the matrix…</p>
     </figure>
