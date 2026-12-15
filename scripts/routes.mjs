@@ -184,6 +184,25 @@ const list = (v) => (Array.isArray(v) ? v : v === null || v === undefined ? [] :
 const code = (items) => list(items).map((c) => ({ code: String(c) }));
 const or = (nodes) => (nodes.length ? nodes : [{ text: 'none' }]);
 const stated = (value, node) => (value === undefined ? [{ text: 'not stated' }] : [node]);
+
+/** Where a plan record stands, as the plan records it: done, started, or open. */
+export function progress(m) {
+  if (m.completed_at)
+    return { badge: `done ${String(m.completed_at).slice(0, 10)}`, tone: 'success' };
+  if (m.started_at) return { badge: 'started', tone: 'warning' };
+  return { badge: 'open', tone: 'gray' };
+}
+
+/** The evidence a plan record holds: what it covers, what it showed, its run and its commit. */
+export function evidence(m) {
+  return list(m.evidence).map((ev) => [
+    { text: `${ev.covers}: ${ev.result}` },
+    ...(/^https:\/\//.test(ev.artifact ?? '')
+      ? [{ text: ' (' }, { url: ev.artifact, text: 'the run' }, { text: ')' }]
+      : []),
+    ...(ev.commit ? [{ text: ' at ' }, { code: String(ev.commit).slice(0, 7) }] : []),
+  ]);
+}
 const sourceUrl = (path, commit) => `${SOURCE}/blob/${commit}/${path}`;
 
 /** The pages of the site, the entity index and the one link function. */
@@ -236,7 +255,7 @@ export function site(data) {
       date: m.created_at,
       order: m.order,
       text: `${m.title} ${m.problem ?? ''} ${m.outcome ?? ''}`,
-      badges: m.priority ? [{ badge: m.priority, tone: 'gray' }] : [],
+      badges: [progress(m), ...(m.priority ? [{ badge: m.priority, tone: 'gray' }] : [])],
       plan: m,
     });
   }
@@ -250,7 +269,7 @@ export function site(data) {
       description: describe(m.objective ?? m.title, `An issue of the plan ${OF_SIG}`),
       date: m.created_at,
       text: `${m.title} ${m.objective ?? ''}`,
-      badges: m.priority ? [{ badge: m.priority, tone: 'gray' }] : [],
+      badges: [progress(m), ...(m.priority ? [{ badge: m.priority, tone: 'gray' }] : [])],
       plan: m,
     });
   }
@@ -399,6 +418,7 @@ export function site(data) {
     } else if (e.kind === 'milestone') {
       const m = e.plan;
       e.facts = [
+        { label: 'Status', value: [progress(m)] },
         { label: 'Order', value: [{ text: String(m.order) }] },
         { label: 'Priority', value: stated(m.priority, { badge: m.priority, tone: 'gray' }) },
         { label: 'Depends on', value: or(refs('milestone', m.depends_on)) },
@@ -417,6 +437,7 @@ export function site(data) {
           title: 'Validation',
           items: list(m.validation).map((t) => [{ code: t }]),
         },
+        { component: 'list', title: 'Evidence', items: evidence(m) },
         entityList(
           'Issues of this milestone',
           all.filter((x) => x.kind === 'issue' && x.plan.milestone === e.id).map((x) => x.key),
@@ -425,6 +446,7 @@ export function site(data) {
     } else if (e.kind === 'issue') {
       const m = e.plan;
       e.facts = [
+        { label: 'Status', value: [progress(m)] },
         { label: 'Milestone', value: refs('milestone', m.milestone) },
         { label: 'Priority', value: stated(m.priority, { badge: m.priority, tone: 'gray' }) },
         { label: 'Profile', value: stated(m.profile, { code: m.profile }) },
@@ -445,6 +467,7 @@ export function site(data) {
           title: 'Validation',
           items: list(m.validation).map((t) => [{ code: t }]),
         },
+        { component: 'list', title: 'Evidence', items: evidence(m) },
         entityList(
           'Issues that depend on it',
           all

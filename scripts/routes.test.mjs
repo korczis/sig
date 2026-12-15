@@ -166,20 +166,50 @@ test('each kind is composed of its facts and sections, every mention a link or p
   const m1 = e('milestone:M001');
   assert.deepEqual(
     m1.facts.map((f) => f.value[0]),
-    [{ text: '1' }, { badge: 'p1', tone: 'gray' }, { text: 'none' }, { text: '2026-12-10' }],
+    [
+      { badge: 'open', tone: 'gray' },
+      { text: '1' },
+      { badge: 'p1', tone: 'gray' },
+      { text: 'none' },
+      { text: '2026-12-10' },
+    ],
   );
   assert.deepEqual(m1.sections.at(-1).keys, ['issue:I001']);
   const m2 = e('milestone:M002');
   assert.equal(m2.sections[0].component, 'list', 'no outcome, no lead');
-  assert.deepEqual(m2.facts[1].value, [{ text: 'not stated' }]);
-  assert.deepEqual(m2.facts[2].value, [{ key: 'milestone:M001' }]);
+  assert.deepEqual(m2.facts[2].value, [{ text: 'not stated' }]);
+  assert.deepEqual(m2.facts[3].value, [{ key: 'milestone:M001' }]);
   const i1 = e('issue:I001');
   assert.deepEqual(i1.sections[0], { component: 'lead', text: i1.plan.objective });
   assert.deepEqual(i1.sections.at(-1).keys, ['issue:I002'], 'the issues that depend on it');
+  assert.deepEqual(i1.badges, [
+    { badge: 'done 2026-12-14', tone: 'success' },
+    { badge: 'p1', tone: 'gray' },
+  ]);
+  assert.deepEqual(i1.sections.at(-2), {
+    component: 'list',
+    title: 'Evidence',
+    items: [
+      [
+        { text: 'acceptance: the suite passed' },
+        { text: ' (' },
+        { url: 'https://github.com/korczis/sig/actions/runs/1', text: 'the run' },
+        { text: ')' },
+        { text: ' at ' },
+        { code: '789dff3' },
+      ],
+    ],
+  });
   const i2 = e('issue:I002');
-  assert.deepEqual(i2.facts[1].value, [{ text: 'not stated' }]);
-  assert.deepEqual(i2.facts[3].value, [{ key: 'issue:I001' }]);
-  assert.deepEqual(i2.facts[4].value, [{ text: 'none' }], 'no scope');
+  assert.deepEqual(i2.facts[0].value, [{ badge: 'started', tone: 'warning' }]);
+  assert.deepEqual(i2.facts[2].value, [{ text: 'not stated' }]);
+  assert.deepEqual(i2.facts[4].value, [{ key: 'issue:I001' }]);
+  assert.deepEqual(i2.facts[5].value, [{ text: 'none' }], 'no scope');
+  assert.deepEqual(
+    i2.sections.at(-2).items,
+    [[{ text: 'acceptance: a local run' }]],
+    'no https run',
+  );
   assert.deepEqual(i2.sections[0], { component: 'list', title: 'Why', items: [[]] });
   const adr1 = e('adr:adr-0001');
   assert.deepEqual(adr1.facts[0].value, [{ badge: 'accepted', tone: 'brand' }]);

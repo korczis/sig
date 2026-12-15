@@ -5,8 +5,9 @@
 //   key: scalar                     "double quoted" (JSON escapes), 'single quoted', or bare
 //   key: [a, "b"]                   a flow list of scalars
 //   key: { id: x, requires: [a] }   a flow map of scalars and flow lists
-//   key:                            then, indented, `- item` lines (a block list of scalars or
-//                                   flow maps) or `k: v` lines (a map of scalars, one level)
+//   key:                            then, indented, `- item` lines (a block list of scalars, flow
+//                                   maps, or maps whose `- k: v` line deeper `k: v` lines continue)
+//                                   or `k: v` lines (a map of scalars, one level)
 // Comments are whole lines starting with `#`, or ` # ...` after an unquoted value.
 // Node and the browser; scripts/routes.mjs reads the records with it.
 
@@ -89,13 +90,18 @@ export function parse(text, file = 'yaml') {
     if (item) {
       if (out[open] === null) out[open] = [];
       if (!Array.isArray(out[open])) refuse(where, `a list item in the map ${open}`);
-      out[open].push(value(item[1], where));
+      // `- key: value` opens a map, which the deeper `key: value` lines below it continue.
+      const pair = /^[A-Za-z_][\w.-]*\s*:(\s|$)/.test(item[1]);
+      out[open].push(pair ? Object.fromEntries([entry(item[1], where)]) : value(item[1], where));
       return;
     }
     if (out[open] === null) out[open] = {};
-    if (Array.isArray(out[open])) refuse(where, `a map entry in the list ${open}`);
+    const target = Array.isArray(out[open]) ? out[open].at(-1) : out[open];
+    if (target === null || typeof target !== 'object' || Array.isArray(target)) {
+      refuse(where, `a map entry in the list ${open}`);
+    }
     const [key, v] = entry(line, where);
-    out[open][key] = v;
+    target[key] = v;
   });
   return out;
 }

@@ -90,6 +90,14 @@ acceptance_criteria:
 validation:
   - "just site-check"
 created_at: "2026-12-12"
+started_at: 2026-12-13T10:00:00Z
+completed_at: 2026-12-14T10:00:00Z
+evidence:
+  - covers: "acceptance"
+    type: ci
+    result: "the suite passed"
+    artifact: "https://github.com/korczis/sig/actions/runs/1"
+    commit: 789dff36882813a127eb4dd2f746751021f40471
 `;
 const ISSUE_2 = `id: "I002"
 milestone: "M002"
@@ -97,6 +105,10 @@ title: "The second issue, which has a title long enough to be a description by i
 profile: "implementation"
 depends_on: ["I001"]
 created_at: "2026-12-13"
+started_at: 2026-12-14T09:00:00Z
+evidence:
+  - covers: "acceptance"
+    result: "a local run"
 `;
 
 const record = (id, kind, path, title, summary, text) => ({ id, kind, title, summary, text, path });

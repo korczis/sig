@@ -2,8 +2,13 @@
 // YAML subset of SIG's plan, intents and front matter is read exactly, and anything else is an
 // error that names its line.
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { frontMatter, parse, value } from './yaml.mjs';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 test('scalars, flow lists and flow maps read as they are written', () => {
   assert.equal(value('"a \\"quoted\\" one"'), 'a "quoted" one');
@@ -58,6 +63,34 @@ test('a document reads its keys, block lists of scalars and maps, and one-level 
     depends_on: ['M003'],
   });
   assert.deepEqual(parse('a: 1'), { a: 1 }, 'the file name defaults');
+});
+
+test('a block list of maps, as the plan records its evidence', () => {
+  const doc = parse(
+    [
+      'evidence:',
+      '  - covers: "acceptance"',
+      '    type: ci',
+      '    commit: 789dff3',
+      '  - covers: "other"',
+      'updated_at: 2026-12-15T11:24:01Z',
+    ].join('\n'),
+  );
+  assert.deepEqual(doc, {
+    evidence: [{ covers: 'acceptance', type: 'ci', commit: '789dff3' }, { covers: 'other' }],
+    updated_at: '2026-12-15T11:24:01Z',
+  });
+  assert.throws(() => parse('a:\n  - [x]\n  b: 1\n', 'f'), /f:3: a map entry in the list a/);
+});
+
+test('every plan record and intent of this repository reads', () => {
+  const dirs = ['.ai/repo/project/issues', '.ai/repo/project/milestones', 'share/intents'];
+  for (const dir of dirs) {
+    for (const f of readdirSync(join(ROOT, dir)).filter((x) => x.endsWith('.yaml'))) {
+      const doc = parse(readFileSync(join(ROOT, dir, f), 'utf8'), `${dir}/${f}`);
+      assert.ok(doc.id ?? doc.kind, f);
+    }
+  }
 });
 
 test('front matter is read from a Markdown record, and is {} without one', () => {
