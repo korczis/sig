@@ -24,6 +24,8 @@ order: 100
   mints the JIT configs on the x86_64 host, which has the login, and passes them to the arm64
   host".
 - **Answer, verbatim:** "all of above".
+- **Confirmed directly:** the owner wrote the same answer, "all of above", in this window
+  too (session 1650f8c5, 2026-12-15, about 18:35 UTC), right after the options were reported.
 
 ## What it decides
 
