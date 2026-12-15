@@ -5,7 +5,7 @@ kind: feature
 title: sig mcp serves the knowledge tools over stdio, bounded by the audience
 short_title: MCP server
 headline: An AI client asks SIG over MCP and gets only what its declared audience may see.
-summary: "sig mcp is a stdio JSON-RPC 2.0 MCP server with the tools know_search, know_ask and know_layers; the session is bounded by the audience given at start (default public), and a call naming another audience is refused."
+summary: "sig mcp is a stdio JSON-RPC 2.0 MCP server with the knowledge tools know_search, know_ask and know_layers and the read-only record tools dev_registry, evidence_read, intent_steps and intent_drafts; the session is bounded by the audience given at start (default public), and a call naming another audience is refused."
 status: stable
 weight: 38
 docs: [README.md]
