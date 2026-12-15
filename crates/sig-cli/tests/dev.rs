@@ -653,6 +653,23 @@ fn c14_capability_verification_is_never_inferred() {
         "repository:b",
         "the repository comes last"
     );
+    // the verification of a repository is evidence that names it, with its domain beside it
+    let verified: Vec<Value> = std::fs::read_dir(fx.home.join("evidence"))
+        .unwrap()
+        .flat_map(|e| {
+            std::fs::read_to_string(e.unwrap().path())
+                .unwrap()
+                .lines()
+                .map(json)
+                .collect::<Vec<_>>()
+        })
+        .filter(|l| l["step"] == "dev.verify")
+        .collect();
+    assert_eq!(verified.len(), 1, "{verified:?}");
+    assert_eq!(
+        (&verified[0]["repo"], &verified[0]["domain"]),
+        (&Value::from("b"), &Value::from("personal"))
+    );
     let after = registry(&fx);
     assert_eq!(
         after["body"]["capabilities"]["command:direnv"]["status"],

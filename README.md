@@ -110,6 +110,12 @@ of its right-hand side (literal, reference, command, empty), a remote URL loses 
   cannot resolve is refused, and nothing runs when a grant fails.
 - **AlgoGlyph** orders verification over the capability dependency graph; the order is
   re-checked by `sig_core::plan::verify`, and a cycle is reported, not broken.
+- **Evidence names a repository with its domain:** the `dev.activate` line (repository,
+  tenant, command, grant names) and the `dev.verify` line of one repository carry the
+  repository's `domain` from the `knowledge.domains` rules of the private config (a repository
+  a client rule matches is that client's), or `null` without a config. `sig mcp`'s
+  `evidence_read` judges a run by it: a client's run reaches no other audience, and a line
+  without a declared domain none at all. The `dev.scan` line names no repository (counts only).
 - **wasm32:** the `.envrc` reader is also the core's `dev.envrc` operation.
 
 The private overlay `$SIG_HOME/dev/federation.yaml` adds tenants and grants; lists are
