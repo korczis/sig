@@ -1,6 +1,7 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this
+repository.
 
 SIG is the owner's private receptionist: it answers people about the owner and the owner's
 projects from the Majordomus `.ai/` layers of the owner's repositories, keeps public, personal
@@ -9,6 +10,9 @@ pure and also wasm32; `crates/sig-cli`, the `sig` host) with behaviour as data p
 `share/`. `README.md` says how it works; ADR 0006 under `.ai/repo/adrs/` says what it is.
 
 - `just verify`: cargo fmt, clippy `-D warnings`, the tests, and the wasm32 proof in Node.
+- `just gates`: every gate that needs no build (`.ai/repo/ci/gates.yaml`), each with its
+  self-test; `just readme` rewrites the derived regions of the public Markdown (figures, tables,
+  counts), which the pre-commit hook and the gate `readme` refuse when stale.
 - `just site-check`: the GitHub Pages page (`site/`, `scripts/site.sh`) built and checked by
   the Playwright suite in `e2e/`. Node comes from `.node-version`, Rust from `.tool-versions`.
 - CI is `.github/workflows/ci.yml`; `pages.yml` deploys `main` to https://korczis.github.io/sig/

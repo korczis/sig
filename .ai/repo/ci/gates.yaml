@@ -78,6 +78,16 @@ gates:
     job: gates
     runs: bash scripts/gates/docs.sh --self-test
     summary: the docs gate refuses a planted undocumented command and a planted broken link
+  # Owner order 2026-12-15: the public Markdown is derived from the data and current with every
+  # change; the pre-commit hook runs the same check when Markdown or the data it reads is staged.
+  - id: readme
+    job: gates
+    runs: node scripts/readme.mjs --check
+    summary: every derived region of the public Markdown (the figures, tables and counts scripts/readme.mjs writes from the repository's data; `just readme` rewrites them) is current, and a table marked with a set of names (the MCP tools, the WebMCP tools, the API files) names exactly that set
+  - id: readme-self-test
+    job: gates
+    runs: node scripts/readme.mjs --self-test
+    summary: the readme check refuses a hand edit inside a region, an unknown region, a region without its end, a plan issue not yet derived and a tool table that misses a tool, and a rewrite makes a stale tree current, in a temporary copy of the tree
   - id: published-test
     job: gates
     runs: bash scripts/gates/published.test.sh
@@ -93,4 +103,4 @@ gates:
 classes:
   - id: everything
     paths: ['**']
-    gates: [rust, wasm, site, privacy, privacy-self-test, existence, existence-self-test, coverage, coverage-self-test, docs, docs-self-test, published-test, delivery, delivery-self-test, ci-runs-once, ci-runs-once-self-test, rules-resolve, rules-resolve-self-test]
+    gates: [rust, wasm, site, privacy, privacy-self-test, existence, existence-self-test, coverage, coverage-self-test, docs, docs-self-test, published-test, delivery, delivery-self-test, ci-runs-once, ci-runs-once-self-test, rules-resolve, rules-resolve-self-test, readme, readme-self-test]
