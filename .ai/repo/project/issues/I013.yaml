@@ -18,3 +18,15 @@ validation:
 evidence_required:
   - "acceptance"
 created_at: "2026-12-11"
+started_at: 2026-12-15T11:23:25Z
+started_event: sha256:dbb747031ee3e89c639b7cf244ea3e1d41902efe2b26bb13ccb71ba1b5d37b61
+updated_at: 2026-12-15T11:23:27Z
+completed_at: 2026-12-15T11:23:27Z
+completed_event: sha256:b5e4a06bb6b813e2a3a9cfeb374169c6f1a5a822adefc8f44f39ebb251892ac9
+evidence:
+  - covers: "acceptance"
+    type: test
+    command: "node scripts/gates/existence.mjs --self-test && node scripts/gates/existence.mjs"
+    result: "self-test 8/8; 14 features, 3 gaps (owned by I016), 0 errors at 789dff36882813a127eb4dd2f746751021f40471"
+    commit: 789dff36882813a127eb4dd2f746751021f40471
+    recorded_at: 2026-12-15T11:23:26Z

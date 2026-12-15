@@ -18,3 +18,15 @@ validation:
 evidence_required:
   - "acceptance"
 created_at: "2026-12-11"
+started_at: 2026-12-15T11:23:30Z
+started_event: sha256:10cb94a8d79efcb9cf1d954072bd508595583ca4185af18f89f44d6210257497
+updated_at: 2026-12-15T11:23:32Z
+completed_at: 2026-12-15T11:23:32Z
+completed_event: sha256:b057000be9def48f1f869051e083f0db0f01f9b6dbef933d195b4f7c300b16e5
+evidence:
+  - covers: "acceptance"
+    type: test
+    command: "bash scripts/gates/docs.sh --self-test"
+    result: "exit 0 at 789dff36882813a127eb4dd2f746751021f40471; CI Gates job green"
+    commit: 789dff36882813a127eb4dd2f746751021f40471
+    recorded_at: 2026-12-15T11:23:31Z

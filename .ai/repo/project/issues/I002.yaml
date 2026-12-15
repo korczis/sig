@@ -19,3 +19,15 @@ validation:
 evidence_required:
   - "acceptance"
 created_at: "2026-12-11"
+started_at: 2026-12-15T11:22:47Z
+started_event: sha256:ba3ac0940c930c26b443c05e881edd94b512517feb2c8972e8fa3b7347157fae
+updated_at: 2026-12-15T11:22:49Z
+completed_at: 2026-12-15T11:22:49Z
+completed_event: sha256:78f6a37d80256d6fc11a99276455a75622a7c27b900208e15ce8b14caaf551fb
+evidence:
+  - covers: "acceptance"
+    type: test
+    command: "bash scripts/gates/published.test.sh"
+    result: "exit 0 at 789dff36882813a127eb4dd2f746751021f40471; policy lists publication_current"
+    commit: 789dff36882813a127eb4dd2f746751021f40471
+    recorded_at: 2026-12-15T11:22:48Z

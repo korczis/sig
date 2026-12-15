@@ -17,3 +17,15 @@ validation:
 evidence_required:
   - "acceptance"
 created_at: "2026-12-11"
+started_at: 2026-12-15T11:22:50Z
+started_event: sha256:f9fd288b8a129e305e1b8fb2356d6924be1d9c34a41798dd46b7215d9f879f70
+updated_at: 2026-12-15T11:22:53Z
+completed_at: 2026-12-15T11:22:53Z
+completed_event: sha256:66178b4f0967659d60b3da6cac43f4dff33daa2316980e13d4b6d1500f7c38a7
+evidence:
+  - covers: "acceptance"
+    type: test
+    command: "majordomus doctor; git -C ~/dev/sig config core.hooksPath"
+    result: "doctor: 0 failure(s) at 789dff36882813a127eb4dd2f746751021f40471; primary clone core.hooksPath=.githooks (set by the owner 2026-12-14)"
+    commit: 789dff36882813a127eb4dd2f746751021f40471
+    recorded_at: 2026-12-15T11:22:52Z

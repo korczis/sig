@@ -15,3 +15,12 @@ evidence_required:
   - "milestone_verified"
 depends_on: ["M002"]
 created_at: "2026-12-11"
+updated_at: 2026-12-15T11:23:21Z
+evidence:
+  - covers: "milestone_verified"
+    type: ci
+    command: "majordomus plan status --milestone M003"
+    result: "I007-I009 done at 789dff36882813a127eb4dd2f746751021f40471"
+    artifact: "https://github.com/korczis/sig/actions/runs/49509199925"
+    commit: 789dff36882813a127eb4dd2f746751021f40471
+    recorded_at: 2026-12-15T11:23:21Z

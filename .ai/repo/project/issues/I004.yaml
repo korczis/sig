@@ -17,3 +17,16 @@ validation:
 evidence_required:
   - "acceptance"
 created_at: "2026-12-11"
+started_at: 2026-12-15T11:23:08Z
+started_event: sha256:6c05392b225e16107f06e6ab3081f456846e69d85e9694b3d567dd7b7f667d03
+updated_at: 2026-12-15T11:23:11Z
+completed_at: 2026-12-15T11:23:11Z
+completed_event: sha256:068d286e980b175a9863cbf7ac1deba1be764cf5b1a1c10534d430178a169ba5
+evidence:
+  - covers: "acceptance"
+    type: ci
+    command: "just verify (CI Rust, Coverage, wasm32 jobs)"
+    result: "CI on 789dff36882813a127eb4dd2f746751021f40471 green: Rust (fmt, clippy, tests), Coverage, wasm32 module"
+    artifact: "https://github.com/korczis/sig/actions/runs/49509199925"
+    commit: 789dff36882813a127eb4dd2f746751021f40471
+    recorded_at: 2026-12-15T11:23:09Z
