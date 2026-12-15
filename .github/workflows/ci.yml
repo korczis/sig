@@ -189,6 +189,8 @@ jobs:
         run: bash scripts/gates/coverage.sh --self-test
       - name: Publication gate answers 10, 0 and 12 (local origin, production and gh)
         run: bash scripts/gates/published.test.sh
+      - name: Every job routes through the runner choice (ADR 0007), and the runner's self-test
+        run: bash scripts/runner.sh --self-test
       - name: Install majordomus (pinned; the installer verifies the SHA-256 of the release)
         run: |
           curl -fsSL https://majordomus.dev/install.sh | sh -s -- --version "$MAJORDOMUS_VERSION"

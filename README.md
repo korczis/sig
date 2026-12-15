@@ -297,6 +297,18 @@ fact's file and the personal and client layers refused, and a question only a re
 answers failing the run. A machine without those capabilities skips them and prints why; the
 answering host functions are also unit-tested in `crates/sig-cli/src/run.rs` without them.
 
+### CI runner
+
+Every job's `runs-on` is one expression (ADR 0007): while the repository variable
+`SIG_RUNNER` names a label (`sig-ci`), CI, the deploy and the production check run on sig's
+self-hosted runner; a pull request from a fork, and every job while the variable is unset, runs
+on GitHub-hosted `ubuntu-latest`. `scripts/runner.sh` runs on the host: `build` makes the image
+(`ci/runner/Dockerfile`: GitHub's runner image, a C toolchain and the Rust of
+`.tool-versions`), `serve` gives each job a one-time JIT runner in a fresh container under the
+host name `sig-ci` (3 CPUs, 6 GB), `install` keeps `serve` running as a systemd user unit, and
+`status` and `uninstall` do what they say. `bash scripts/runner.sh --self-test` runs in the
+`gates` job.
+
 ### Gates
 
 Every gate lives in `scripts/gates/`, is modelled in `.ai/repo/ci/gates.yaml` and runs in

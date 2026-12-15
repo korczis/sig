@@ -29,6 +29,11 @@ gates:
     job: gates
     runs: bash scripts/gates/delivery.sh
     summary: every plan issue whose status is DONE reads as merged, released or deployed in `majordomus plan delivery --at HEAD`, unless scripts/gates/delivery-baseline.json lists it, which may only shrink
+  # ADR 0007: one runs-on expression chooses the self-hosted runner, never for a fork.
+  - id: runner-self-test
+    job: gates
+    runs: bash scripts/runner.sh --self-test
+    summary: the runner image is tagged by its pins, a JIT request names every label a job asks for, a missing Rust pin is refused, and no workflow job is pinned past the runs-on expression
   - id: delivery-self-test
     job: gates
     runs: bash scripts/gates/delivery.sh --self-test
@@ -84,4 +89,10 @@ gates:
 classes:
   - id: everything
     paths: ['**']
+<<<<<<< HEAD
     gates: [rust, wasm, site, privacy, privacy-self-test, existence, existence-self-test, coverage, coverage-self-test, docs, docs-self-test, published-test, delivery, delivery-self-test, ci-runs-once, ci-runs-once-self-test]
+||||||| parent of cb063a3 (docs(adr): 0007, trusted CI and deploys on a self-hosted runner; wire its self-test)
+    gates: [rust, wasm, site, privacy, privacy-self-test, existence, existence-self-test, coverage, coverage-self-test, docs, docs-self-test, published-test, delivery, delivery-self-test]
+=======
+    gates: [rust, wasm, site, privacy, privacy-self-test, existence, existence-self-test, coverage, coverage-self-test, docs, docs-self-test, published-test, delivery, delivery-self-test, runner-self-test]
+>>>>>>> cb063a3 (docs(adr): 0007, trusted CI and deploys on a self-hosted runner; wire its self-test)

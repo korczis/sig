@@ -78,6 +78,7 @@ gates:
     bash scripts/gates/docs.sh --self-test
     bash scripts/gates/coverage.sh --self-test
     bash scripts/gates/published.test.sh
+    bash scripts/runner.sh --self-test
     bash scripts/gates/delivery.sh
     bash scripts/gates/delivery.sh --self-test
     python3 scripts/gates/ci-runs-once.py --worktree .
