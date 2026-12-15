@@ -109,7 +109,9 @@ export function writeCards(pages, commit, dir, bin = 'rsvg-convert') {
     const r = spawnSync(bin, ['-w', String(WIDTH), '-h', String(HEIGHT), '-f', 'png', '-o', file], {
       input: card(p, commit),
     });
-    if (r.error) {
+    // A renderer that never started has no status; one that exited before reading its input
+    // (EPIPE) did run, and its exit status says whether it refused the card.
+    if (r.error && r.status === null) {
       throw new Error(
         `og: ${bin} could not run (${r.error.code}): install librsvg ` +
           '(brew install librsvg, apt-get install librsvg2-bin)',
