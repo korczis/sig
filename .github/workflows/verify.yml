@@ -36,10 +36,16 @@ on:
 permissions:
   contents: read
 
+# Every job runs where `runs-on` routes it (ADR 0007): on sig's self-hosted runner when the
+# repository variable SIG_RUNNER names its label, except a pull request from a fork, which
+# stays on GitHub-hosted runners with every job when the variable is unset.
 jobs:
   verify:
     name: Verify production
-    runs-on: ubuntu-latest
+    runs-on: >-
+      ${{ (vars.SIG_RUNNER && (github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.full_name == github.repository))
+      && vars.SIG_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 45
     env:
       EXPECTED_SHA: ${{ inputs.sha }}
@@ -55,7 +61,7 @@ jobs:
       - name: Production serves the commit
         run: |
           case "$BASE_URL" in */) ;; *) BASE_URL="$BASE_URL/" ;; esac
-          echo "$EXPECTED_SHA" | grep -Eqx '[0-9a-f]{40}' \
+          grep -Eqx '[0-9a-f]{40}' <<<"$EXPECTED_SHA" \
             || { echo "::error::sha must be a 40-hex commit, got '$EXPECTED_SHA'"; exit 1; }
           for attempt in $(seq 1 40); do
             served="$(curl -fsS "${BASE_URL}revision.txt?nocache=${EXPECTED_SHA}-${attempt}" \

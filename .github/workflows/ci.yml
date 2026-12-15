@@ -24,13 +24,19 @@ env:
   LANG: C.UTF-8
   LC_ALL: C.UTF-8
 
+# Every job runs where `runs-on` routes it (ADR 0007): on sig's self-hosted runner when the
+# repository variable SIG_RUNNER names its label, except a pull request from a fork, which
+# stays on GitHub-hosted runners with every job when the variable is unset.
 jobs:
   # The Rust workspace (crates/sig-core, crates/sig-cli). The end-to-end tests in
   # crates/sig-cli/tests/e2e.rs need the majordomus CLI and an AlgoGlyph install, which a hosted
   # runner has neither of; they skip with the reason printed.
   rust:
     name: Rust (fmt, clippy, tests)
-    runs-on: ubuntu-latest
+    runs-on: >-
+      ${{ (vars.SIG_RUNNER && (github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.full_name == github.repository))
+      && vars.SIG_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -62,7 +68,10 @@ jobs:
   # tests (scripts/wasm.sh, scripts/wasm-check.mjs).
   wasm:
     name: wasm32 module
-    runs-on: ubuntu-latest
+    runs-on: >-
+      ${{ (vars.SIG_RUNNER && (github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.full_name == github.repository))
+      && vars.SIG_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
@@ -94,7 +103,10 @@ jobs:
   # tests skip here as in the rust job, so the floors are what a hosted runner measures.
   coverage:
     name: Coverage (cargo llvm-cov, a floor per crate)
-    runs-on: ubuntu-latest
+    runs-on: >-
+      ${{ (vars.SIG_RUNNER && (github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.full_name == github.repository))
+      && vars.SIG_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -146,7 +158,10 @@ jobs:
   # delivery gate (rule project.landed-work-names-its-issue), which asks the pinned majordomus.
   gates:
     name: Gates (existence, docs, delivery, self-tests)
-    runs-on: ubuntu-latest
+    runs-on: >-
+      ${{ (vars.SIG_RUNNER && (github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.full_name == github.repository))
+      && vars.SIG_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 10
     env:
       MAJORDOMUS_VERSION: v1.5.0
@@ -200,7 +215,10 @@ jobs:
   # (heatmap, filters, dark mode) and the WebMCP tools, with V8 coverage of every page script.
   site:
     name: Site (build, API, Playwright)
-    runs-on: ubuntu-latest
+    runs-on: >-
+      ${{ (vars.SIG_RUNNER && (github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.full_name == github.repository))
+      && vars.SIG_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -287,7 +305,10 @@ jobs:
   # a leak at HEAD and an unrelated history.
   privacy:
     name: Privacy (gitleaks, full history)
-    runs-on: ubuntu-latest
+    runs-on: >-
+      ${{ (vars.SIG_RUNNER && (github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.full_name == github.repository))
+      && vars.SIG_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 10
     env:
       GITLEAKS_VERSION: 8.30.1
