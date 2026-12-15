@@ -56,6 +56,9 @@ test('a prebuilt preview builds the page from the records it was given', () => {
   assert.deepEqual(file('assets/sig_core.wasm'), WASM);
   assert.equal(JSON.parse(file('api/knowledge.json')).commit, BUILT);
   assert.equal(JSON.parse(file('api/projects.json')).projects.length, 4, 'from the fixture');
+  const mcp = JSON.parse(file('api/mcp.json'));
+  assert.equal(mcp.commit, BUILT, 'the MCP tools are labelled with the commit of the build');
+  assert.ok(mcp.tools.length > 0, 'read from the server source of the tree');
   for (const f of [
     'api/features.json',
     'api/webmcp.json',

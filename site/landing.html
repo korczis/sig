@@ -213,11 +213,8 @@
         </div>
         <h3 class="mb-2 text-xl font-bold text-heading">MCP, on the owner's machine</h3>
         <p class="text-base leading-7 text-body">
-          <code class="font-mono text-heading">sig mcp</code> serves
-          <code class="font-mono text-heading">know_search</code>,
-          <code class="font-mono text-heading">know_ask</code> and
-          <code class="font-mono text-heading">know_layers</code> to AI clients over stdio, bounded by
-          the audience the client declares.
+          <code class="font-mono text-heading">sig mcp</code> serves {{mcp_list}} to AI clients
+          over stdio, bounded by the audience the client declares.
         </p>
       </li>
       <li>
@@ -572,17 +569,32 @@
       </div>
       <div id="panel-mcp" role="tabpanel" aria-labelledby="tab-mcp" tabindex="0" x-show="is('mcp')" x-cloak class="min-w-0 rounded-base border border-default bg-neutral-primary-soft p-5 shadow-xs sm:p-6">
         <h3 class="mb-2 text-xl font-bold text-heading">MCP on the owner's machine</h3>
-        <p class="text-base leading-7 text-body">
-          <code class="font-mono text-heading">sig mcp</code> answers an MCP client over stdio with the
-          tools <code class="font-mono text-heading">know_search</code>,
-          <code class="font-mono text-heading">know_ask</code> and
-          <code class="font-mono text-heading">know_layers</code> over the owner's whole knowledge
-          base, bounded by the audience the client declares
-          (<code class="font-mono text-heading">public</code> unless named). The browser's
-          <code class="font-mono text-heading">know_search</code> and
-          <code class="font-mono text-heading">know_ask</code> are the same core over the public
-          records only.
+        <p class="mb-4 text-base leading-7 text-body">
+          <code class="font-mono text-heading">sig mcp</code> answers an MCP client over stdio with
+          {{mcp_count}} read-only tools over the owner's whole knowledge base and records, bounded by
+          the audience the client declares
+          (<code class="font-mono text-heading">public</code> unless named). The list is read from
+          <a class="font-medium text-fg-brand underline-offset-2 hover:underline" href="{{mcp_source}}">the server's source</a>
+          when the page is built and published as
+          <a class="font-medium text-fg-brand underline-offset-2 hover:underline" href="api/mcp.json">api/mcp.json</a>.
+          Ask SIG and the WebMCP tools in your browser are the same core over the public records
+          only.
         </p>
+        <div class="overflow-x-auto rounded-base border border-default" tabindex="0" role="region" aria-label="The MCP tools of sig mcp">
+          <table class="w-full text-start text-base text-body">
+            <caption class="sr-only">The MCP tools of sig mcp</caption>
+            <thead class="border-b border-default bg-neutral-secondary-soft text-sm text-heading">
+              <tr>
+                <th scope="col" class="px-4 py-3 text-start font-medium">Tool</th>
+                <th scope="col" class="px-4 py-3 text-start font-medium">What it does</th>
+                <th scope="col" class="px-4 py-3 text-start font-medium">Arguments</th>
+              </tr>
+            </thead>
+            <tbody>
+              {{mcp_tools}}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   </div>

@@ -19,3 +19,16 @@ context, the decision, the alternatives rejected and the consequences. Nothing h
 generated and nothing is promoted here automatically: a decision recorded while working
 (`majordomus decision add`) stays in the checkout's local state until a person judges it
 durable enough to write down here.
+
+The decisions, read from each file's front matter (`scripts/readme.mjs`; `just readme` rewrites
+the index when a decision is added or its status changes):
+
+<!-- derived:begin adrs -->
+<!-- Derived by scripts/readme.mjs from .ai/repo/adrs; edit the data, then run `just readme`. -->
+| ADR | Decision | Status | Date |
+| --- | --- | --- | --- |
+| [0001](0001-sig-is-rust-wasm32-and-rhai-data-driven-integrating-majordom.md) | SIG is Rust, wasm32 and Rhai, data-driven, integrating Majordomus and AlgoGlyph through their own surfaces | proposed | 2026-12-10 |
+| [0002](0002-sig-dev-federation-a-read-only-capability-registry-and-per-p.md) | SIG Dev Federation: a read-only capability registry and per-process activation, credentials never consolidated | proposed | 2026-12-10 |
+| [0003](0003-sig-moves-to-github-with-a-fresh-history-and-github-pages.md) | SIG moves to GitHub with a fresh history; GitHub Pages is the deploy target; GitLab is made private and archived | accepted | 2026-12-11 |
+| [0006](0006-sig-is-the-owner-s-receptionist-answering-from-the-ai-layers.md) | SIG is the owner's receptionist, answering from the .ai layers; the OSINT application moves to its own repository | accepted | 2026-12-11 |
+<!-- derived:end adrs -->

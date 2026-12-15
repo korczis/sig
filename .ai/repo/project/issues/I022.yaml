@@ -1,0 +1,21 @@
+id: "I022"
+milestone: "M005"
+title: "The self-hosted runner builds Rust from a cache on its own host"
+slug: "the-self-hosted-runner-builds-rust-from-a-cache-on-its-own-host"
+priority: "p2"
+profile: "implementation"
+objective: "Every job on sig's self-hosted runner (ADR 0007) restores a 2.6 GB cargo cache from GitHub at about 8 MB/s, over five minutes per Rust job, because each job gets a fresh container. Give the runner's containers a cache that lives on the host (a named volume for the cargo registry and an sccache directory, RUSTC_WRAPPER set only when the job runs there), keep coverage and the e2e skips identical to a hosted runner, and optionally let scripts/runner.sh serve run SIG_RUNNER_PARALLEL containers (default 1, within the host's limit of two heavy jobs)."
+why: "Measured on PR #24's run 49598863261 on 2026-12-15: the cache restore dominated the Rust job, and the run's six jobs ran one after another."
+scope:
+  - "scripts/runner.sh"
+  - "ci/runner"
+  - ".github/workflows"
+depends_on: []
+acceptance_criteria:
+  - "A second run of the same head on the runner restores no cache from GitHub for Rust and finishes its Rust job at least twice as fast as the first"
+  - "Coverage floors and the e2e skips read the same on the runner as on a hosted runner"
+validation:
+  - "bash scripts/runner.sh --self-test"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-15"

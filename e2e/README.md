@@ -13,15 +13,17 @@ Playwright checks of the site `scripts/site.sh` builds, at 1280 px and 390 px in
 - `tests/site.spec.ts`: the commit it names (`revision.txt`, `api/health.json`, the footer link),
   the landing's sections, the Pro marketing navbar collapsing under `lg` into Flowbite's collapse
   and opening and closing again at 390 px, the Explore dropdown, the sitemap footer, the
-  capabilities of "What SIG is now", `llms.txt` with every page, WCAG 2.2 AA and no sideways
-  scroll.
+  capabilities of "What SIG is now", the MCP view naming every tool of `api/mcp.json` (the tools
+  `sig mcp` serves, read from its source), `llms.txt` with every page and every tool, WCAG 2.2 AA
+  and no sideways scroll.
 - `tests/app.spec.ts`: Alpine is self-hosted and mounts on every page; the navbar's search finds
   a page and Enter opens it; a catalogue filters and sorts and keeps both in the address; the
   tabs follow the arrow keys and live in the address.
 - `tests/api.spec.ts` reads the static API as a client does: every path of `api/openapi.json` must
   answer JSON that its 200 response's schema accepts (ajv, JSON Schema 2020-12),
   `api/knowledge.json` must hold only this repository's public `.ai` layer at the served commit,
-  and `api/features.json`, `api/projects.json` and `api/webmcp.json` must agree with the build.
+  and `api/features.json`, `api/projects.json`, `api/webmcp.json` and `api/mcp.json` must agree
+  with the build.
 - `tests/ask.spec.ts` types a question into Ask SIG and requires cited records, each linked to its
   file and to its own page, the question in the address, WCAG 2.2 AA and no console error; an
   agent's submit of the declarative WebMCP form (`SubmitEvent.agentInvoked`, `respondWith()`)

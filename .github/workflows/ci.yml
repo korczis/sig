@@ -177,6 +177,10 @@ jobs:
         run: |
           test "v$(cat .node-version)" = "$(node --version)" \
             || { echo "node $(node --version) is not .node-version $(cat .node-version)"; exit 1; }
+      - name: Derived Markdown is current, and the check refuses a planted stale region
+        run: |
+          node scripts/readme.mjs --check
+          node scripts/readme.mjs --self-test
       - name: Existence matrix, against its baseline
         run: node scripts/gates/existence.mjs
       - name: Existence gate refuses a planted gap
@@ -209,6 +213,10 @@ jobs:
         run: |
           python3 scripts/gates/ci-runs-once.py --worktree .
           python3 scripts/gates/ci-runs-once.py --self-test
+      - name: Every rule dependency resolves (what majordomus doctor refuses), and the self-test
+        run: |
+          python3 scripts/gates/rules-resolve.py .
+          python3 scripts/gates/rules-resolve.py --self-test
 
   # The SIG page: built by scripts/site.sh exactly as pages.yml builds it (with api/, whose
   # knowledge.json `sig know` writes), then checked in a real browser by the same Playwright suite
