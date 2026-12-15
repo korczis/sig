@@ -14,8 +14,11 @@
 //!   `knowledge.domains` rules) flows to the audience;
 //! * `evidence_read {run?, limit?}`: `sig evidence <run>`, or the newest runs without one. The
 //!   evidence lives in the owner's private home, so it is in the `personal` domain, and a run is
-//!   read only when `personal` and every declared domain its lines name (outside `refused`)
-//!   flow to the audience;
+//!   read only when `personal` and every declared domain its lines name (outside `refused`, as
+//!   a value or a key) flow to the audience. A line that names a repository (`sig dev activate`,
+//!   `sig dev verify <repo>`) records its `domain` beside it, so a run that touched a client's
+//!   repository reaches no other audience, the owner's `personal` included; a line that names
+//!   a repository without a declared domain is refused to every audience;
 //! * `intent_steps {kind}`: the steps of an intent that `sig run` executes (`slack.proposal`),
 //!   each with its dependencies and Rhai function, and whether the declared order keeps them;
 //! * `intent_drafts {kind?, limit?}`: the unapproved drafts runs left in the ledger outbox
@@ -136,7 +139,9 @@ fn tools() -> Value {
          "description": "`sig evidence <run>` over MCP: every evidence line of one run, or \
             without `run` the newest runs with their line counts. Evidence is the owner's \
             private record (domain personal): a run is read only when personal and every \
-            domain its lines name flow to this session's audience; refused runs are counted.",
+            domain its lines name flow to this session's audience. A line naming a repository \
+            carries its domain, so a run in a client's repository reaches no other audience; \
+            refused runs are counted, a client by its class only.",
          "inputSchema": {"type": "object", "additionalProperties": false,
             "properties": {"run": {"type": "string",
                 "description": "A run id, as `sig run` or `sig dev scan` printed it."},
@@ -188,8 +193,9 @@ fn repo_domain(cfg: &Config, b: &ask::Bound, repo: &str) -> Result<String, (Stri
     }
 }
 
-/// Every string of `v` that names a declared domain, outside the `refused` lists (a refusal
-/// names what was not read, by class).
+/// Every string and every object key of `v` that names a declared domain, outside the
+/// `refused` lists (a refusal names what was not read, by class). A key counts: a count by
+/// domain (`records_by_domain`) names each domain it counts.
 fn named_domains<'a>(cfg: &Config, v: &'a Value, out: &mut BTreeSet<&'a str>) {
     match v {
         Value::String(s) if cfg.domains.contains_key(s) => {
@@ -199,20 +205,42 @@ fn named_domains<'a>(cfg: &Config, v: &'a Value, out: &mut BTreeSet<&'a str>) {
         Value::Object(o) => o
             .iter()
             .filter(|(k, _)| k.as_str() != "refused")
-            .for_each(|(_, x)| named_domains(cfg, x, out)),
+            .for_each(|(k, x)| {
+                if cfg.domains.contains_key(k) {
+                    out.insert(k);
+                }
+                named_domains(cfg, x, out);
+            }),
         _ => {}
     }
 }
 
+/// The refusal of a line that names a repository (`repo`) without a declared `domain` beside
+/// it: written before lines carried one, or without a config to classify it. Such a line
+/// cannot be judged, so it is read by no audience.
+const UNCLASSIFIED: (&str, &str) = (
+    "unclassified",
+    "domain_unknown: a line names a repository without a declared domain",
+);
+
 /// Why a run's evidence may not be read in this session: one refusal per domain that does not
-/// flow to the audience (the owner's own `personal` among them), a client by its class.
+/// flow to the audience (the owner's own `personal` among them), a client by its class, and
+/// one for a repository named without its domain.
 fn run_refusals(cfg: &Config, b: &ask::Bound, lines: &[Value]) -> Vec<(String, String)> {
     let mut named = BTreeSet::from([domains::DEFAULT]);
     lines.iter().for_each(|l| named_domains(cfg, l, &mut named));
-    let out: BTreeSet<(String, String)> = named
+    let mut out: BTreeSet<(String, String)> = named
         .into_iter()
         .filter_map(|d| b.refusal(d).map(|r| (b.shown(d), r)))
         .collect();
+    let declared = |l: &Value| {
+        l["domain"]
+            .as_str()
+            .is_some_and(|d| cfg.domains.contains_key(d))
+    };
+    if lines.iter().any(|l| !l["repo"].is_null() && !declared(l)) {
+        out.insert((UNCLASSIFIED.0.into(), UNCLASSIFIED.1.into()));
+    }
     out.into_iter().collect()
 }
 
@@ -661,6 +689,44 @@ mod tests {
                 "flow_denied: personal may not flow to public".to_string()
             )]
         );
+    }
+
+    #[test]
+    fn a_run_that_names_a_repository_is_judged_by_the_domain_beside_it() {
+        let cfg = example("");
+        let personal = ask::Bound {
+            domains: &cfg.domains,
+            audience: "personal",
+            readable: None,
+        };
+        let line = |v: Value| run_refusals(&cfg, &personal, &[v]);
+        let denied = || {
+            vec![(
+                "client".to_string(),
+                "flow_denied: client may not flow to personal".to_string(),
+            )]
+        };
+        assert!(
+            line(json!({"step": "dev.activate", "repo": "notes", "domain": "personal"})).is_empty()
+        );
+        assert_eq!(
+            line(json!({"step": "dev.activate", "repo": "x", "domain": "client"})),
+            denied()
+        );
+        // a count keyed by domain names the domain it counts
+        assert_eq!(
+            line(json!({"step": "know.scan", "summary": {"records_by_domain": {"client": 2}}})),
+            denied()
+        );
+        // a repository named without its domain, or with one the config does not declare
+        let unclassified = vec![(UNCLASSIFIED.0.to_string(), UNCLASSIFIED.1.to_string())];
+        for v in [
+            json!({"step": "dev.activate", "repo": "x"}),
+            json!({"step": "dev.activate", "repo": "x", "domain": null}),
+            json!({"step": "dev.activate", "repo": "x", "domain": "gone"}),
+        ] {
+            assert_eq!(line(v.clone()), unclassified, "{v}");
+        }
     }
 
     /// A client that went away: the server stops at the first reply it cannot write.
