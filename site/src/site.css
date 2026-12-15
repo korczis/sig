@@ -1,44 +1,53 @@
 /* =============================================================================
- * The SIG page on GitHub Pages: Tailwind CSS v4 + Flowbite 4
+ * The SIG site on GitHub Pages: Tailwind CSS v4 + Flowbite 4 (Pro blocks, v4 semantic tokens)
  *
  * Compiled by scripts/site.sh with the tailwind CLI that `.tailwind-version` pins
- * (scripts/tailwind.sh) into `_site/assets/site.css`. It scans only the page, its scripts
- * (site/src/*.js), the renderer that writes the derived cards and tables (scripts/page.mjs) and
- * Flowbite.
+ * (scripts/tailwind.sh) into `_site/assets/site.css`. It scans the shell (site/layout.html), the
+ * landing (site/landing.html), the page scripts (site/src/*.js), the builders that write the
+ * derived markup (scripts/components.mjs, markdown.mjs, page.mjs) and Flowbite.
  * ============================================================================= */
 
 @import "tailwindcss" source(none);
 
-/* Flowbite theme variables: its plugin builds the base styles on them */
+/* Flowbite v4's semantic design tokens (text-heading, text-body, bg-neutral-primary-soft,
+   bg-brand, border-default, rounded-base, ...), each with its dark value under .dark */
 @import "flowbite/src/themes/default";
 
 @plugin "flowbite/plugin";
 
-@source "../index.html";
+@source "../layout.html";
+@source "../landing.html";
 @source "./*.js";
+@source "../../scripts/components.mjs";
+@source "../../scripts/markdown.mjs";
 @source "../../scripts/page.mjs";
 @source "../node_modules/flowbite";
 
-/* Dark mode follows the `dark` class on <html>, which the page sets from the system preference */
+/* Dark mode follows the `dark` class on <html>, set before the first paint (site/layout.html) */
 @custom-variant dark (&:where(.dark, .dark *));
+
+/* Inter, self-hosted from @fontsource-variable/inter (site/package.json), never a CDN */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("inter.woff2") format("woff2-variations");
+}
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 
-  /* The Pro primary palette (Tailwind v3 blue) */
-  --color-primary-50: #eff6ff;
-  --color-primary-100: #dbeafe;
-  --color-primary-200: #bfdbfe;
-  --color-primary-300: #93c5fd;
-  --color-primary-400: #60a5fa;
-  --color-primary-500: #3b82f6;
-  --color-primary-600: #2563eb;
-  --color-primary-700: #1d4ed8;
-  --color-primary-800: #1e40af;
-  --color-primary-900: #1e3a8a;
-  --color-primary-950: #172554;
+  /* A fluid type scale: mobile first, growing with the viewport, capped on large screens */
+  --text-hero: clamp(2.25rem, 1.55rem + 3vw, 4.25rem);
+  --text-hero--line-height: 1.05;
+  --text-h1: clamp(1.875rem, 1.45rem + 1.8vw, 3rem);
+  --text-h1--line-height: 1.12;
+  --text-h2: clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem);
+  --text-h2--line-height: 1.15;
 
-  /* Tailwind v3 grays, whose contrast against white and gray-800/900 is measured (AA) */
+  /* Tailwind v3 grays, whose contrast against the light and dark surfaces is measured (AA) */
   --color-gray-50: #f9fafb;
   --color-gray-100: #f3f4f6;
   --color-gray-200: #e5e7eb;
@@ -50,8 +59,12 @@
   --color-gray-800: #1f2937;
   --color-gray-900: #111827;
   --color-gray-950: #030712;
+}
 
-  --radius-lg: 0.5rem;
+/* The brand text on the dark surfaces: blue-400 keeps WCAG AA on gray-900 and gray-800 */
+.dark {
+  --color-fg-brand: var(--color-blue-400);
+  --color-body-subtle: var(--color-gray-400);
 }
 
 @layer base {
@@ -60,13 +73,34 @@
   ::before,
   ::backdrop,
   ::file-selector-button {
-    border-color: var(--color-gray-200, currentcolor);
+    border-color: var(--color-default, currentcolor);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  /* A long path or identifier wraps rather than widening a phone's page */
+  body {
+    overflow-wrap: break-word;
   }
 
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
+}
+
+/* Alpine: an element it has not set up yet is hidden, so nothing flashes */
+[x-cloak] {
+  display: none !important;
+}
+
+/* The hero's light: two soft brand glows behind the content, quieter in the dark */
+.hero-glow {
+  background:
+    radial-gradient(40rem 24rem at 85% -10%, color-mix(in oklab, var(--color-brand) 18%, transparent), transparent 70%),
+    radial-gradient(30rem 20rem at 0% 110%, color-mix(in oklab, var(--color-brand) 10%, transparent), transparent 70%);
 }
 
 /* A maximized chart frame (site/src/viz.js frame()): the chart takes the viewport's height */

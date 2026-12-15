@@ -1,29 +1,35 @@
 #!/bin/sh
-# Build the SIG page for GitHub Pages into the given directory (default _site):
+# Build the SIG site for GitHub Pages into the given directory (default _site):
 #   scripts/site.sh [out] [commit]
 # The stylesheet is site/src/site.css compiled by the tailwind CLI that .tailwind-version pins
-# (scripts/tailwind.sh); Flowbite's and ECharts' JS come from site/node_modules
-# (`yarn --cwd site install`). revision.txt and api/health.json name the commit the page was built
-# from, so a production check can tell which build Pages serves. api/ is the static JSON API, each
-# file derived at build time and described by api/openapi.json (site/api/openapi.json):
+# (scripts/tailwind.sh); Flowbite's, Alpine's and ECharts' JS and the Inter font come from
+# site/node_modules (`yarn --cwd site install`), self-hosted under assets/, never from a CDN.
+# revision.txt and api/health.json name the commit the site was built from, so a production check
+# can tell which build Pages serves. api/ is the static JSON API, each file derived at build time and
+# described by api/openapi.json (site/api/openapi.json):
 #   api/knowledge.json  this repository's own public .ai layer at the commit (scripts/knowledge.sh,
 #                       which needs cargo)
 #   api/features.json   every feature and the existence matrix (scripts/features.mjs)
 #   api/projects.json   the owner's related public projects, from the GitHub API
 #                       (scripts/projects.mjs; GITHUB_TOKEN when set, SIG_PROJECTS_FIXTURE offline)
 #   api/webmcp.json     the WebMCP tools (scripts/api.mjs webmcp, from site/api/webmcp.json)
-# and scripts/api.mjs refuses a build whose api/ files and documented paths differ.
-# scripts/page.mjs then renders index.html (the features grid, the project cards and the tool
-# and API tables) and llms.txt from those files. Ask SIG (site/src/ask.js) answers from
-# api/knowledge.json with assets/sig_core.wasm (scripts/wasm.sh); site/src/tools.js registers
-# the WebMCP tools through site/src/webmcp.js; site/src/landing.js draws the existence heatmap
-# through site/src/viz.js.
+#   api/search.json     every page of the site (scripts/page.mjs, from scripts/routes.mjs)
+# scripts/page.mjs then renders every page scripts/routes.mjs derives (the landing, a catalogue per
+# kind, a page per public entity, 404.html) in the shell site/layout.html, with og/<name>.png for
+# each (rsvg-convert, scripts/og.mjs), sitemap.xml, robots.txt and llms.txt from the same routes;
+# scripts/api.mjs refuses a build whose api/ files and documented paths differ, and
+# scripts/links.mjs one with a missing page, an orphan, a broken internal link, or a page without
+# its canonical, its card or valid JSON-LD. Ask SIG (site/src/ask.js) answers from
+# api/knowledge.json with assets/sig_core.wasm (scripts/wasm.sh); site/src/tools.js registers the
+# WebMCP tools through site/src/webmcp.js on every page; site/src/app.js runs the Alpine components
+# (theme, filters, search, tabs); site/src/landing.js draws the existence heatmap through
+# site/src/viz.js.
 #
 # SIG_SITE_PREBUILT=<dir> is for a local preview on a machine that cannot build Rust: it copies
 # <dir>/sig_core.wasm and <dir>/knowledge.json instead of running scripts/wasm.sh and
-# scripts/knowledge.sh, and the page names the commit those records were built from (a commit
+# scripts/knowledge.sh, and the site names the commit those records were built from (a commit
 # argument must equal it). CI never takes this path: it is refused when CI or GITHUB_ACTIONS is
-# set, so every deployed page builds both itself.
+# set, so every deployed site builds both itself.
 set -eu
 cd "$(dirname "$0")/.."
 out="${1:-_site}"
@@ -49,7 +55,9 @@ else
 fi
 echo "$commit" | grep -Eqx '[0-9a-f]{40}' \
   || { echo "site.sh: '$commit' is not a 40-hex commit" >&2; exit 2; }
-for f in flowbite/dist/flowbite.min.js echarts/dist/echarts.min.js; do
+modules="flowbite/dist/flowbite.min.js echarts/dist/echarts.min.js alpinejs/dist/module.esm.min.js
+  @fontsource-variable/inter/files/inter-latin-wght-normal.woff2"
+for f in $modules; do
   test -f "site/node_modules/$f" \
     || { echo "site.sh: run 'yarn --cwd site install --frozen-lockfile' first" >&2; exit 2; }
 done
@@ -58,9 +66,13 @@ rm -rf "$out"
 mkdir -p "$out/assets" "$out/api"
 cp site/node_modules/flowbite/dist/flowbite.min.js "$out/assets/flowbite.min.js"
 cp site/node_modules/echarts/dist/echarts.min.js "$out/assets/echarts.min.js"
-# The page's scripts: Ask SIG and the core it shares with the WebMCP tools (webmcp.js, tools.js),
-# the landing's interactivity and its one chart layer.
-for f in core.js ask.js webmcp.js tools.js viz.js landing.js; do
+cp site/node_modules/alpinejs/dist/module.esm.min.js "$out/assets/alpine.esm.js"
+cp site/node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2 \
+  "$out/assets/inter.woff2"
+cp site/favicon.svg "$out/assets/favicon.svg"
+# The site's scripts: Ask SIG and the core it shares with the WebMCP tools (webmcp.js, tools.js),
+# the Alpine components of every page and their search, the landing's heatmap and its chart layer.
+for f in core.js ask.js webmcp.js tools.js search.js app.js viz.js landing.js; do
   cp "site/src/$f" "$out/assets/$f"
 done
 # Ask SIG's core and records, built and proved in Node by scripts/wasm.sh and scripts/knowledge.sh.
@@ -78,8 +90,11 @@ cp site/api/openapi.json "$out/api/openapi.json"
 node scripts/features.mjs "$out/api/features.json" "$commit"
 node scripts/projects.mjs "$out/api/projects.json"
 node scripts/api.mjs webmcp site/api/webmcp.json site/api/openapi.json > "$out/api/webmcp.json"
-node scripts/api.mjs check "$out"
-node scripts/page.mjs site/index.html "$out" "$commit"
 scripts/tailwind.sh --input=site/src/site.css --output="$out/assets/site.css" --minify
-touch "$out/.nojekyll"
+node scripts/page.mjs "$out" "$commit"
+node scripts/api.mjs check "$out"
+node scripts/links.mjs "$out"
+# Pages serves the files as built. Not empty: an empty file has the fingerprint of every empty
+# file, a licensed kit's placeholders included, and the never-publish gate would refuse it.
+echo "GitHub Pages: serve these files as built, without Jekyll." > "$out/.nojekyll"
 echo "site.sh: built $out from $short"

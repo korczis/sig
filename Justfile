@@ -45,17 +45,20 @@ ask question audience="public":
 mcp audience="public":
     cargo run --quiet --release -p sig-cli -- mcp --audience "{{audience}}"
 
-# The page for GitHub Pages with its static API (api/), built into _site/
+# The site for GitHub Pages (every page, its cards, sitemap, static API), built into _site/; needs
+# rsvg-convert (brew install librsvg) for the Open Graph cards
 site:
     yarn --cwd site install --frozen-lockfile --non-interactive
     ./scripts/site.sh _site
 
-# The page built, the site builders' tests, and the Playwright suite in e2e/ against :8099
+# The site built (scripts/links.mjs judges it), the builders' tests at 100 % coverage, and the
+# Playwright suite in e2e/ against :8099: every route, the landing, Ask SIG, WebMCP, Alpine
 site-check: site
     #!/usr/bin/env bash
     set -euo pipefail
     node --test --experimental-test-coverage \
       --test-coverage-include='scripts/*.mjs' --test-coverage-include=site/src/webmcp.js \
+      --test-coverage-include=site/src/search.js \
       --test-coverage-exclude='scripts/*.test.mjs' --test-coverage-exclude=scripts/wasm-check.mjs \
       --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 \
       'scripts/*.test.mjs'

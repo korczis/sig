@@ -3,9 +3,12 @@
 // registers them with the browser's agent and publishes them on window.sigTools. A tool the
 // catalogue names and this file does not implement, or the reverse, is refused (webmcp.js check),
 // so the two cannot drift. Every tool only reads what the page already computes in the browser:
-// the knowledge records through sig_core.wasm (core.js) and the static API files. The status line
-// #webmcp-status says whether this browser has WebMCP. Every line runs in e2e/tests/webmcp.spec.ts.
-import { answer, core, fetched, search } from './core.js';
+// the knowledge records through sig_core.wasm (core.js), the static API files and the site's
+// routes (api/search.json, ranked by search.js as the navbar's search ranks them). Every page
+// of the site registers them; on the landing, the status line #webmcp-status says whether this
+// browser has WebMCP. Every line runs in e2e/tests/webmcp.spec.ts.
+import { answer, at, core, fetched, search } from './core.js';
+import { rank } from './search.js';
 import { provideTools } from './webmcp.js';
 
 const json = async (url) => (await fetched(url)).json();
@@ -46,6 +49,12 @@ export const IMPLEMENTATIONS = {
     );
     return { ...doc, projects };
   },
+  async search_site({ query, kind, limit }) {
+    const doc = await json('api/search.json');
+    const pages = doc.pages.filter((p) => !kind || p.kind === kind);
+    const found = rank(pages, query, limit).map((p) => ({ ...p, url: at(p.path) }));
+    return { query, commit: doc.commit, pages: found };
+  },
   get_health() {
     return json('api/health.json');
   },
@@ -53,7 +62,8 @@ export const IMPLEMENTATIONS = {
 
 /** Binds the catalogue to the implementations and provides the tools; reports on the page. */
 export async function main(win = window) {
-  const status = win.document.getElementById('webmcp-status');
+  // Only the landing shows the status; every other page registers the tools without saying so.
+  const status = win.document.getElementById('webmcp-status') ?? { dataset: {} };
   try {
     const catalogue = await json('api/webmcp.json');
     const tools = catalogue.tools.map((t) => ({ ...t, execute: IMPLEMENTATIONS[t.name] }));

@@ -25,6 +25,7 @@ test('every file of api/ matches its schema in api/openapi.json', async ({ reque
     '/api/knowledge.json',
     '/api/openapi.json',
     '/api/projects.json',
+    '/api/search.json',
     '/api/webmcp.json',
   ]);
 

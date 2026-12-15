@@ -1,0 +1,628 @@
+<section class="relative isolate overflow-hidden bg-neutral-primary" aria-labelledby="hero-title">
+  <div class="hero-glow pointer-events-none absolute inset-0 -z-10" aria-hidden="true"></div>
+  <div class="mx-auto grid grid-cols-1 max-w-screen-xl gap-12 px-4 py-12 sm:py-16 lg:grid-cols-12 lg:px-6 lg:py-24">
+    <div class="min-w-0 lg:col-span-7">
+      <a
+        href="#api"
+        class="mb-6 inline-flex min-h-11 max-w-full items-center gap-3 rounded-3xl border border-default bg-neutral-primary-soft py-1 ps-1 pe-4 text-start text-sm text-heading shadow-xs hover:bg-neutral-secondary-medium sm:rounded-full"
+      >
+        <span class="shrink-0 rounded-full bg-brand px-3 py-1 text-sm font-medium text-white">New</span>
+        <span class="min-w-0 font-medium">{{tool_count}} WebMCP tools for the agent in your browser</span>
+      </a>
+      <h1 id="hero-title" class="text-hero mb-6 font-extrabold tracking-tight text-balance text-heading">
+        A private receptionist that answers from documented knowledge
+      </h1>
+      <p class="mb-8 max-w-2xl text-lg leading-8 text-pretty text-body sm:text-xl">
+        SIG answers the people who ask about its owner and the owner's projects: visitors, enquiries
+        and calls. It answers from what the owner's repositories document about themselves, cites
+        the file of every fact, keeps public, personal and client knowledge apart, and drafts the
+        reply for the owner to approve.
+      </p>
+      <div class="mb-10 flex flex-col gap-3 sm:flex-row">
+        <a
+          href="#ask"
+          class="inline-flex min-h-12 items-center justify-center gap-2 rounded-base bg-brand px-6 py-3 text-base font-medium text-white shadow-xs hover:bg-brand-strong focus:outline-none focus:ring-4 focus:ring-brand-medium"
+          >Ask SIG a question
+          <svg class="h-5 w-5 rtl:rotate-180" aria-hidden="true" fill="none" viewBox="0 0 24 24">
+            <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 12H5m14 0-4 4m4-4-4-4" />
+          </svg>
+        </a>
+        <a
+          href="{{features_page}}"
+          class="inline-flex min-h-12 items-center justify-center rounded-base border border-default-medium bg-neutral-secondary-medium px-6 py-3 text-base font-medium text-heading shadow-xs hover:bg-neutral-tertiary-medium focus:outline-none focus:ring-4 focus:ring-neutral-tertiary"
+          >See every feature</a
+        >
+      </div>
+      <dl class="grid grid-cols-2 gap-4 sm:grid-cols-4" aria-label="SIG at this commit">
+        <div class="flex flex-col rounded-base border border-default bg-neutral-primary-soft p-4 shadow-xs">
+          <dt class="order-2 text-sm text-body">public records</dt>
+          <dd class="text-3xl font-extrabold tracking-tight text-heading">{{record_count}}</dd>
+        </div>
+        <div class="flex flex-col rounded-base border border-default bg-neutral-primary-soft p-4 shadow-xs">
+          <dt class="order-2 text-sm text-body">features</dt>
+          <dd class="text-3xl font-extrabold tracking-tight text-heading">{{feature_count}}</dd>
+        </div>
+        <div class="flex flex-col rounded-base border border-default bg-neutral-primary-soft p-4 shadow-xs">
+          <dt class="order-2 text-sm text-body">pages</dt>
+          <dd class="text-3xl font-extrabold tracking-tight text-heading">{{page_count}}</dd>
+        </div>
+        <div class="flex flex-col rounded-base border border-default bg-neutral-primary-soft p-4 shadow-xs">
+          <dt class="order-2 text-sm text-body">API files</dt>
+          <dd class="text-3xl font-extrabold tracking-tight text-heading">{{api_count}}</dd>
+        </div>
+      </dl>
+    </div>
+    <!-- On a phone the question comes first: the surfaces are the matrix below, in full. -->
+    <div class="hidden min-w-0 lg:col-span-5 lg:block">
+      <figure class="rounded-base border border-default bg-neutral-primary-soft p-5 shadow-lg sm:p-6">
+        <figcaption class="mb-1 text-lg font-bold text-heading">Every surface, measured</figcaption>
+        <p class="mb-5 text-base text-body">
+          The share of SIG's {{feature_count}} features that hold on each surface at commit
+          {{commit_short}}, from the existence gate.
+        </p>
+        <ul class="space-y-4" aria-label="Features that hold, by surface">
+          {{surface_bars}}
+        </ul>
+        <a
+          href="#features"
+          class="mt-6 inline-flex min-h-11 items-center gap-1 font-medium text-fg-brand hover:underline"
+          >Open the existence matrix
+          <svg class="h-4 w-4 rtl:rotate-180" aria-hidden="true" fill="none" viewBox="0 0 24 24">
+            <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m9 5 7 7-7 7" />
+          </svg>
+        </a>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section id="ask" class="scroll-mt-20 border-y border-default bg-neutral-secondary-soft" aria-labelledby="ask-title">
+  <div class="mx-auto max-w-screen-xl px-4 py-12 sm:py-16 lg:px-6 lg:py-20">
+    <div class="mx-auto max-w-3xl sm:text-center">
+      <h2 id="ask-title" class="text-h2 mb-4 font-extrabold tracking-tight text-heading">Ask SIG</h2>
+      <p class="mx-auto mb-8 max-w-2xl text-lg leading-8 text-body">
+        Ask about SIG itself. Your browser ranks the public knowledge records of this repository
+        with <code class="font-mono text-heading">sig_core.wasm</code>, SIG's own Rust core compiled
+        to WebAssembly, and answers with the records it cites. No server and no language model take
+        part, and your question never leaves this page.
+      </p>
+      <form
+        id="ask-form"
+        action="./#ask"
+        method="get"
+        role="search"
+        aria-label="Ask SIG"
+        toolname="ask_sig"
+        tooldescription="Ask SIG a question about itself. The page ranks its public knowledge records in the browser with sig_core.wasm, shows the answer with every cited file, and returns the same answer."
+        toolautosubmit
+      >
+        <div class="mx-auto mb-4 max-w-2xl">
+          <label for="ask-q" class="sr-only">Your question</label>
+          <div class="flex flex-col gap-3 sm:flex-row">
+            <div class="relative w-full">
+              <div class="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-3.5" aria-hidden="true">
+                <svg class="h-5 w-5 text-body-subtle" fill="none" viewBox="0 0 24 24">
+                  <path stroke="currentColor" stroke-linecap="round" stroke-width="2" d="m21 21-3.5-3.5M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z" />
+                </svg>
+              </div>
+              <input
+                id="ask-q"
+                name="q"
+                type="search"
+                maxlength="200"
+                autocomplete="off"
+                toolparamdescription="The question, in the asker's words"
+                placeholder="Ask about SIG"
+                class="block min-h-12 w-full rounded-base border border-default-medium bg-neutral-primary-soft px-4 py-3 ps-11 text-base text-heading shadow-xs placeholder:text-body-subtle focus:border-brand focus:ring-brand"
+              />
+            </div>
+            <button
+              id="ask-submit"
+              type="submit"
+              class="inline-flex min-h-12 items-center justify-center rounded-base bg-brand px-6 py-3 text-base font-medium text-white shadow-xs hover:bg-brand-strong focus:outline-none focus:ring-4 focus:ring-brand-medium disabled:cursor-not-allowed disabled:opacity-75"
+            >
+              Ask
+            </button>
+          </div>
+        </div>
+        <p class="mx-auto max-w-2xl text-start text-base leading-7 text-body">
+          It reads only public records: this repository's own <code class="font-mono text-heading">.ai</code>
+          layer at commit {{commit_short}}, published as
+          <a href="api/knowledge.json" class="font-medium text-fg-brand underline-offset-2 hover:underline">api/knowledge.json</a>
+          and described with the rest of the static API by
+          <a href="api/openapi.json" class="font-medium text-fg-brand underline-offset-2 hover:underline">api/openapi.json</a>.
+          The question is kept in the address (<code class="font-mono text-heading">?q=</code>), so an
+          answer can be shared. In a browser with WebMCP, its agent can submit this form as the tool
+          <code class="font-mono text-heading">ask_sig</code>.
+        </p>
+      </form>
+    </div>
+    <p id="ask-status" role="status" class="mx-auto mt-8 max-w-3xl text-center text-base font-medium text-heading">
+      Ask a question: SIG's core and its public records load when you do.
+    </p>
+    <div id="ask-answer" class="mx-auto mt-8 max-w-3xl" hidden></div>
+    <ol id="ask-results" class="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2" aria-label="Cited records"></ol>
+  </div>
+</section>
+
+<section id="now" class="scroll-mt-20 bg-neutral-primary" aria-labelledby="now-title">
+  <div class="mx-auto max-w-screen-xl px-4 py-12 sm:py-16 lg:px-6 lg:py-20">
+    <div class="mb-10 max-w-3xl lg:mb-14">
+      <p class="mb-2 text-base font-semibold text-fg-brand">The runtime</p>
+      <h2 id="now-title" class="text-h2 mb-4 font-extrabold tracking-tight text-heading">What SIG is now</h2>
+      <p class="text-lg leading-8 text-body sm:text-xl">
+        A Rust runtime with one pure core, shipped natively and as
+        <code class="font-mono text-heading">wasm32</code>, the
+        <code class="font-mono text-heading">sig</code> command line, and intents written as data and
+        Rhai. One persona, one knowledge base, and the owner in control of every reply.
+      </p>
+    </div>
+    <ul class="grid grid-cols-1 gap-8 sm:grid-cols-2 xl:grid-cols-4 lg:gap-10" aria-label="What SIG does">
+      <li>
+        <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-base bg-brand-softer text-fg-brand" aria-hidden="true">
+          <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" /></svg>
+        </div>
+        <h3 class="mb-2 text-xl font-bold text-heading">The receptionist</h3>
+        <p class="text-base leading-7 text-body">
+          <code class="font-mono text-heading">receptionist.answer</code> drafts a reply from cited
+          facts under a Majordomus task and never sends it;
+          <code class="font-mono text-heading">sig run slack.proposal</code> drafts a Slack proposal the
+          same way. Sending is the owner's step, recorded with
+          <code class="font-mono text-heading">sig record</code>, and every decision of a run is an
+          evidence line that <code class="font-mono text-heading">sig evidence</code> reads.
+        </p>
+      </li>
+      <li>
+        <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-base bg-brand-softer text-fg-brand" aria-hidden="true">
+          <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
+        </div>
+        <h3 class="mb-2 text-xl font-bold text-heading">The knowledge base</h3>
+        <p class="text-base leading-7 text-body">
+          <code class="font-mono text-heading">sig know</code> reads the Majordomus
+          <code class="font-mono text-heading">.ai</code> layer of every repository with
+          <code class="font-mono text-heading">know.parse</code>: why it exists, its decisions, plan
+          and notes. Each layer is public, personal or a client's, and a client's records reach only
+          that client.
+        </p>
+      </li>
+      <li>
+        <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-base bg-brand-softer text-fg-brand" aria-hidden="true">
+          <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+        </div>
+        <h3 class="mb-2 text-xl font-bold text-heading">Answers with files</h3>
+        <p class="text-base leading-7 text-body">
+          <code class="font-mono text-heading">sig ask</code> returns the top facts for a question,
+          each with its file, ranked by <code class="font-mono text-heading">know.search</code>
+          (BM25), and reports every domain it withheld.
+        </p>
+      </li>
+      <li>
+        <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-base bg-brand-softer text-fg-brand" aria-hidden="true">
+          <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+        </div>
+        <h3 class="mb-2 text-xl font-bold text-heading">Ask SIG on wasm</h3>
+        <p class="text-base leading-7 text-body">
+          Ask SIG above runs the same core in your browser:
+          <code class="font-mono text-heading">sig_core.wasm</code> ranks this repository's public
+          records with no server, through <code class="font-mono text-heading">ask.js</code>.
+        </p>
+      </li>
+      <li>
+        <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-base bg-brand-softer text-fg-brand" aria-hidden="true">
+          <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+        </div>
+        <h3 class="mb-2 text-xl font-bold text-heading">MCP, on the owner's machine</h3>
+        <p class="text-base leading-7 text-body">
+          <code class="font-mono text-heading">sig mcp</code> serves
+          <code class="font-mono text-heading">know_search</code>,
+          <code class="font-mono text-heading">know_ask</code> and
+          <code class="font-mono text-heading">know_layers</code> to AI clients over stdio, bounded by
+          the audience the client declares.
+        </p>
+      </li>
+      <li>
+        <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-base bg-brand-softer text-fg-brand" aria-hidden="true">
+          <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" /></svg>
+        </div>
+        <h3 class="mb-2 text-xl font-bold text-heading">A static API and WebMCP</h3>
+        <p class="text-base leading-7 text-body">
+          This page publishes its data as JSON described by
+          <code class="font-mono text-heading">api/openapi.json</code>, including
+          <code class="font-mono text-heading">api/projects.json</code>,
+          <code class="font-mono text-heading">api/features.json</code> and
+          <code class="font-mono text-heading">api/search.json</code>, and registers WebMCP tools
+          (<code class="font-mono text-heading">webmcp.js</code>) with the agent in your browser.
+        </p>
+      </li>
+      <li>
+        <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-base bg-brand-softer text-fg-brand" aria-hidden="true">
+          <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" /></svg>
+        </div>
+        <h3 class="mb-2 text-xl font-bold text-heading">Dev Federation</h3>
+        <p class="text-base leading-7 text-body">
+          <code class="font-mono text-heading">sig dev</code> keeps a read-only registry of the
+          owner's repositories, their toolchains and capabilities, reads an
+          <code class="font-mono text-heading">.envrc</code> as text
+          (<code class="font-mono text-heading">dev.envrc</code>) and never runs it.
+        </p>
+      </li>
+      <li>
+        <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-base bg-brand-softer text-fg-brand" aria-hidden="true">
+          <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16" /></svg>
+        </div>
+        <h3 class="mb-2 text-xl font-bold text-heading">A page per entity</h3>
+        <p class="text-base leading-7 text-body">
+          Every feature, intent, decision, milestone, issue, record and related project has its own
+          page, derived by <code class="font-mono text-heading">scripts/routes.mjs</code>, linked from
+          every mention, and listed in <code class="font-mono text-heading">sitemap.xml</code> and the
+          search.
+        </p>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<section id="how" class="scroll-mt-20 border-y border-default bg-neutral-secondary-soft" aria-labelledby="how-title">
+  <div class="mx-auto grid grid-cols-1 max-w-screen-xl gap-10 px-4 py-12 sm:py-16 lg:grid-cols-2 lg:px-6 lg:py-20">
+    <div>
+      <p class="mb-2 text-base font-semibold text-fg-brand">Owned identity, borrowed platforms</p>
+      <h2 id="how-title" class="text-h2 mb-4 font-extrabold tracking-tight text-heading">How a run works</h2>
+      <p class="text-lg leading-8 text-body sm:text-xl">
+        SIG owns identity and permission. It reuses two existing platforms through their public
+        surfaces instead of reimplementing them: AlgoGlyph orders the work and Majordomus governs it.
+      </p>
+    </div>
+    <ol class="relative ms-4 border-s border-default-medium">
+      <li class="mb-10 ms-8">
+        <span class="absolute -start-4 flex h-8 w-8 items-center justify-center rounded-full bg-brand font-semibold text-white ring-4 ring-neutral-secondary-soft">1</span>
+        <h3 class="mb-1 text-lg font-semibold text-heading">An intent arrives</h3>
+        <p class="text-base leading-7 text-body">
+          An intent is data: what it may read, what it produces, and its steps as Rhai functions. A
+          new kind of request needs no new code.
+        </p>
+      </li>
+      <li class="mb-10 ms-8">
+        <span class="absolute -start-4 flex h-8 w-8 items-center justify-center rounded-full bg-brand font-semibold text-white ring-4 ring-neutral-secondary-soft">2</span>
+        <h3 class="mb-1 text-lg font-semibold text-heading">The owner's grant decides what it may read</h3>
+        <p class="text-base leading-7 text-body">
+          Without a grant nothing runs. The readable domains are what the intent asks for and the
+          owner grants, nothing more.
+        </p>
+      </li>
+      <li class="mb-10 ms-8">
+        <span class="absolute -start-4 flex h-8 w-8 items-center justify-center rounded-full bg-brand font-semibold text-white ring-4 ring-neutral-secondary-soft">3</span>
+        <h3 class="mb-1 text-lg font-semibold text-heading">AlgoGlyph orders the steps</h3>
+        <p class="text-base leading-7 text-body">
+          A deterministic topological sort over the intent's step graph, which SIG checks
+          independently before it runs anything.
+        </p>
+      </li>
+      <li class="ms-8">
+        <span class="absolute -start-4 flex h-8 w-8 items-center justify-center rounded-full bg-brand font-semibold text-white ring-4 ring-neutral-secondary-soft">4</span>
+        <h3 class="mb-1 text-lg font-semibold text-heading">Majordomus governs the run</h3>
+        <p class="text-base leading-7 text-body">
+          Every run is a Majordomus task with a scope and a verification command, and every decision
+          is a redacted evidence line.
+        </p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section id="features" class="scroll-mt-20 bg-neutral-primary" aria-labelledby="features-title">
+  <div class="mx-auto max-w-screen-xl px-4 py-12 sm:py-16 lg:px-6 lg:py-20">
+    <div class="mb-8 max-w-3xl">
+      <p class="mb-2 text-base font-semibold text-fg-brand">The existence gate</p>
+      <h2 id="features-title" class="text-h2 mb-4 font-extrabold tracking-tight text-heading">
+        Every feature, on every surface
+      </h2>
+      <p class="text-lg leading-8 text-body sm:text-xl">
+        {{feature_count}} features of <code class="font-mono text-heading">.ai/repo/features</code>,
+        each judged on {{surface_count}} surfaces by the existence gate at commit {{commit_short}}:
+        tested, documented, enforced, on this page, deployed, and served by an API and an MCP tool.
+        {{gap_count}} cells are owed, each by a plan issue.
+      </p>
+    </div>
+    <form
+      class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center"
+      role="search"
+      aria-label="Filter the features"
+      x-data="filter({ list: 'feature-list', text: 'feature', tag: 'surface' })"
+      @submit.prevent
+    >
+      <label for="feature-text" class="sr-only">Words in a feature</label>
+      <input
+        id="feature-text"
+        name="feature"
+        type="search"
+        autocomplete="off"
+        placeholder="Filter the features"
+        x-model="text"
+        @input="changed()"
+        class="block min-h-11 w-full rounded-base border border-default-medium bg-neutral-secondary-medium px-3 py-2.5 text-base text-heading shadow-xs placeholder:text-body-subtle focus:border-brand focus:ring-brand sm:max-w-xs"
+      />
+      <label for="feature-surface" class="sr-only">Surface</label>
+      <select
+        id="feature-surface"
+        name="surface"
+        x-model="tag"
+        @change="changed()"
+        class="block min-h-11 w-full rounded-base border border-default-medium bg-neutral-secondary-medium px-3 py-2.5 text-base text-heading shadow-xs focus:border-brand focus:ring-brand sm:max-w-xs"
+      >
+        {{feature_options}}
+      </select>
+      <p id="feature-count" class="text-base text-body" role="status" x-text="summary"></p>
+    </form>
+    <figure
+      id="matrix-frame"
+      class="mb-10 rounded-base border border-default bg-neutral-primary-soft p-4 shadow-xs sm:p-6"
+    >
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <figcaption class="text-lg font-semibold text-heading">The existence matrix</figcaption>
+        <button
+          id="matrix-maximize"
+          type="button"
+          aria-pressed="false"
+          aria-controls="matrix-frame"
+          class="inline-flex min-h-11 items-center rounded-base border border-default-medium bg-neutral-secondary-medium px-4 text-base font-medium text-heading hover:bg-neutral-tertiary-medium focus:outline-none focus:ring-4 focus:ring-neutral-tertiary"
+        >
+          <span data-label>Maximize</span>
+        </button>
+      </div>
+      <div
+        id="matrix-chart"
+        data-chart
+        role="img"
+        aria-label="The existence matrix: a row per feature and a column per surface, each cell ok, n/a or gap. Each feature's card below lists the same states as text."
+        class="w-full rounded-base bg-neutral-secondary-soft"
+        style="height: {{matrix_height}}px"
+      ></div>
+      <p id="matrix-status" class="mt-2 text-base text-body">Loading the matrix…</p>
+    </figure>
+    <ul id="feature-list" class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3" aria-label="Features">
+      {{features}}
+    </ul>
+  </div>
+</section>
+
+<section id="explore" class="scroll-mt-20 border-y border-default bg-neutral-secondary-soft" aria-labelledby="explore-title">
+  <div class="mx-auto max-w-screen-xl px-4 py-12 sm:py-16 lg:px-6 lg:py-20">
+    <div class="mb-10 max-w-3xl">
+      <p class="mb-2 text-base font-semibold text-fg-brand">{{page_count}} pages, all derived</p>
+      <h2 id="explore-title" class="text-h2 mb-4 font-extrabold tracking-tight text-heading">
+        Every entity has its own page
+      </h2>
+      <p class="text-lg leading-8 text-body sm:text-xl">
+        Every public thing SIG's data holds has one page, derived from the data at commit
+        {{commit_short}} and linked from every place that names it. The same routes make the sitemap,
+        the search above and <code class="font-mono text-heading">api/search.json</code>.
+      </p>
+    </div>
+    <ul class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3" aria-label="Every kind of page">
+      {{kinds}}
+    </ul>
+  </div>
+</section>
+
+<section id="projects" class="scroll-mt-20 bg-neutral-primary" aria-labelledby="projects-title">
+  <div class="mx-auto max-w-screen-xl px-4 py-12 sm:py-16 lg:px-6 lg:py-20">
+    <div class="mb-8 max-w-3xl">
+      <p class="mb-2 text-base font-semibold text-fg-brand">The owner's public work</p>
+      <h2 id="projects-title" class="text-h2 mb-4 font-extrabold tracking-tight text-heading">Related projects</h2>
+      <p class="text-lg leading-8 text-body sm:text-xl">
+        The owner's public repositories that Majordomus supervises or that publish a GitHub Pages
+        site, read from
+        <a class="font-medium text-fg-brand underline-offset-2 hover:underline" href="{{projects_source}}">the GitHub API</a>
+        when this page was built ({{projects_fetched}}) into
+        <a class="font-medium text-fg-brand underline-offset-2 hover:underline" href="api/projects.json">api/projects.json</a>.
+        The owner's work as a whole is on
+        <a class="font-medium text-fg-brand underline-offset-2 hover:underline" href="{{hub}}">the owner's hub</a>.
+      </p>
+    </div>
+    <form
+      class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center"
+      role="search"
+      aria-label="Filter the projects"
+      x-data="filter({ list: 'project-list', text: 'project', tag: 'kind' })"
+      @submit.prevent
+    >
+      <label for="project-text" class="sr-only">Words in a project</label>
+      <input
+        id="project-text"
+        name="project"
+        type="search"
+        autocomplete="off"
+        placeholder="Filter the projects"
+        x-model="text"
+        @input="changed()"
+        class="block min-h-11 w-full rounded-base border border-default-medium bg-neutral-secondary-medium px-3 py-2.5 text-base text-heading shadow-xs placeholder:text-body-subtle focus:border-brand focus:ring-brand sm:max-w-xs"
+      />
+      <label for="project-kind" class="sr-only">Kind</label>
+      <select
+        id="project-kind"
+        name="kind"
+        x-model="tag"
+        @change="changed()"
+        class="block min-h-11 w-full rounded-base border border-default-medium bg-neutral-secondary-medium px-3 py-2.5 text-base text-heading shadow-xs focus:border-brand focus:ring-brand sm:max-w-xs"
+      >
+        <option value="">Every project</option>
+        <option value="supervised">Supervised by Majordomus</option>
+        <option value="pages">With a Pages site</option>
+      </select>
+      <p id="project-count" class="text-base text-body" role="status" x-text="summary"></p>
+    </form>
+    <ul id="project-list" class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3" aria-label="Related projects">
+      {{projects}}
+    </ul>
+  </div>
+</section>
+
+<section id="api" class="scroll-mt-20 border-y border-default bg-neutral-secondary-soft" aria-labelledby="api-title">
+  <div class="mx-auto max-w-screen-xl px-4 py-12 sm:py-16 lg:px-6 lg:py-20">
+    <div class="mb-8 max-w-3xl">
+      <p class="mb-2 text-base font-semibold text-fg-brand">For programs and agents</p>
+      <h2 id="api-title" class="text-h2 mb-4 font-extrabold tracking-tight text-heading">API, MCP and WebMCP</h2>
+      <p class="text-lg leading-8 text-body sm:text-xl">
+        Three ways in, one core, and no server of SIG's own: static files on GitHub Pages, tools in
+        your browser, and an MCP server on the owner's machine.
+      </p>
+    </div>
+    <div x-data="tabs({ param: 'tab', tabs: ['static', 'webmcp', 'mcp'] })">
+      <div class="mb-6 border-b border-default text-base font-medium text-body">
+        <div role="tablist" aria-label="Ways in" class="-mb-px flex flex-wrap" @keydown="key($event)">
+          <button
+            id="tab-static"
+            type="button"
+            role="tab"
+            aria-controls="panel-static"
+            aria-selected="true"
+            :aria-selected="String(is('static'))"
+            :tabindex="is('static') ? 0 : -1"
+            @click="select('static')"
+            :class="is('static') ? 'border-brand text-fg-brand' : 'border-transparent hover:border-brand hover:text-fg-brand'"
+            class="inline-block min-h-11 rounded-t-base border-b-2 px-4 py-3"
+          >
+            Static API
+          </button>
+          <button
+            id="tab-webmcp"
+            type="button"
+            role="tab"
+            aria-controls="panel-webmcp"
+            aria-selected="false"
+            tabindex="-1"
+            :aria-selected="String(is('webmcp'))"
+            :tabindex="is('webmcp') ? 0 : -1"
+            @click="select('webmcp')"
+            :class="is('webmcp') ? 'border-brand text-fg-brand' : 'border-transparent hover:border-brand hover:text-fg-brand'"
+            class="inline-block min-h-11 rounded-t-base border-b-2 px-4 py-3"
+          >
+            WebMCP in your browser
+          </button>
+          <button
+            id="tab-mcp"
+            type="button"
+            role="tab"
+            aria-controls="panel-mcp"
+            aria-selected="false"
+            tabindex="-1"
+            :aria-selected="String(is('mcp'))"
+            :tabindex="is('mcp') ? 0 : -1"
+            @click="select('mcp')"
+            :class="is('mcp') ? 'border-brand text-fg-brand' : 'border-transparent hover:border-brand hover:text-fg-brand'"
+            class="inline-block min-h-11 rounded-t-base border-b-2 px-4 py-3"
+          >
+            MCP on the owner's machine
+          </button>
+        </div>
+      </div>
+      <div id="panel-static" role="tabpanel" aria-labelledby="tab-static" tabindex="0" x-show="is('static')" class="min-w-0 rounded-base border border-default bg-neutral-primary-soft p-5 shadow-xs sm:p-6">
+        <h3 class="mb-2 text-xl font-bold text-heading">The static API</h3>
+        <p class="mb-4 text-base leading-7 text-body">
+          {{api_count}} JSON files, each described by
+          <a class="font-medium text-fg-brand underline-offset-2 hover:underline" href="api/openapi.json">api/openapi.json</a>
+          (OpenAPI 3.1) and checked against it in CI and on production. A summary for language
+          models is <a class="font-medium text-fg-brand underline-offset-2 hover:underline" href="llms.txt">llms.txt</a>,
+          and every page is in <a class="font-medium text-fg-brand underline-offset-2 hover:underline" href="sitemap.xml">sitemap.xml</a>.
+        </p>
+        <div class="overflow-x-auto rounded-base border border-default" tabindex="0" role="region" aria-label="The files of the static API">
+          <table class="w-full text-start text-base text-body">
+            <caption class="sr-only">The files of the static API</caption>
+            <thead class="border-b border-default bg-neutral-secondary-soft text-sm text-heading">
+              <tr>
+                <th scope="col" class="px-4 py-3 text-start font-medium">File</th>
+                <th scope="col" class="px-4 py-3 text-start font-medium">What it holds</th>
+              </tr>
+            </thead>
+            <tbody>
+              {{api_files}}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div id="panel-webmcp" role="tabpanel" aria-labelledby="tab-webmcp" tabindex="0" x-show="is('webmcp')" x-cloak class="min-w-0 rounded-base border border-default bg-neutral-primary-soft p-5 shadow-xs sm:p-6">
+        <h3 class="mb-2 text-xl font-bold text-heading">WebMCP in your browser</h3>
+        <p class="mb-4 text-base leading-7 text-body">
+          This page registers {{tool_count}} read-only tools with the agent of a browser that
+          supports
+          <a class="font-medium text-fg-brand underline-offset-2 hover:underline" href="{{webmcp_api}}">WebMCP</a>
+          (<code class="font-mono text-heading">document.modelContext</code>), described in
+          <a class="font-medium text-fg-brand underline-offset-2 hover:underline" href="api/webmcp.json">api/webmcp.json</a>
+          and run here by <code class="font-mono text-heading">webmcp.js</code>. The same tools are on
+          <code class="font-mono text-heading">window.sigTools</code> in every browser, on every page.
+        </p>
+        <p id="webmcp-status" role="status" class="mb-4 rounded-base bg-neutral-secondary-medium p-3 text-base text-heading">
+          Looking for WebMCP…
+        </p>
+        <div class="overflow-x-auto rounded-base border border-default" tabindex="0" role="region" aria-label="The WebMCP tools of this page">
+          <table class="w-full text-start text-base text-body">
+            <caption class="sr-only">The WebMCP tools of this page</caption>
+            <thead class="border-b border-default bg-neutral-secondary-soft text-sm text-heading">
+              <tr>
+                <th scope="col" class="px-4 py-3 text-start font-medium">Tool</th>
+                <th scope="col" class="px-4 py-3 text-start font-medium">What it does</th>
+                <th scope="col" class="px-4 py-3 text-start font-medium">Arguments</th>
+              </tr>
+            </thead>
+            <tbody>
+              {{tools}}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div id="panel-mcp" role="tabpanel" aria-labelledby="tab-mcp" tabindex="0" x-show="is('mcp')" x-cloak class="min-w-0 rounded-base border border-default bg-neutral-primary-soft p-5 shadow-xs sm:p-6">
+        <h3 class="mb-2 text-xl font-bold text-heading">MCP on the owner's machine</h3>
+        <p class="text-base leading-7 text-body">
+          <code class="font-mono text-heading">sig mcp</code> answers an MCP client over stdio with the
+          tools <code class="font-mono text-heading">know_search</code>,
+          <code class="font-mono text-heading">know_ask</code> and
+          <code class="font-mono text-heading">know_layers</code> over the owner's whole knowledge
+          base, bounded by the audience the client declares
+          (<code class="font-mono text-heading">public</code> unless named). The browser's
+          <code class="font-mono text-heading">know_search</code> and
+          <code class="font-mono text-heading">know_ask</code> are the same core over the public
+          records only.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="faq" class="scroll-mt-20 bg-neutral-primary" aria-labelledby="faq-title">
+  <div class="mx-auto max-w-screen-md px-4 py-12 sm:py-16 lg:px-6 lg:py-20">
+    <h2 id="faq-title" class="text-h2 mb-8 font-extrabold tracking-tight text-heading">Questions, answered</h2>
+    <div
+      id="faq-accordion"
+      data-accordion="collapse"
+      data-active-classes="bg-neutral-secondary-medium text-heading"
+      data-inactive-classes="text-body"
+      class="overflow-hidden rounded-base border border-default shadow-xs"
+    >
+      {{faq}}
+    </div>
+  </div>
+</section>
+
+<section class="border-t border-default bg-neutral-secondary-soft" aria-labelledby="cta-title">
+  <div class="mx-auto max-w-screen-xl px-4 py-12 sm:py-16 lg:px-6">
+    <div class="mx-auto max-w-2xl text-center">
+      <h2 id="cta-title" class="text-h2 mb-4 font-extrabold tracking-tight text-heading">Ask it, or read how it decides</h2>
+      <p class="mb-8 text-lg leading-8 text-body">
+        Every answer cites its file, every decision has its record, and every page names the commit
+        it was built from.
+      </p>
+      <div class="flex flex-col justify-center gap-3 sm:flex-row">
+        <a
+          href="#ask"
+          class="inline-flex min-h-12 items-center justify-center rounded-base bg-brand px-6 py-3 text-base font-medium text-white shadow-xs hover:bg-brand-strong focus:outline-none focus:ring-4 focus:ring-brand-medium"
+          >Ask SIG</a
+        >
+        <a
+          href="{{decisions_page}}"
+          class="inline-flex min-h-12 items-center justify-center rounded-base border border-default-medium bg-neutral-secondary-medium px-6 py-3 text-base font-medium text-heading shadow-xs hover:bg-neutral-tertiary-medium focus:outline-none focus:ring-4 focus:ring-neutral-tertiary"
+          >Read the decisions</a
+        >
+      </div>
+    </div>
+  </div>
+</section>

@@ -15,7 +15,7 @@ gates:
   - id: site
     job: site
     runs: just site-check
-    summary: scripts/site.sh builds the page and the Playwright suite in e2e/ checks it in a real browser (served commit, content, menu, WCAG 2.2 AA)
+    summary: scripts/site.sh builds every page scripts/routes.mjs derives and scripts/links.mjs refuses a missing page, an orphan or a broken internal link (rule project.every-entity-has-a-page), the builders' node tests run every line and branch, and the Playwright suite in e2e/ loads every route in a real browser (served commit, content, menu, Alpine, WCAG 2.2 AA)
   - id: privacy
     job: privacy
     runs: bash scripts/gates/privacy.sh

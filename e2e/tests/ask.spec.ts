@@ -7,7 +7,9 @@ import { consoleErrors, coverage } from './coverage';
 // The form is also a declarative WebMCP tool: an agent's submit gets the same answer back.
 const QUESTION = 'Who is the receptionist, and what does it answer from?';
 
+/** The records loaded: the first focus of the question asks for them. */
 async function ready(page: Page) {
+  await page.locator('#ask-q').focus();
   const text = /^Ready: \d+ public records from commit [0-9a-f]{7}\.$/;
   await expect(page.locator('#ask-status')).toHaveText(text);
 }
@@ -43,14 +45,28 @@ test('Ask SIG answers a typed question with cited records', async ({ page }, tes
   const first = cited.first();
   await expect(first).toContainText('[1] score');
   await expect(first).toContainText('Matched: receptionist');
-  // Each card cites its record by path, linked to the file at the commit the page was built from.
+  // Each card cites its record by path, linked to the file at the commit the page was built from,
+  // and its title opens the record's own page of the site.
   const commit = (await (await page.request.get('revision.txt')).text()).trim();
-  const links = page.getByRole('list', { name: 'Cited records' }).getByRole('link');
+  const list = page.getByRole('list', { name: 'Cited records' });
+  const links = list.locator('a.font-mono');
+  expect(await links.count()).toBe(await cited.count());
   for (const link of await links.all()) {
     const path = (await link.textContent())!;
     expect(path).toMatch(/^\.ai\/repo\//);
     const href = `https://github.com/korczis/sig/blob/${commit}/${path}`;
     await expect(link).toHaveAttribute('href', href);
+  }
+  const search = await (await page.request.get('api/search.json')).json();
+  const pageOf = new Map(
+    search.pages.map((p: { source?: string; path: string }) => [p.source, p.path]),
+  );
+  for (const title of await list.locator('h3 a').all()) {
+    const card = title.locator('xpath=ancestor::article');
+    const path = (await card.locator('a.font-mono').textContent())!;
+    expect(new URL((await title.getAttribute('href'))!).pathname).toMatch(
+      new RegExp(`/${pageOf.get(path)}$`),
+    );
   }
   await first.scrollIntoViewIfNeeded();
   await expect(first).toBeInViewport();
@@ -180,7 +196,8 @@ test('every line of assets/ask.js and assets/core.js runs, failures included', a
     path: '.ai/repo/x.md',
   };
   await page.route('**/api/knowledge.json', (route) =>
-    route.fulfill({ json: { ...real, records: [record] } }));
+    route.fulfill({ json: { ...real, records: [record] } }),
+  );
   await measured(async () => {
     await page.goto('./?q=zebra');
     await expect(page.getByRole('article', { name: 'Answer' })).toContainText('Zebra title [1]');
@@ -189,7 +206,8 @@ test('every line of assets/ask.js and assets/core.js runs, failures included', a
   // The core refuses records it cannot read; the page says so.
   await page.unroute('**/api/knowledge.json');
   await page.route('**/api/knowledge.json', (route) =>
-    route.fulfill({ json: { ...real, records: [{ id: 'x' }] } }));
+    route.fulfill({ json: { ...real, records: [{ id: 'x' }] } }),
+  );
   await measured(async () => {
     await page.goto('./?q=zebra');
     await expect(status).toHaveText(/^Ask SIG could not rank the records: bad_request/);
@@ -198,11 +216,19 @@ test('every line of assets/ask.js and assets/core.js runs, failures included', a
   // The records cannot be fetched; the page says so and the button stays disabled.
   await page.unroute('**/api/knowledge.json');
   await page.route('**/api/knowledge.json', (route) =>
-    route.fulfill({ status: 404, body: 'gone' }));
+    route.fulfill({ status: 404, body: 'gone' }),
+  );
   await measured(async () => {
     await page.goto('./');
+    await expect(status).toHaveText(/load when you do\./);
+    await question.fill('zebra');
+    await question.press('Enter');
     await expect(status).toHaveText('Ask SIG could not load: api/knowledge.json answered HTTP 404');
     await expect(page.getByRole('button', { name: 'Ask' })).toBeDisabled();
+    expect(await agentSubmit(page, 'zebra')).toEqual({
+      question: 'zebra',
+      error: 'Ask SIG could not load: api/knowledge.json answered HTTP 404',
+    });
   });
 
   check(4);

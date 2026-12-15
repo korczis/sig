@@ -29,6 +29,13 @@
       "inputSchema": { "$ref": "openapi.json#/components/schemas/ProjectsQuery" }
     },
     {
+      "name": "search_site",
+      "title": "Search every page of SIG",
+      "path": "/api/search.json",
+      "inputSchema": { "$ref": "openapi.json#/components/schemas/SearchQuery" },
+      "outputSchema": { "$ref": "openapi.json#/components/schemas/SearchResult" }
+    },
+    {
       "name": "get_health",
       "title": "Name the commit the page was built from",
       "path": "/api/health.json",
