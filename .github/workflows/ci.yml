@@ -4,10 +4,10 @@ name: CI
 # gate in front of a deployment: the same jobs judge a pull request, a branch push and main.
 # Every toolchain comes from its one pin file, the file a developer's asdf reads too:
 # .tool-versions (Rust) and .node-version (Node.js); each job checks the toolchain it got.
+# Rule fleet.ci-runs-once-per-change: a change runs CI once. A pull request runs it; main runs
+# it through pages.yml (workflow_call); a branch without a pull request uses workflow_dispatch.
 on:
   pull_request:
-  push:
-    branches-ignore: [main]
   workflow_dispatch:
   workflow_call:
 
@@ -188,6 +188,10 @@ jobs:
         run: majordomus --version && bash scripts/gates/delivery.sh
       - name: Delivery gate refuses a DONE issue no merge names
         run: bash scripts/gates/delivery.sh --self-test
+      - name: A change runs its CI once (fleet.ci-runs-once-per-change), and the check's self-test
+        run: |
+          python3 scripts/gates/ci-runs-once.py --worktree .
+          python3 scripts/gates/ci-runs-once.py --self-test
 
   # The SIG page: built by scripts/site.sh exactly as pages.yml builds it (with api/, whose
   # knowledge.json `sig know` writes), then checked in a real browser by the same Playwright suite

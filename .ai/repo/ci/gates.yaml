@@ -33,6 +33,15 @@ gates:
     job: gates
     runs: bash scripts/gates/delivery.sh --self-test
     summary: the delivery gate refuses a DONE issue no merge names, a listed issue that is proven, an unknown id and a grown baseline, against a stub majordomus
+  # Rule fleet.ci-runs-once-per-change: a pull request's head runs CI once, never also on push.
+  - id: ci-runs-once
+    job: gates
+    runs: python3 scripts/gates/ci-runs-once.py --worktree .
+    summary: no workflow that triggers on pull_request also runs on push to a branch other than main
+  - id: ci-runs-once-self-test
+    job: gates
+    runs: python3 scripts/gates/ci-runs-once.py --self-test
+    summary: the check refuses branches-ignore, an unfiltered push and feature patterns, and admits trunk, tags and an exempt line
   # Rule fleet.capability-exists-on-every-surface: the derived existence matrix as a ratchet.
   - id: existence
     job: gates
@@ -75,4 +84,4 @@ gates:
 classes:
   - id: everything
     paths: ['**']
-    gates: [rust, wasm, site, privacy, privacy-self-test, existence, existence-self-test, coverage, coverage-self-test, docs, docs-self-test, published-test, delivery, delivery-self-test]
+    gates: [rust, wasm, site, privacy, privacy-self-test, existence, existence-self-test, coverage, coverage-self-test, docs, docs-self-test, published-test, delivery, delivery-self-test, ci-runs-once, ci-runs-once-self-test]
