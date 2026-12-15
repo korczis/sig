@@ -1,0 +1,22 @@
+id: "I019"
+milestone: "M005"
+title: "An evidence line names the domain of every repository it names"
+slug: "an-evidence-line-names-the-domain-of-every-repository-it-names"
+priority: "p2"
+profile: "implementation"
+objective: "Every evidence line that names a repository or tenant (dev.activate, dev.scan, dev.verify, run steps) also records that repository's domain from know::domains::classify, so evidence_read (sig mcp) refuses a run that touched a client repository to any audience the client's domain does not flow to, the owner's personal session included."
+why: "Found while landing I016: crates/sig-cli/src/dev/mod.rs writes dev.activate with the repository id and tenant but no domain, and evidence_read judges a run by the declared domains its lines name, so a personal-audience session can read a client repository's id and tenant. A public session is not affected (evidence is personal, never public). Rule project.sig-private-by-default: a client record reaches only its client."
+scope:
+  - "crates/sig-cli/src/dev"
+  - "crates/sig-cli/src/run"
+  - "crates/sig-cli/src/mcp"
+  - "crates/sig-cli/tests"
+depends_on: ["I016"]
+acceptance_criteria:
+  - "Every evidence line naming a repository carries its domain"
+  - "A test runs sig dev activate on a client repository and evidence_read refuses that run to a personal session by class"
+validation:
+  - "just verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-15"

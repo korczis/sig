@@ -1,0 +1,23 @@
+id: "I023"
+milestone: "M004"
+title: "The landing and the API name every MCP tool sig mcp serves"
+slug: "the-landing-and-the-api-name-every-mcp-tool-sig-mcp-serves"
+priority: "p1"
+profile: "implementation"
+objective: "PR #19 (I016) added four tools to `sig mcp` (dev_registry, evidence_read, intent_steps, intent_drafts), and none of them appears on the page or in its API: on main 2978649 site/ and e2e/ never name them. Derive the MCP tool list the landing, the existence matrix's MCP column and the API show from crates/sig-cli/src/mcp (the same source scripts/readme.mjs reads), so a tool added to the server reaches every surface in the same change, and refuse a build whose page lists a different set than the server serves."
+why: "Owner order 2026-12-10, every surface wired and explained: a capability reachable by MCP is named on the product's page. Found by the Chrome-verifying session on 2026-12-15 after #19 merged; confirmed by git grep on origin/main 2978649."
+scope:
+  - "site"
+  - "scripts"
+  - "e2e"
+depends_on:
+  - "I017"
+acceptance_criteria:
+  - "The landing and api/ list exactly the tools crates/sig-cli/src/mcp registers, derived at build time"
+  - "A fixture test plants a tool missing from the page and the build refuses it"
+  - "The Playwright suite opens the MCP view on production and finds every tool by name"
+validation:
+  - "just site-check"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-15"
