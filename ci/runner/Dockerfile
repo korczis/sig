@@ -11,7 +11,7 @@ FROM ghcr.io/actions/actions-runner:${RUNNER_VERSION}
 USER root
 RUN apt-get update \
   && apt-get install -y --no-install-recommends build-essential pkg-config xz-utils zstd \
-    ca-certificates \
+    ca-certificates python3-yaml \
   && rm -rf /var/lib/apt/lists/*
 # Playwright needs a current Node to install its dependencies: the one .node-version pins, from
 # nodejs.org, used for this step only (a job gets its own from actions/setup-node).
@@ -23,6 +23,10 @@ RUN test -n "$PLAYWRIGHT_VERSION" && test -n "$NODE_VERSION" \
   && PATH="/tmp/node-v$NODE_VERSION-linux-x64/bin:$PATH" \
     npx -y "playwright@$PLAYWRIGHT_VERSION" install-deps chromium \
   && rm -rf "/tmp/node-v$NODE_VERSION-linux-x64" /root/.npm /var/lib/apt/lists/*
+
+# What a job takes from GitHub's hosted image and this one must carry too: PyYAML reads the
+# workflows in scripts/gates/ci-runs-once.py (PR #24's Gates job failed without it).
+RUN python3 -c 'import yaml'
 
 USER runner
 ARG RUST_VERSION
