@@ -7,3 +7,12 @@ if ! command -v majordomus >/dev/null 2>&1; then
   exit 1
 fi
 MAJORDOMUS_DOCTOR_CONTEXT=commit majordomus doctor || exit $?
+# The derived regions of the public Markdown (gate readme, scripts/readme.mjs --hook): when the
+# commit stages Markdown or data a region reads, a stale region is rewritten in the work tree and
+# the commit refused until the rewritten file is staged too.
+if ! command -v node >/dev/null 2>&1; then
+  echo "pre-commit: node is required for the derived Markdown (.node-version)" >&2
+  exit 1
+fi
+git diff --cached --name-only --diff-filter=ACMRD \
+  | node "$(git rev-parse --show-toplevel)/scripts/readme.mjs" --hook

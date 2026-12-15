@@ -162,6 +162,10 @@ jobs:
         run: |
           test "v$(cat .node-version)" = "$(node --version)" \
             || { echo "node $(node --version) is not .node-version $(cat .node-version)"; exit 1; }
+      - name: Derived Markdown is current, and the check refuses a planted stale region
+        run: |
+          node scripts/readme.mjs --check
+          node scripts/readme.mjs --self-test
       - name: Existence matrix, against its baseline
         run: node scripts/gates/existence.mjs
       - name: Existence gate refuses a planted gap
