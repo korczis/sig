@@ -21,3 +21,18 @@ validation:
 evidence_required:
   - "acceptance"
 created_at: "2026-12-15"
+started_at: 2026-12-15T23:39:13Z
+started_event: sha256:04d0d8219254d49cd0a7035fe8e918ec9fb341e87c7a6b939f7da1bd62fb5603
+updated_at: 2026-12-15T23:39:16Z
+verified_at: 2026-12-15T23:39:14Z
+verified_event: sha256:9842c9e55f61dd8893bfcd9ddf595578931e0be89bab8d49078204f5fdea8d4b
+completed_at: 2026-12-15T23:39:16Z
+completed_event: sha256:a773be0a8836995480c83a1542bf284eeef752d6a19d8bee64fd93297da5016d
+evidence:
+  - covers: "acceptance"
+    type: ci
+    command: "curl https://korczis.github.io/sig/api/mcp.json; Playwright check of the landing"
+    result: "production serves d8109236f02b51ce81a5e19b899db0552e63194c (PR #28); api/mcp.json lists all 7 tools of sig mcp; the landing's MCP card names know_search to intent_drafts at 390 and 1280 px; 123 sitemap pages 200, 0 console errors; Verify production green"
+    artifact: "https://korczis.github.io/sig/api/mcp.json"
+    commit: d8109236f02b51ce81a5e19b899db0552e63194c
+    recorded_at: 2026-12-15T23:39:15Z
