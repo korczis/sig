@@ -81,7 +81,11 @@ jobs:
         run: yarn --cwd site install --frozen-lockfile --non-interactive
       # scripts/og.mjs renders every page's Open Graph card with rsvg-convert (librsvg).
       - name: rsvg-convert for the Open Graph cards
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq librsvg2-bin && rsvg-convert --version
+        # The self-hosted image carries it (ADR 0007); a hosted runner installs it.
+        run: |
+          command -v rsvg-convert >/dev/null \
+            || { sudo apt-get update -qq && sudo apt-get install -y -qq librsvg2-bin; }
+          rsvg-convert --version
       # api/projects.json reads the GitHub API with the job's token; a failure fails the deploy.
       - name: Build the site (served under /sig/)
         env:
