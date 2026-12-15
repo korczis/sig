@@ -1,0 +1,21 @@
+id: "I020"
+milestone: "M004"
+title: "The SIG page enforces its information architecture at build time"
+slug: "the-sig-page-enforces-its-information-architecture-at-build-time"
+priority: "p2"
+profile: "implementation"
+objective: "The open gap of rule fleet.generated-document-enforces-its-ia (fleet pack v6, vendored with v7): the page under site/ is generated from data (api/features.json, api/projects.json, the plan, the intents), so its linkable tokens, anchors, counts and inverse relations must come from one model, and the build must refuse an unresolved, duplicate or shared-prefix id, an orphan or unmentioned entity, a typed count or id range, a link to a missing target or state, a block inside a paragraph, and undefined/null/NaN in the output, each refusal with a fixture test. The audience boundary is the existing one: only public entities, never a private or client record (project.sig-private-by-default)."
+why: "Rule fleet.generated-document-enforces-its-ia is blocking and the SIG landing routes its readers from data, so the rule applies; it was vendored without implementation to keep the pack current, and this issue is the written gap. It builds on I017 (one route per public entity), which owns site/ now."
+scope:
+  - "site"
+  - "scripts"
+  - "e2e"
+depends_on: ["I017"]
+acceptance_criteria:
+  - "The site build refuses each defect of the rule's Required behaviour, each proven by a fixture test"
+  - "Every public entity is mentioned outside its own block and links at its first mention per block, never in a heading or badge"
+validation:
+  - "just site-check"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-15"

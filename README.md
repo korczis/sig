@@ -289,12 +289,14 @@ rise (floors), and each gate has a self-test that plants the defect it must refu
 | coverage | `bash scripts/gates/coverage.sh target/coverage.json` | a crate whose `cargo llvm-cov` line coverage is below its floor in `scripts/gates/coverage-baseline.json`, a crate without a floor, a lowered floor | `coverage` |
 | docs | `bash scripts/gates/docs.sh` | a `sig` subcommand (and `sig dev` subcommand) not named here or in the usage text, a relative Markdown link that resolves to nothing | `gates` |
 | delivery | `bash scripts/gates/delivery.sh` | a plan issue whose status is DONE that `majordomus plan delivery --at HEAD` does not read as merged, released or deployed, unless `scripts/gates/delivery-baseline.json` lists it; a listed issue that is proven; an unknown id; a baseline that grew. Work that delivers an issue merges from the branch `feature/<slug>` (the issue's slug) with `(I0xx)` in its title: Majordomus 1.5.0 reads a three-digit id from no title (rule `project.landed-work-names-its-issue`) | `gates` |
+| ci-runs-once | `python3 scripts/gates/ci-runs-once.py --worktree .` | a workflow that triggers on `pull_request` and also on `push` to a branch other than main, which runs every pull request's head twice (fleet rule `fleet.ci-runs-once-per-change`; a branch without a pull request runs CI by `workflow_dispatch`) | `gates` |
 | privacy | `bash scripts/gates/privacy.sh` | a secret gitleaks finds in what GitHub holds (in CI every ref of its clone; locally `HEAD` and the branches of `origin`, never the archived GitLab refs a local `--all` also reads); `--pre-push`, wired in `.githooks/pre-push`, refuses a secret in the commits a push sends and any history that shares no commit with `origin/main` (rule `project.no-private-data-public`) | `privacy` |
 | published | `bash scripts/gates/published.sh [<head>]` | work called done that is not on `origin/main`, not served by https://korczis.github.io/sig/ (`revision.txt`) or not verified there (the Pages run's Verify production job): 0 done, 10 not yet, 12 cannot tell | asked by `majordomus finish --outcome completed` (`publication_current`) |
 
 The self-tests are `node scripts/gates/existence.mjs --self-test`,
 `bash scripts/gates/coverage.sh --self-test`, `bash scripts/gates/docs.sh --self-test`,
 `bash scripts/gates/delivery.sh --self-test` (a stub `majordomus`),
+`python3 scripts/gates/ci-runs-once.py --self-test`,
 `bash scripts/gates/privacy.sh --self-test` (a local origin and a generated token) and
 `bash scripts/gates/published.test.sh` (a local origin, a local production and a stub `gh`).
 `node scripts/gates/existence.mjs --shrink` removes the gaps a change paid from the baseline.
