@@ -4,10 +4,10 @@ name: CI
 # gate in front of a deployment: the same jobs judge a pull request, a branch push and main.
 # Every toolchain comes from its one pin file, the file a developer's asdf reads too:
 # .tool-versions (Rust) and .node-version (Node.js); each job checks the toolchain it got.
+# Rule fleet.ci-runs-once-per-change: a change runs CI once. A pull request runs it; main runs
+# it through pages.yml (workflow_call); a branch without a pull request uses workflow_dispatch.
 on:
   pull_request:
-  push:
-    branches-ignore: [main]
   workflow_dispatch:
   workflow_call:
 
