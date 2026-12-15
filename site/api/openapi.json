@@ -74,6 +74,19 @@
         }
       }
     },
+    "/api/mcp.json": {
+      "get": {
+        "operationId": "getMcp",
+        "summary": "The tools sig mcp serves over stdio on the owner's machine",
+        "description": "Built by scripts/mcp.mjs from crates/sig-cli/src/mcp/mod.rs at the commit: every tool the local MCP server answers to tools/list, with its title, description and arguments, read from the server's source and never typed. The server itself is not hosted; this is its catalogue. The page's MCP view and llms.txt list exactly these tools, and the build refuses one that lists a different set.",
+        "responses": {
+          "200": {
+            "description": "The tools of the local MCP server",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Mcp" } } }
+          }
+        }
+      }
+    },
     "/api/search.json": {
       "get": {
         "operationId": "getSearch",
@@ -256,6 +269,32 @@
           "inputSchema": { "type": "object", "required": ["type"], "properties": { "type": { "const": "object" } } },
           "outputSchema": { "type": "object" },
           "annotations": { "type": "object", "properties": { "readOnlyHint": { "type": "boolean" } } }
+        }
+      },
+      "Mcp": {
+        "type": "object",
+        "required": ["schema", "commit", "server", "transport", "source", "tools"],
+        "additionalProperties": false,
+        "properties": {
+          "schema": { "const": "sig/mcp/v1" },
+          "commit": { "$ref": "#/components/schemas/Commit" },
+          "server": { "const": "sig mcp", "description": "The command that serves the tools" },
+          "transport": { "const": "stdio" },
+          "source": { "type": "string", "pattern": "^https://github\\.com/korczis/sig/blob/[0-9a-f]{40}/crates/sig-cli/src/mcp/mod\\.rs$", "description": "The source the tools are read from, at the commit" },
+          "tools": { "type": "array", "minItems": 1, "items": { "$ref": "#/components/schemas/McpTool" } }
+        }
+      },
+      "McpTool": {
+        "type": "object",
+        "description": "A tool as the local MCP server lists it, without its input schema",
+        "required": ["name", "title", "description", "arguments", "required"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+          "title": { "type": "string", "minLength": 1 },
+          "description": { "type": "string", "minLength": 1 },
+          "arguments": { "type": "array", "items": { "type": "string" }, "description": "Every argument the server accepts; anything else is refused" },
+          "required": { "type": "array", "items": { "type": "string" }, "description": "The arguments a call must give" }
         }
       },
       "KnowSearchInput": {

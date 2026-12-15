@@ -158,6 +158,55 @@ test('what SIG is now names every capability SIG has', async ({ page }) => {
   }
 });
 
+test('the MCP view names every tool sig mcp serves, as api/mcp.json lists them', async ({
+  page,
+}) => {
+  const errors = consoleErrors(page);
+  const mcp = await (await page.request.get('api/mcp.json')).json();
+  expect(mcp.tools.length).toBeGreaterThan(0);
+  await page.goto('./#api');
+  const tab = page.getByRole('tab', { name: "MCP on the owner's machine" });
+  await tab.click();
+  await expect(tab).toHaveAttribute('aria-selected', 'true');
+  await expect(page).toHaveURL(/tab=mcp/);
+  const panel = page.getByRole('tabpanel', { name: "MCP on the owner's machine" });
+  await expect(panel).toBeVisible();
+  await expect(panel).toContainText(`with ${mcp.tools.length} read-only tools`);
+  await expect(panel.getByRole('link', { name: 'api/mcp.json' })).toHaveAttribute(
+    'href',
+    'api/mcp.json',
+  );
+  await expect(panel.getByRole('link', { name: "the server's source" })).toHaveAttribute(
+    'href',
+    mcp.source,
+  );
+  const table = panel.getByRole('table', { name: 'The MCP tools of sig mcp' });
+  const rows = table.locator('tbody tr');
+  await expect(rows).toHaveCount(mcp.tools.length);
+  for (const tool of mcp.tools) {
+    const row = table.getByRole('row', { name: new RegExp(`^${tool.name} `) });
+    await expect(row.getByRole('rowheader', { name: tool.name, exact: true })).toBeVisible();
+    await expect(row).toContainText(tool.title);
+    for (const arg of tool.arguments) await expect(row.getByRole('cell').last()).toContainText(arg);
+  }
+  // Every tool is named in what SIG does, too.
+  const now = page.getByRole('list', { name: 'What SIG does' });
+  for (const tool of mcp.tools) {
+    await expect(now.locator('code', { hasText: tool.name }).first()).toBeAttached();
+  }
+  // The open view meets WCAG 2.2 AA and fits a 390 px screen.
+  const results = await new AxeBuilder({ page })
+    .include('#panel-mcp')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  expect(results.violations.map((v) => v.id)).toEqual([]);
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+  expect(errors).toEqual([]);
+});
+
 test('llms.txt describes the site from the same data', async ({ page }) => {
   const response = await page.request.get('llms.txt');
   expect(response.ok()).toBe(true);
@@ -167,6 +216,11 @@ test('llms.txt describes the site from the same data', async ({ page }) => {
   expect(text).toContain(`built from commit ${commit}`);
   const webmcp = await (await page.request.get('api/webmcp.json')).json();
   for (const tool of webmcp.tools) expect(text).toContain(`- ${tool.name}(`);
+  const mcp = await (await page.request.get('api/mcp.json')).json();
+  const served = text.split('\n## MCP tools of sig mcp\n')[1].split('\n## ')[0];
+  for (const tool of mcp.tools) {
+    expect(served).toContain(`- ${tool.name}(${tool.arguments.join(', ')}): ${tool.title}. `);
+  }
   // Every entity page is listed, at its canonical address.
   const search = await (await page.request.get('api/search.json')).json();
   for (const p of search.pages.filter((x: { kind: string }) => x.kind !== 'Page')) {

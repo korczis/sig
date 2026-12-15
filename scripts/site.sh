@@ -13,11 +13,14 @@
 #   api/projects.json   the owner's related public projects, from the GitHub API
 #                       (scripts/projects.mjs; GITHUB_TOKEN when set, SIG_PROJECTS_FIXTURE offline)
 #   api/webmcp.json     the WebMCP tools (scripts/api.mjs webmcp, from site/api/webmcp.json)
+#   api/mcp.json        the tools of the local MCP server, read from its source
+#                       crates/sig-cli/src/mcp/mod.rs (scripts/mcp.mjs build)
 #   api/search.json     every page of the site (scripts/page.mjs, from scripts/routes.mjs)
 # scripts/page.mjs then renders every page scripts/routes.mjs derives (the landing, a catalogue per
 # kind, a page per public entity, 404.html) in the shell site/layout.html, with og/<name>.png for
 # each (rsvg-convert, scripts/og.mjs), sitemap.xml, robots.txt and llms.txt from the same routes;
-# scripts/api.mjs refuses a build whose api/ files and documented paths differ, and
+# scripts/api.mjs refuses a build whose api/ files and documented paths differ, scripts/mcp.mjs
+# one whose api/mcp.json, landing or llms.txt lists other tools than the MCP server's source, and
 # scripts/links.mjs one with a missing page, an orphan, a broken internal link, or a page without
 # its canonical, its card or valid JSON-LD. Ask SIG (site/src/ask.js) answers from
 # api/knowledge.json with assets/sig_core.wasm (scripts/wasm.sh); site/src/tools.js registers the
@@ -90,9 +93,11 @@ cp site/api/openapi.json "$out/api/openapi.json"
 node scripts/features.mjs "$out/api/features.json" "$commit"
 node scripts/projects.mjs "$out/api/projects.json"
 node scripts/api.mjs webmcp site/api/webmcp.json site/api/openapi.json > "$out/api/webmcp.json"
+node scripts/mcp.mjs build "$out/api/mcp.json" "$commit"
 scripts/tailwind.sh --input=site/src/site.css --output="$out/assets/site.css" --minify
 node scripts/page.mjs "$out" "$commit"
 node scripts/api.mjs check "$out"
+node scripts/mcp.mjs check "$out"
 node scripts/links.mjs "$out"
 # Pages serves the files as built. Not empty: an empty file has the fingerprint of every empty
 # file, a licensed kit's placeholders included, and the never-publish gate would refuse it.
