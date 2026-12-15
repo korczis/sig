@@ -17,3 +17,16 @@ validation:
 evidence_required:
   - "acceptance"
 created_at: "2026-12-11"
+started_at: 2026-12-15T11:23:28Z
+started_event: sha256:988abdcd396791664b38548e12e11f5fe45c1ee0e8c4dd1388a7be21dc367aef
+updated_at: 2026-12-15T11:23:29Z
+completed_at: 2026-12-15T11:23:29Z
+completed_event: sha256:ef0a8d779749e4771f22ef250813f3ab63ec1a14b2483812d09393418ca3befb
+evidence:
+  - covers: "acceptance"
+    type: ci
+    command: "bash scripts/gates/coverage.sh --self-test"
+    result: "self-test exit 0 at 789dff36882813a127eb4dd2f746751021f40471; CI Coverage job green"
+    artifact: "https://github.com/korczis/sig/actions/runs/49509199925"
+    commit: 789dff36882813a127eb4dd2f746751021f40471
+    recorded_at: 2026-12-15T11:23:29Z

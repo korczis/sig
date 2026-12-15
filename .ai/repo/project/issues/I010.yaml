@@ -17,3 +17,16 @@ validation:
 evidence_required:
   - "acceptance"
 created_at: "2026-12-11"
+started_at: 2026-12-15T11:24:01Z
+started_event: sha256:57238b2d1e9f5e01db681c18b3c418ff1a24ad37329f60477f5a8b5626208df9
+updated_at: 2026-12-15T11:24:02Z
+completed_at: 2026-12-15T11:24:02Z
+completed_event: sha256:6b2d8f9e4510fddbece076c72771e4ff462795d2a7df06e5653fa89f5e763132
+evidence:
+  - covers: "acceptance"
+    type: ci
+    command: "just verify (CI Rust, Coverage jobs; crates/sig-cli/tests/mcp.rs)"
+    result: "CI on 789dff36882813a127eb4dd2f746751021f40471 green: Rust tests incl. mcp.rs m01-m04"
+    artifact: "https://github.com/korczis/sig/actions/runs/49509199925"
+    commit: 789dff36882813a127eb4dd2f746751021f40471
+    recorded_at: 2026-12-15T11:24:02Z
