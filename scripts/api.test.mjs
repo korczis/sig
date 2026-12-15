@@ -9,7 +9,16 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { check, knowledge, main, REPOSITORY, SCHEMA } from './api.mjs';
+import {
+  check,
+  knowledge,
+  main,
+  REPOSITORY,
+  resolve as resolveRefs,
+  SCHEMA,
+  WEBMCP_SCHEMA,
+  webmcp,
+} from './api.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const COMMIT = 'a'.repeat(40);
@@ -127,6 +136,102 @@ test('the command line writes knowledge, checks a site and refuses bad use', () 
   const r = spawnSync(process.execPath, [join(ROOT, 'scripts', 'api.mjs')], { encoding: 'utf8' });
   assert.equal(r.status, 2);
   assert.match(r.stderr, /^usage:/);
+});
+
+// An OpenAPI document with two paths and the schemas the tools below refer to.
+const OK = (schema) => ({ 200: { content: { 'application/json': { schema } } } });
+const OPENAPI = {
+  openapi: '3.1.0',
+  paths: {
+    '/api/x.json': {
+      get: {
+        summary: 'The x',
+        description: 'What x holds',
+        responses: OK({ $ref: '#/components/schemas/X' }),
+      },
+    },
+    '/api/bare.json': { get: { responses: OK({ type: 'array' }) } },
+  },
+  components: {
+    schemas: {
+      X: { type: 'object', properties: { n: { $ref: '#/components/schemas/N' } } },
+      N: { type: 'integer', minimum: 0 },
+      In: { type: 'object', properties: { q: { type: 'string' } }, additionalProperties: false },
+      'a/b~c': { type: 'string' },
+      Loop: { $ref: '#/components/schemas/Loop' },
+    },
+  },
+};
+
+test('resolve replaces every $ref of openapi.json, keeps its siblings, refuses a bad one', () => {
+  const x = { $ref: 'openapi.json#/components/schemas/X', title: 't' };
+  assert.deepEqual(resolveRefs(x, OPENAPI), {
+    type: 'object',
+    properties: { n: { type: 'integer', minimum: 0 } },
+    title: 't',
+  });
+  const escaped = [{ $ref: '#/components/schemas/a~1b~0c' }, 1, null];
+  assert.deepEqual(resolveRefs(escaped, OPENAPI), [{ type: 'string' }, 1, null]);
+  const bad = (ref) => () => resolveRefs({ $ref: ref }, OPENAPI);
+  assert.throws(bad('other.json#/x'), /is not a pointer into/);
+  assert.throws(bad('#/components/schemas/Loop'), /refers to itself/);
+  assert.throws(bad('#/components/nothing/here'), /names nothing/);
+});
+
+test('webmcp derives each tool from its OpenAPI path or its own words, refuses a bad one', () => {
+  const input = { $ref: 'openapi.json#/components/schemas/In' };
+  const object = { type: 'object' };
+  const own = { name: 'own', title: 'Own', description: 'Its own', inputSchema: object };
+  const catalogue = {
+    api: 'https://github.com/webmachinelearning/webmcp',
+    tools: [
+      { name: 'get_x', title: 'Get x', path: '/api/x.json', inputSchema: input },
+      { name: 'get_bare', title: 'B', path: '/api/bare.json', description: 'Mine',
+        inputSchema: input },
+      own,
+    ],
+  };
+  const doc = webmcp(catalogue, OPENAPI);
+  assert.equal(doc.schema, WEBMCP_SCHEMA);
+  assert.equal(doc.api, catalogue.api);
+  const [x, bare, mine] = doc.tools;
+  assert.deepEqual(x, {
+    name: 'get_x',
+    title: 'Get x',
+    description: 'The x. What x holds',
+    inputSchema: OPENAPI.components.schemas.In,
+    outputSchema: { type: 'object', properties: { n: { type: 'integer', minimum: 0 } } },
+    annotations: { readOnlyHint: true },
+  });
+  assert.equal(bare.description, 'Mine', 'a description of its own wins');
+  assert.deepEqual(bare.outputSchema, { type: 'array' });
+  assert.equal(mine.outputSchema, undefined, 'without a path or an output schema, none');
+  const refused = (tools, d = OPENAPI) => () => webmcp({ api: 'a', tools }, d);
+  assert.throws(refused([{ ...own, name: 'Bad-Name' }]), /tool name 'Bad-Name' is not/);
+  assert.throws(refused([{ ...own, name: undefined }]), /tool name 'undefined' is not/);
+  assert.throws(refused([own, own]), /tool own is declared twice/);
+  assert.throws(refused([{ ...own, path: '/api/none.json' }]), /\/api\/none\.json is no path/);
+  assert.throws(refused([{ ...own, title: '' }]), /tool own has no title or description/);
+  assert.throws(refused([{ ...own, description: undefined }]), /no title or description/);
+  assert.throws(refused([{ ...own, inputSchema: { type: 'string' } }]), /is not an object/);
+  assert.throws(refused([{ ...own, inputSchema: undefined }]), /is not an object/);
+  const silent = { ...OPENAPI, paths: { '/api/bare.json': OPENAPI.paths['/api/bare.json'] } };
+  const wordless = { ...own, description: undefined, path: '/api/bare.json' };
+  assert.throws(refused([wordless], silent), /no title or description/);
+  assert.throws(refused([]), /declares no tool/);
+});
+
+test('the command line derives api/webmcp.json from this repository', () => {
+  const out = sink();
+  const err = sink();
+  const catalogue = join(ROOT, 'site', 'api', 'webmcp.json');
+  const doc = join(ROOT, 'site', 'api', 'openapi.json');
+  assert.equal(main(['webmcp', catalogue, doc], out, err), 0, err.text);
+  const tools = JSON.parse(out.text).tools;
+  const names = ['know_search', 'know_ask', 'list_features', 'list_projects', 'get_health'];
+  assert.deepEqual(tools.map((t) => t.name), names);
+  assert.ok(tools.every((t) => !JSON.stringify(t).includes('$ref')), 'every $ref is resolved');
+  assert.equal(main(['webmcp', catalogue, join(ROOT, 'README.md')], sink(), sink()), 1);
 });
 
 test('knowledge.sh reads this repository at the commit, not ~/dev or the private SIG home', () => {

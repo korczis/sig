@@ -3,6 +3,9 @@
 //                                                         index `sig know scan` wrote
 //   node scripts/api.mjs check <site dir>                  every file under api/ is a path of
 //                                                         api/openapi.json, and the reverse
+//   node scripts/api.mjs webmcp <catalogue> <openapi>      api/webmcp.json on stdout: the WebMCP
+//                                                         tools of site/api/webmcp.json, each with
+//                                                         its schemas resolved from openapi.json
 // knowledge refuses (exit 1) anything but one layer, this repository's (`sig`), in the public
 // domain, with every record public and under .ai/repo/: a non-public record cannot reach the page.
 // The schemas themselves are checked by the Playwright suite (e2e/tests/api.spec.ts), in CI and on
@@ -64,6 +67,57 @@ export function check(site) {
   return declared;
 }
 
+export const WEBMCP_SCHEMA = 'sig/webmcp/v1';
+const TOOL_NAME = /^[a-z][a-z0-9_]*$/;
+
+/** `node` with every $ref resolved against the OpenAPI document `doc`; a cycle is refused. */
+export function resolve(node, doc, seen = []) {
+  if (Array.isArray(node)) return node.map((x) => resolve(x, doc, seen));
+  if (node === null || typeof node !== 'object') return node;
+  const { $ref: ref, ...rest } = node;
+  const out = {};
+  if (ref !== undefined) {
+    const m = /^(?:openapi\.json)?#(\/.*)$/.exec(ref);
+    if (!m) refuse(`$ref '${ref}' is not a pointer into openapi.json`);
+    if (seen.includes(ref)) refuse(`$ref '${ref}' refers to itself`);
+    let target = doc;
+    for (const part of m[1].slice(1).split('/')) {
+      target = target?.[part.replaceAll('~1', '/').replaceAll('~0', '~')];
+    }
+    if (target === undefined) refuse(`$ref '${ref}' names nothing in openapi.json`);
+    Object.assign(out, resolve(target, doc, [...seen, ref]));
+  }
+  for (const [k, v] of Object.entries(rest)) out[k] = resolve(v, doc, seen);
+  return out;
+}
+
+/** api/webmcp.json: the tools of site/api/webmcp.json, each derived from openapi.json. */
+export function webmcp(catalogue, doc) {
+  const names = new Set();
+  const tools = catalogue.tools.map((entry) => {
+    const { name, title, path } = entry;
+    if (!TOOL_NAME.test(name ?? '')) refuse(`tool name '${name}' is not ${TOOL_NAME}`);
+    if (names.has(name)) refuse(`tool ${name} is declared twice`);
+    names.add(name);
+    let { description, outputSchema } = entry;
+    if (path !== undefined) {
+      const op = doc.paths[path]?.get;
+      if (!op) refuse(`tool ${name}: ${path} is no path of openapi.json`);
+      description ??= [op.summary, op.description].filter(Boolean).join('. ');
+      outputSchema ??= op.responses['200'].content['application/json'].schema;
+    }
+    if (!title || !description) refuse(`tool ${name} has no title or description`);
+    const inputSchema = resolve(entry.inputSchema, doc);
+    if (inputSchema?.type !== 'object') refuse(`tool ${name}: the input schema is not an object`);
+    const tool = { name, title, description, inputSchema };
+    if (outputSchema) tool.outputSchema = resolve(outputSchema, doc);
+    tool.annotations = { readOnlyHint: true };
+    return tool;
+  });
+  if (!tools.length) refuse('site/api/webmcp.json declares no tool');
+  return { schema: WEBMCP_SCHEMA, api: catalogue.api, tools };
+}
+
 /** The command line; returns the exit code. */
 export function main(argv, out = process.stdout, err = process.stderr) {
   const [cmd, ...args] = argv;
@@ -73,13 +127,22 @@ export function main(argv, out = process.stdout, err = process.stderr) {
       out.write(`${JSON.stringify(knowledge(index, args[1]), null, 2)}\n`);
       return 0;
     }
+    if (cmd === 'webmcp' && args.length === 2) {
+      const catalogue = JSON.parse(readFileSync(args[0], 'utf8'));
+      const doc = JSON.parse(readFileSync(args[1], 'utf8'));
+      out.write(`${JSON.stringify(webmcp(catalogue, doc), null, 2)}\n`);
+      return 0;
+    }
     if (cmd === 'check' && args.length === 1) {
       const paths = check(args[0]);
       const list = paths.join(', ');
       err.write(`api: ${paths.length} files, each described by api/openapi.json: ${list}\n`);
       return 0;
     }
-    err.write('usage: node scripts/api.mjs knowledge <index.json> <commit> | check <site dir>\n');
+    err.write(
+      'usage: node scripts/api.mjs knowledge <index.json> <commit> | check <site dir>' +
+        ' | webmcp <catalogue.json> <openapi.json>\n',
+    );
     return 2;
   } catch (e) {
     err.write(`${e.message}\n`);

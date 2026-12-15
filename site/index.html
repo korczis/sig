@@ -9,15 +9,21 @@
       content="SIG is the owner's private receptionist. It answers questions about the owner and their projects from the documented knowledge of their repositories, keeps public, personal and client domains apart, and drafts replies that the owner approves."
     />
     <meta name="sig-commit" content="{{commit}}" />
+    <link rel="alternate" type="text/plain" href="llms.txt" title="llms.txt" />
     <script>
-      if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+      // The Flowbite Pro shell's anti-flash rule: the remembered choice, else the system's.
+      const theme = localStorage.getItem('color-theme');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (theme === 'dark' || (!theme && prefersDark)) {
         document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
       }
     </script>
     <link rel="stylesheet" href="assets/site.css" />
   </head>
   <body class="bg-white antialiased dark:bg-gray-900">
-    <header>
+    <header class="sticky top-0 z-40">
       <nav
         class="border-b border-gray-200 bg-white px-4 py-2.5 lg:px-6 dark:border-gray-700 dark:bg-gray-800"
         aria-label="Main"
@@ -33,7 +39,25 @@
               >SIG</span
             >
           </a>
-          <div class="flex items-center gap-3 lg:order-2">
+          <div class="flex items-center gap-2 lg:order-2">
+            <button
+              id="theme-toggle"
+              type="button"
+              aria-pressed="false"
+              class="rounded-lg p-2.5 text-sm text-gray-500 hover:bg-gray-100 focus:outline-none focus:ring-4 focus:ring-gray-200 dark:text-gray-400 dark:hover:bg-gray-700 dark:focus:ring-gray-700"
+            >
+              <span class="sr-only">Dark mode</span>
+              <svg id="theme-toggle-dark-icon" class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"></path>
+              </svg>
+              <svg id="theme-toggle-light-icon" class="hidden h-5 w-5" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                <path
+                  d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z"
+                  fill-rule="evenodd"
+                  clip-rule="evenodd"
+                ></path>
+              </svg>
+            </button>
             <a
               href="https://github.com/korczis/sig"
               class="rounded-lg bg-primary-700 px-4 py-2 text-sm font-medium text-white hover:bg-primary-800 focus:outline-none focus:ring-4 focus:ring-primary-300 dark:bg-primary-600 dark:hover:bg-primary-700 dark:focus:ring-primary-800"
@@ -67,30 +91,37 @@
               </li>
               <li>
                 <a
-                  href="#what"
+                  href="#now"
                   class="block rounded-sm py-2 pr-4 pl-3 text-gray-700 hover:bg-gray-50 lg:p-0 lg:hover:bg-transparent lg:hover:text-primary-700 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white lg:dark:hover:bg-transparent"
-                  >What it does</a
+                  >What SIG is</a
                 >
               </li>
               <li>
                 <a
-                  href="#how"
+                  href="#features"
                   class="block rounded-sm py-2 pr-4 pl-3 text-gray-700 hover:bg-gray-50 lg:p-0 lg:hover:bg-transparent lg:hover:text-primary-700 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white lg:dark:hover:bg-transparent"
-                  >How it works</a
+                  >Features</a
                 >
               </li>
               <li>
                 <a
-                  href="#status"
+                  href="#projects"
                   class="block rounded-sm py-2 pr-4 pl-3 text-gray-700 hover:bg-gray-50 lg:p-0 lg:hover:bg-transparent lg:hover:text-primary-700 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white lg:dark:hover:bg-transparent"
-                  >Status</a
+                  >Projects</a
                 >
               </li>
               <li>
                 <a
-                  href="api/openapi.json"
+                  href="#api"
                   class="block rounded-sm py-2 pr-4 pl-3 text-gray-700 hover:bg-gray-50 lg:p-0 lg:hover:bg-transparent lg:hover:text-primary-700 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white lg:dark:hover:bg-transparent"
-                  >API</a
+                  >API and MCP</a
+                >
+              </li>
+              <li>
+                <a
+                  href="{{hub}}"
+                  class="block rounded-sm py-2 pr-4 pl-3 text-gray-700 hover:bg-gray-50 lg:p-0 lg:hover:bg-transparent lg:hover:text-primary-700 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white lg:dark:hover:bg-transparent"
+                  >Owner's hub</a
                 >
               </li>
             </ul>
@@ -101,26 +132,64 @@
 
     <main>
       <section class="bg-white dark:bg-gray-900">
-        <div class="mx-auto max-w-screen-xl px-4 py-8 lg:px-6 lg:py-16">
-          <div class="max-w-screen-md">
-            <h1
-              class="mb-4 text-4xl font-extrabold leading-none tracking-tight text-gray-900 md:text-5xl dark:text-white"
+        <div class="mx-auto max-w-screen-xl px-4 py-8 text-center lg:px-12 lg:py-16">
+          <a
+            href="#api"
+            class="mb-7 inline-flex items-center justify-between rounded-full bg-gray-100 p-1 pr-4 text-sm text-gray-700 hover:bg-gray-200 dark:bg-gray-800 dark:text-white dark:hover:bg-gray-700"
+          >
+            <span class="mr-3 rounded-full bg-primary-700 px-4 py-1.5 text-xs text-white">New</span>
+            <span class="text-sm font-medium">{{tool_count}} WebMCP tools for the agent in your browser</span>
+          </a>
+          <h1
+            class="mb-4 text-4xl font-extrabold leading-none tracking-tight text-gray-900 md:text-5xl lg:text-6xl dark:text-white"
+          >
+            A private receptionist that answers from documented knowledge
+          </h1>
+          <p class="mb-8 text-lg font-normal text-gray-600 sm:px-16 lg:text-xl xl:px-48 dark:text-gray-300">
+            SIG answers the people who ask about its owner and the owner's projects: visitors,
+            enquiries and calls. It answers from what the owner's repositories document about
+            themselves, cites the file of every fact, keeps public, personal and client knowledge
+            apart, and drafts the reply for the owner to approve.
+          </p>
+          <div class="mb-8 flex flex-col gap-4 sm:flex-row sm:justify-center lg:mb-12">
+            <a
+              href="#ask"
+              class="inline-flex items-center justify-center rounded-lg bg-primary-700 px-5 py-3 text-center text-base font-medium text-white hover:bg-primary-800 focus:ring-4 focus:ring-primary-300 dark:focus:ring-primary-900"
+              >Ask SIG a question</a
             >
-              A private receptionist that answers from documented knowledge
-            </h1>
-            <p class="mb-6 text-lg font-normal text-gray-600 lg:text-xl dark:text-gray-300">
-              SIG answers the people who ask about its owner and the owner's projects: visitors,
-              enquiries and calls. It answers from what the owner's repositories document about
-              themselves, not from a model's improvisation, and it drafts the reply for the owner
-              to approve.
-            </p>
+            <a
+              href="#features"
+              class="inline-flex items-center justify-center rounded-lg border border-gray-300 px-5 py-3 text-center text-base font-medium text-gray-900 hover:bg-gray-100 focus:ring-4 focus:ring-gray-100 dark:border-gray-700 dark:text-white dark:hover:bg-gray-700 dark:focus:ring-gray-800"
+              >See every feature</a
+            >
           </div>
+          <dl
+            class="mx-auto grid max-w-screen-md grid-cols-2 gap-6 text-gray-900 sm:grid-cols-4 dark:text-white"
+            aria-label="SIG at this commit"
+          >
+            <div class="flex flex-col items-center justify-center">
+              <dt class="order-2 text-sm text-gray-600 dark:text-gray-300">public records</dt>
+              <dd class="mb-1 text-3xl font-extrabold">{{record_count}}</dd>
+            </div>
+            <div class="flex flex-col items-center justify-center">
+              <dt class="order-2 text-sm text-gray-600 dark:text-gray-300">features</dt>
+              <dd class="mb-1 text-3xl font-extrabold">{{feature_count}}</dd>
+            </div>
+            <div class="flex flex-col items-center justify-center">
+              <dt class="order-2 text-sm text-gray-600 dark:text-gray-300">related projects</dt>
+              <dd class="mb-1 text-3xl font-extrabold">{{project_count}}</dd>
+            </div>
+            <div class="flex flex-col items-center justify-center">
+              <dt class="order-2 text-sm text-gray-600 dark:text-gray-300">API files</dt>
+              <dd class="mb-1 text-3xl font-extrabold">{{api_count}}</dd>
+            </div>
+          </dl>
         </div>
       </section>
 
       <section
         id="ask"
-        class="border-y border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-900"
+        class="scroll-mt-16 border-y border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-900"
         aria-labelledby="ask-title"
       >
         <div class="mx-auto max-w-screen-xl px-4 py-8 sm:py-16 lg:px-6">
@@ -137,7 +206,16 @@
               WebAssembly, and answers with the records it cites. No server and no language model
               take part, and your question never leaves this page.
             </p>
-            <form id="ask-form" action="./#ask" method="get" role="search" aria-label="Ask SIG">
+            <form
+              id="ask-form"
+              action="./#ask"
+              method="get"
+              role="search"
+              aria-label="Ask SIG"
+              toolname="ask_sig"
+              tooldescription="Ask SIG a question about itself. The page ranks its public knowledge records in the browser with sig_core.wasm, shows the answer with every cited file, and returns the same answer."
+              toolautosubmit
+            >
               <div class="mx-auto mb-3 max-w-screen-sm">
                 <label for="ask-q" class="sr-only">Your question</label>
                 <div class="flex w-full">
@@ -160,6 +238,7 @@
                       type="search"
                       maxlength="200"
                       autocomplete="off"
+                      toolparamdescription="The question, in the asker's words"
                       placeholder="Who does SIG answer, and from what?"
                       class="block w-full rounded-l-lg border border-gray-300 bg-white p-3 pl-10 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400 dark:focus:border-primary-500 dark:focus:ring-primary-500"
                     />
@@ -187,7 +266,8 @@
                   class="font-medium text-primary-700 hover:underline dark:text-primary-300"
                   >api/openapi.json</a
                 >. The question is kept in the address (<code>?q=</code>), so an answer can be
-                shared.
+                shared. In a browser with WebMCP, its agent can submit this form as the tool
+                <code>ask_sig</code>.
               </p>
             </form>
           </div>
@@ -203,73 +283,83 @@
         </div>
       </section>
 
-      <section id="what" class="bg-white dark:bg-gray-800">
+      <section id="now" class="scroll-mt-16 bg-white dark:bg-gray-800" aria-labelledby="now-title">
         <div class="mx-auto max-w-screen-xl px-4 py-8 sm:py-16 lg:px-6">
           <div class="mb-8 max-w-screen-md lg:mb-16">
-            <h2 class="mb-4 text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white">
-              What it does
+            <h2 id="now-title" class="mb-4 text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white">
+              What SIG is now
             </h2>
             <p class="text-gray-600 sm:text-xl dark:text-gray-300">
-              One persona, one knowledge base, and the owner in control of every reply.
+              A Rust runtime with one pure core, shipped natively and as <code>wasm32</code>, the
+              <code>sig</code> command line, and intents written as data and Rhai. One persona, one
+              knowledge base, and the owner in control of every reply.
             </p>
           </div>
-          <div class="space-y-8 md:grid md:grid-cols-2 md:gap-12 md:space-y-0 lg:grid-cols-3">
-            <div>
-              <div
-                class="mb-4 flex h-10 w-10 items-center justify-center rounded-full bg-primary-100 lg:h-12 lg:w-12 dark:bg-primary-900"
-                aria-hidden="true"
-              >
-                <svg class="h-5 w-5 text-primary-700 lg:h-6 lg:w-6 dark:text-primary-300" fill="currentColor" viewBox="0 0 20 20">
-                  <path d="M9 4.804A7.968 7.968 0 005.5 4c-1.255 0-2.443.29-3.5.804v10A7.969 7.969 0 015.5 14c1.669 0 3.218.51 4.5 1.385A7.962 7.962 0 0114.5 14c1.255 0 2.443.29 3.5.804v-10A7.968 7.968 0 0014.5 4c-1.255 0-2.443.29-3.5.804V12a1 1 0 11-2 0V4.804z"></path>
-                </svg>
-              </div>
-              <h3 class="mb-2 text-xl font-bold text-gray-900 dark:text-white">Answers from documented knowledge</h3>
+          <ul class="grid gap-8 md:grid-cols-2 lg:grid-cols-3" aria-label="What SIG does">
+            <li>
+              <h3 class="mb-2 text-xl font-bold text-gray-900 dark:text-white">The receptionist</h3>
               <p class="text-gray-600 dark:text-gray-300">
-                Its knowledge base is the Majordomus <code>.ai/</code> layer each repository keeps:
-                why it exists, its decisions, its plan and its curated notes. Every fact in an
-                answer names the file it comes from.
+                <code>receptionist.answer</code> drafts a reply from cited facts under a Majordomus
+                task and never sends it; <code>sig run slack.proposal</code> drafts a Slack proposal
+                the same way. Sending is the owner's step, recorded with <code>sig record</code>, and
+                every decision of a run is an evidence line that <code>sig evidence</code> reads.
               </p>
-            </div>
-            <div>
-              <div
-                class="mb-4 flex h-10 w-10 items-center justify-center rounded-full bg-primary-100 lg:h-12 lg:w-12 dark:bg-primary-900"
-                aria-hidden="true"
-              >
-                <svg class="h-5 w-5 text-primary-700 lg:h-6 lg:w-6 dark:text-primary-300" fill="currentColor" viewBox="0 0 20 20">
-                  <path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd"></path>
-                </svg>
-              </div>
-              <h3 class="mb-2 text-xl font-bold text-gray-900 dark:text-white">Keeps domains apart</h3>
+            </li>
+            <li>
+              <h3 class="mb-2 text-xl font-bold text-gray-900 dark:text-white">The knowledge base</h3>
               <p class="text-gray-600 dark:text-gray-300">
-                Public, personal and client knowledge are separate domains. A client's knowledge
-                reaches only that client's answers, and a client is never named in public.
+                <code>sig know</code> reads the Majordomus <code>.ai</code> layer of every repository
+                with <code>know.parse</code>: why it exists, its decisions, plan and notes. Each layer
+                is public, personal or a client's, and a client's records reach only that client.
               </p>
-            </div>
-            <div>
-              <div
-                class="mb-4 flex h-10 w-10 items-center justify-center rounded-full bg-primary-100 lg:h-12 lg:w-12 dark:bg-primary-900"
-                aria-hidden="true"
-              >
-                <svg class="h-5 w-5 text-primary-700 lg:h-6 lg:w-6 dark:text-primary-300" fill="currentColor" viewBox="0 0 20 20">
-                  <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z"></path>
-                  <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z"></path>
-                </svg>
-              </div>
-              <h3 class="mb-2 text-xl font-bold text-gray-900 dark:text-white">Drafts, never sends</h3>
+            </li>
+            <li>
+              <h3 class="mb-2 text-xl font-bold text-gray-900 dark:text-white">Answers with files</h3>
               <p class="text-gray-600 dark:text-gray-300">
-                SIG writes a draft and stops. Sending is the owner's step, taken outside SIG, and
-                recorded afterwards.
+                <code>sig ask</code> returns the top facts for a question, each with its file,
+                ranked by <code>know.search</code> (BM25), and reports every domain it withheld.
               </p>
-            </div>
-          </div>
+            </li>
+            <li>
+              <h3 class="mb-2 text-xl font-bold text-gray-900 dark:text-white">Ask SIG on wasm</h3>
+              <p class="text-gray-600 dark:text-gray-300">
+                Ask SIG above runs the same core in your browser: <code>sig_core.wasm</code> ranks
+                this repository's public records with no server, through <code>ask.js</code>.
+              </p>
+            </li>
+            <li>
+              <h3 class="mb-2 text-xl font-bold text-gray-900 dark:text-white">MCP, on the owner's machine</h3>
+              <p class="text-gray-600 dark:text-gray-300">
+                <code>sig mcp</code> serves <code>know_search</code>, <code>know_ask</code> and
+                <code>know_layers</code> to AI clients over stdio, bounded by the audience the client
+                declares.
+              </p>
+            </li>
+            <li>
+              <h3 class="mb-2 text-xl font-bold text-gray-900 dark:text-white">A static API and WebMCP</h3>
+              <p class="text-gray-600 dark:text-gray-300">
+                This page publishes its data as JSON described by <code>api/openapi.json</code>,
+                including <code>api/projects.json</code> and <code>api/features.json</code>, and
+                registers WebMCP tools (<code>webmcp.js</code>) with the agent in your browser.
+              </p>
+            </li>
+            <li>
+              <h3 class="mb-2 text-xl font-bold text-gray-900 dark:text-white">Dev Federation</h3>
+              <p class="text-gray-600 dark:text-gray-300">
+                <code>sig dev</code> keeps a read-only registry of the owner's repositories, their
+                toolchains and capabilities, reads an <code>.envrc</code> as text
+                (<code>dev.envrc</code>) and never runs it.
+              </p>
+            </li>
+          </ul>
         </div>
       </section>
 
-      <section id="how" class="bg-gray-50 dark:bg-gray-900">
+      <section id="how" class="scroll-mt-16 bg-gray-50 dark:bg-gray-900" aria-labelledby="how-title">
         <div class="mx-auto max-w-screen-xl px-4 py-8 sm:py-16 lg:px-6">
           <div class="mb-8 max-w-screen-md">
-            <h2 class="mb-4 text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white">
-              How it works
+            <h2 id="how-title" class="mb-4 text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white">
+              How a run works
             </h2>
             <p class="text-gray-600 sm:text-xl dark:text-gray-300">
               SIG owns identity and permission. It reuses two existing platforms through their
@@ -309,55 +399,235 @@
         </div>
       </section>
 
-      <section id="status" class="bg-white dark:bg-gray-800">
+      <section id="features" class="scroll-mt-16 bg-white dark:bg-gray-800" aria-labelledby="features-title">
         <div class="mx-auto max-w-screen-xl px-4 py-8 sm:py-16 lg:px-6">
-          <div class="max-w-screen-md">
-            <h2 class="mb-4 text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white">Status</h2>
-            <p class="mb-4 text-gray-600 sm:text-xl dark:text-gray-300">
-              The runtime works today: a pure Rust core that also runs as a wasm32 module, the
-              <code>sig</code> command line, and intents that draft a Slack proposal or a reply end to
-              end through Majordomus and AlgoGlyph. Ask SIG above answers from this repository's
-              public <code>.ai/</code> layer in your browser; on the owner's machine SIG answers from
-              every layer, with the domains kept apart.
-            </p>
-            <ul id="capabilities" class="mb-6 space-y-3 text-gray-600 dark:text-gray-300" aria-label="What SIG does">
-              <li>
-                <code>sig know</code> reads the owner's <code>.ai</code> layers with
-                <code>know.parse</code> and gives each layer a domain: public, personal or a client.
-              </li>
-              <li>
-                <code>know.search</code> ranks the records for a question with BM25, the same in the
-                command line, over MCP and in this page.
-              </li>
-              <li>
-                <code>sig ask</code> answers with the file of every fact, reads only domains that flow
-                to the audience, and reports what it withheld.
-              </li>
-              <li>
-                <code>receptionist.answer</code> drafts a reply from the cited facts under a
-                Majordomus task, and never sends it.
-              </li>
-              <li>
-                <code>sig dev</code> keeps a registry of the owner's repositories, their toolchains
-                and capabilities, read without running anything, and verifies it in a fixed order.
-              </li>
-              <li>
-                <code>sig mcp</code> serves <code>know_search</code>, <code>know_ask</code> and
-                <code>know_layers</code> to AI clients over stdio, bounded by the audience.
-              </li>
-            </ul>
-            <a
-              href="https://github.com/korczis/sig/blob/main/README.md"
-              class="inline-flex items-center font-medium text-primary-700 hover:underline dark:text-primary-300"
-              >Read the README</a
+          <div class="mb-8 max-w-screen-md">
+            <h2
+              id="features-title"
+              class="mb-4 text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white"
             >
+              Every feature, on every surface
+            </h2>
+            <p class="text-gray-600 sm:text-xl dark:text-gray-300">
+              {{feature_count}} features of <code>.ai/repo/features</code>, each judged on
+              {{surface_count}} surfaces by the existence gate at commit {{commit_short}}:
+              tested, documented, enforced, on this page, deployed, and served by an API and an MCP
+              tool. {{gap_count}} cells are owed, each by a plan issue.
+            </p>
+          </div>
+          <form
+            class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center"
+            data-filter-for="feature-list"
+            data-filter-count="feature-count"
+            role="search"
+            aria-label="Filter the features"
+          >
+            <label for="feature-text" class="sr-only">Words in a feature</label>
+            <input
+              id="feature-text"
+              name="feature"
+              type="search"
+              autocomplete="off"
+              placeholder="Filter the features"
+              class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 sm:max-w-xs dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400"
+            />
+            <label for="feature-surface" class="sr-only">Surface</label>
+            <select
+              id="feature-surface"
+              name="surface"
+              class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 sm:max-w-xs dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+            >
+              {{feature_options}}
+            </select>
+            <p id="feature-count" class="text-sm text-gray-600 dark:text-gray-300" role="status"></p>
+          </form>
+          <figure
+            id="matrix-frame"
+            class="mb-8 rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800"
+          >
+            <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <figcaption class="text-lg font-semibold text-gray-900 dark:text-white">
+                The existence matrix
+              </figcaption>
+              <button
+                id="matrix-maximize"
+                type="button"
+                aria-pressed="false"
+                aria-controls="matrix-frame"
+                class="rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-900 hover:bg-gray-100 focus:outline-none focus:ring-4 focus:ring-gray-100 dark:border-gray-600 dark:text-white dark:hover:bg-gray-700 dark:focus:ring-gray-700"
+              >
+                <span data-label>Maximize</span>
+              </button>
+            </div>
+            <div
+              id="matrix-chart"
+              data-chart
+              role="img"
+              aria-label="The existence matrix: a row per feature and a column per surface, each cell ok, n/a or gap. Each feature's card below lists the same states as text."
+              class="h-96 w-full"
+            ></div>
+            <p id="matrix-status" class="mt-2 text-sm text-gray-600 dark:text-gray-300">Loading the matrix…</p>
+          </figure>
+          <ul id="feature-list" class="grid gap-6 md:grid-cols-2 lg:grid-cols-3" aria-label="Features">
+            {{features}}
+          </ul>
+        </div>
+      </section>
+
+      <section id="projects" class="scroll-mt-16 bg-gray-50 dark:bg-gray-900" aria-labelledby="projects-title">
+        <div class="mx-auto max-w-screen-xl px-4 py-8 sm:py-16 lg:px-6">
+          <div class="mb-8 max-w-screen-md">
+            <h2
+              id="projects-title"
+              class="mb-4 text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white"
+            >
+              Related projects
+            </h2>
+            <p class="text-gray-600 sm:text-xl dark:text-gray-300">
+              The owner's public repositories that Majordomus supervises or that publish a GitHub
+              Pages site, read from
+              <a class="font-medium text-primary-700 hover:underline dark:text-primary-300" href="{{projects_source}}">the GitHub API</a>
+              when this page was built ({{projects_fetched}}) into
+              <a class="font-medium text-primary-700 hover:underline dark:text-primary-300" href="api/projects.json">api/projects.json</a>.
+              The owner's work as a whole is on
+              <a class="font-medium text-primary-700 hover:underline dark:text-primary-300" href="{{hub}}">the owner's hub</a>.
+            </p>
+          </div>
+          <form
+            class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center"
+            data-filter-for="project-list"
+            data-filter-count="project-count"
+            role="search"
+            aria-label="Filter the projects"
+          >
+            <label for="project-text" class="sr-only">Words in a project</label>
+            <input
+              id="project-text"
+              name="project"
+              type="search"
+              autocomplete="off"
+              placeholder="Filter the projects"
+              class="block w-full rounded-lg border border-gray-300 bg-white p-2.5 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 sm:max-w-xs dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400"
+            />
+            <label for="project-kind" class="sr-only">Kind</label>
+            <select
+              id="project-kind"
+              name="kind"
+              class="block w-full rounded-lg border border-gray-300 bg-white p-2.5 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 sm:max-w-xs dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+            >
+              <option value="">Every project</option>
+              <option value="supervised">Supervised by Majordomus</option>
+              <option value="pages">With a Pages site</option>
+            </select>
+            <p id="project-count" class="text-sm text-gray-600 dark:text-gray-300" role="status"></p>
+          </form>
+          <ul id="project-list" class="grid gap-6 md:grid-cols-2 lg:grid-cols-3" aria-label="Related projects">
+            {{projects}}
+          </ul>
+        </div>
+      </section>
+
+      <section id="api" class="scroll-mt-16 bg-white dark:bg-gray-800" aria-labelledby="api-title">
+        <div class="mx-auto max-w-screen-xl px-4 py-8 sm:py-16 lg:px-6">
+          <div class="mb-8 max-w-screen-md">
+            <h2 id="api-title" class="mb-4 text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white">
+              API, MCP and WebMCP
+            </h2>
+            <p class="text-gray-600 sm:text-xl dark:text-gray-300">
+              Three ways in, one core, and no server of SIG's own: static files on GitHub Pages,
+              tools in your browser, and an MCP server on the owner's machine.
+            </p>
+          </div>
+          <div class="grid gap-8 lg:grid-cols-2">
+            <div class="min-w-0 rounded-lg border border-gray-200 p-6 dark:border-gray-700">
+              <h3 class="mb-2 text-xl font-bold text-gray-900 dark:text-white">The static API</h3>
+              <p class="mb-4 text-gray-600 dark:text-gray-300">
+                {{api_count}} JSON files, each described by
+                <a class="font-medium text-primary-700 hover:underline dark:text-primary-300" href="api/openapi.json">api/openapi.json</a>
+                (OpenAPI 3.1) and checked against it in CI and on production. A summary for
+                language models is
+                <a class="font-medium text-primary-700 hover:underline dark:text-primary-300" href="llms.txt">llms.txt</a>.
+              </p>
+              <div class="overflow-x-auto" tabindex="0" role="region" aria-label="The files of the static API">
+                <table class="w-full text-left text-sm text-gray-600 dark:text-gray-300">
+                  <caption class="sr-only">The files of the static API</caption>
+                  <thead class="bg-gray-50 text-xs uppercase text-gray-700 dark:bg-gray-700 dark:text-gray-300">
+                    <tr>
+                      <th scope="col" class="px-4 py-3">File</th>
+                      <th scope="col" class="px-4 py-3">What it holds</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {{api_files}}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div class="min-w-0 rounded-lg border border-gray-200 p-6 dark:border-gray-700">
+              <h3 class="mb-2 text-xl font-bold text-gray-900 dark:text-white">WebMCP in your browser</h3>
+              <p class="mb-4 text-gray-600 dark:text-gray-300">
+                This page registers {{tool_count}} read-only tools with the agent of a browser that
+                supports
+                <a class="font-medium text-primary-700 hover:underline dark:text-primary-300" href="{{webmcp_api}}">WebMCP</a>
+                (<code>document.modelContext</code>), described in
+                <a class="font-medium text-primary-700 hover:underline dark:text-primary-300" href="api/webmcp.json">api/webmcp.json</a>
+                and run here by <code>webmcp.js</code>. The same tools are on
+                <code>window.sigTools</code> in every browser.
+              </p>
+              <p
+                id="webmcp-status"
+                role="status"
+                class="mb-4 rounded-lg bg-gray-50 p-3 text-sm text-gray-700 dark:bg-gray-700 dark:text-gray-200"
+              >
+                Looking for WebMCP…
+              </p>
+              <div class="overflow-x-auto" tabindex="0" role="region" aria-label="The WebMCP tools of this page">
+                <table class="w-full text-left text-sm text-gray-600 dark:text-gray-300">
+                  <caption class="sr-only">The WebMCP tools of this page</caption>
+                  <thead class="bg-gray-50 text-xs uppercase text-gray-700 dark:bg-gray-700 dark:text-gray-300">
+                    <tr>
+                      <th scope="col" class="px-4 py-3">Tool</th>
+                      <th scope="col" class="px-4 py-3">What it does</th>
+                      <th scope="col" class="px-4 py-3">Arguments</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {{tools}}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div class="min-w-0 rounded-lg border border-gray-200 p-6 lg:col-span-2 dark:border-gray-700">
+              <h3 class="mb-2 text-xl font-bold text-gray-900 dark:text-white">MCP on the owner's machine</h3>
+              <p class="text-gray-600 dark:text-gray-300">
+                <code>sig mcp</code> answers an MCP client over stdio with the tools
+                <code>know_search</code>, <code>know_ask</code> and <code>know_layers</code> over the
+                owner's whole knowledge base, bounded by the audience the client declares
+                (<code>public</code> unless named). The browser's <code>know_search</code> and
+                <code>know_ask</code> are the same core over the public records only.
+              </p>
+            </div>
           </div>
         </div>
       </section>
     </main>
 
-    <footer class="bg-white dark:bg-gray-900">
+    <footer class="border-t border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
       <div class="mx-auto flex max-w-screen-xl flex-col items-center p-4 text-center md:p-8 lg:p-10">
+        <a href="./" class="flex items-center text-2xl font-semibold text-gray-900 dark:text-white">SIG</a>
+        <p class="my-6 text-gray-600 dark:text-gray-300">
+          The owner's private receptionist, answering from documented knowledge.
+        </p>
+        <ul
+          class="mb-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-gray-900 dark:text-white"
+          aria-label="Links"
+        >
+          <li><a href="{{hub}}" class="hover:underline">The owner's hub</a></li>
+          <li><a href="https://github.com/korczis/sig" class="hover:underline">Source</a></li>
+          <li><a href="https://github.com/korczis/sig/blob/main/README.md" class="hover:underline">README</a></li>
+          <li><a href="api/openapi.json" class="hover:underline">OpenAPI</a></li>
+          <li><a href="llms.txt" class="hover:underline">llms.txt</a></li>
+        </ul>
         <p class="text-sm text-gray-600 dark:text-gray-300">
           SIG, MIT licence. Built from commit
           <a
@@ -371,6 +641,9 @@
     </footer>
 
     <script src="assets/flowbite.min.js"></script>
+    <script src="assets/echarts.min.js"></script>
     <script type="module" src="assets/ask.js"></script>
+    <script type="module" src="assets/landing.js"></script>
+    <script type="module" src="assets/tools.js"></script>
   </body>
 </html>

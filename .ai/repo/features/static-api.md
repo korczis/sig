@@ -26,4 +26,3 @@ It publishes no record of any other repository, and nothing from $SIG_HOME.
 ## Existence
 
 - Terms: `api/knowledge.json`, `api/openapi.json`
-- mcp: not applicable, the same records are served to AI clients by `sig mcp` (feature sig-mcp) and the static files need no server

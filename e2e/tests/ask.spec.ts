@@ -1,18 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { consoleErrors, coverage } from './coverage';
 
-// Ask SIG (site/src/ask.js): the page answers a typed question from api/knowledge.json with
-// sig_core.wasm, cites the records, and keeps the question in the address.
+// Ask SIG (site/src/ask.js over site/src/core.js): the page answers a typed question from
+// api/knowledge.json with sig_core.wasm, cites the records, and keeps the question in the address.
+// The form is also a declarative WebMCP tool: an agent's submit gets the same answer back.
 const QUESTION = 'Who is the receptionist, and what does it answer from?';
-
-function consoleErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(message.text());
-  });
-  page.on('pageerror', (error) => errors.push(error.message));
-  return errors;
-}
 
 async function ready(page: Page) {
   const text = /^Ready: \d+ public records from commit [0-9a-f]{7}\.$/;
@@ -94,42 +87,64 @@ test('the question lives in the address: a link reopens it, Back returns', async
   expect(errors).toEqual([]);
 });
 
-// V8 block coverage of assets/ask.js, merged over every page load of this test: an offset ran if
-// any load ran it. A line is uncovered when a character on it that is not whitespace or closing
-// punctuation never ran.
-type Range = { startOffset: number; endOffset: number; count: number };
-function uncovered(entries: { source?: string; functions: { ranges: Range[] }[] }[]): string[] {
-  const source = entries[0].source!;
-  const ran = new Uint8Array(source.length);
-  for (const entry of entries) {
-    const count = new Array<number>(source.length).fill(0);
-    const ranges = entry.functions.flatMap((f) => f.ranges);
-    ranges.sort((a, b) => b.endOffset - b.startOffset - (a.endOffset - a.startOffset));
-    for (const r of ranges) count.fill(r.count, r.startOffset, r.endOffset);
-    count.forEach((c, i) => {
-      if (c > 0) ran[i] = 1;
-    });
-  }
-  const lines: string[] = [];
-  let start = 0;
-  source.split('\n').forEach((line, n) => {
-    const missed = [...line].some((ch, i) => !ran[start + i] && !/[\s})\];,]/.test(ch));
-    if (missed) lines.push(`${n + 1}: ${line}`);
-    start += line.length + 1;
-  });
-  return lines;
+// What a WebMCP agent gets when it submits the form: the browser dispatches a SubmitEvent with
+// agentInvoked set and takes the answer through respondWith() (declarative-api-explainer.md).
+async function agentSubmit(page: Page, query: string, respond = true) {
+  return page.evaluate(
+    ([q, withRespond]) => {
+      const form = document.getElementById('ask-form') as HTMLFormElement;
+      (document.getElementById('ask-q') as HTMLInputElement).value = q as string;
+      const event = new SubmitEvent('submit', { cancelable: true });
+      let given: Promise<unknown> | null = null;
+      Object.defineProperty(event, 'agentInvoked', { value: true });
+      if (withRespond) {
+        Object.defineProperty(event, 'respondWith', {
+          value: (p: Promise<unknown>) => {
+            given = p;
+          },
+        });
+      }
+      form.dispatchEvent(event);
+      return given ? (given as Promise<unknown>) : null;
+    },
+    [query, respond] as const,
+  );
 }
 
-test('every line of assets/ask.js runs, failures included', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== 'desktop', 'one browser run measures the script');
-  // A page load's coverage is gone once the page navigates away: measure each load on its own.
-  const script: Awaited<ReturnType<typeof page.coverage.stopJSCoverage>> = [];
-  async function measured(load: () => Promise<void>) {
-    await page.coverage.startJSCoverage();
-    await load();
-    const coverage = await page.coverage.stopJSCoverage();
-    script.push(...coverage.filter((e) => e.url.endsWith('/assets/ask.js')));
+test('an agent that submits the Ask SIG form gets the cited answer', async ({ page }) => {
+  const errors = consoleErrors(page);
+  await page.goto('./');
+  await ready(page);
+  const form = page.locator('#ask-form');
+  await expect(form).toHaveAttribute('toolname', 'ask_sig');
+  await expect(form).toHaveAttribute('tooldescription', /Ask SIG a question/);
+  await expect(form).toHaveAttribute('toolautosubmit', '');
+  await expect(page.locator('#ask-q')).toHaveAttribute('toolparamdescription', /question/);
+  const found = (await agentSubmit(page, 'receptionist')) as {
+    question: string;
+    commit: string;
+    answer: string;
+    citations: { path: string; url: string }[];
+  };
+  const knowledge = await (await page.request.get('api/knowledge.json')).json();
+  expect(found.question).toBe('receptionist');
+  expect(found.commit).toBe(knowledge.commit);
+  expect(found.answer).toMatch(/\[1\]$/);
+  expect(found.citations.length).toBeGreaterThan(0);
+  for (const c of found.citations) {
+    expect(c.url).toBe(`https://github.com/korczis/sig/blob/${knowledge.commit}/${c.path}`);
   }
+  // The page shows what the agent got.
+  await expect(page.getByRole('article', { name: 'Answer' })).toContainText(found.answer);
+  await expect(page).toHaveURL(/\?q=receptionist#ask$/);
+  expect(errors).toEqual([]);
+});
+
+test('every line of assets/ask.js and assets/core.js runs, failures included', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'one browser run measures the scripts');
+  const { measured, check } = coverage(page, ['ask.js', 'core.js']);
   const question = page.getByRole('searchbox', { name: 'Your question' });
   const status = page.locator('#ask-status');
 
@@ -149,6 +164,9 @@ test('every line of assets/ask.js runs, failures included', async ({ page }, tes
     await expect(status).toHaveText('No public record matches "zzqxv". Try other words.');
     await page.goBack();
     await ready(page);
+    // An agent's submit, with respondWith and from a browser without it.
+    expect(await agentSubmit(page, 'receptionist')).toMatchObject({ question: 'receptionist' });
+    expect(await agentSubmit(page, 'receptionist', false)).toBeNull();
   });
 
   // A record without a summary is answered by its title.
@@ -187,6 +205,5 @@ test('every line of assets/ask.js runs, failures included', async ({ page }, tes
     await expect(page.getByRole('button', { name: 'Ask' })).toBeDisabled();
   });
 
-  expect(script.length).toBe(4);
-  expect(uncovered(script)).toEqual([]);
+  check(4);
 });

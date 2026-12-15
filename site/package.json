@@ -3,12 +3,14 @@
   "version": "0.0.0",
   "description": "The SIG page on GitHub Pages; scripts/site.sh builds it",
   "private": true,
+  "type": "module",
   "license": "MIT",
   "packageManager": "yarn@1.22.22",
   "engines": {
     "node": "26.15.0"
   },
   "dependencies": {
+    "echarts": "6.1.0",
     "flowbite": "^4.0.2"
   }
 }

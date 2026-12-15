@@ -175,8 +175,8 @@ jobs:
   # The SIG page: built by scripts/site.sh exactly as pages.yml builds it (with api/, whose
   # knowledge.json `sig know` writes), then checked in a real browser by the same Playwright suite
   # that verify.yml runs against production; that suite validates every api/ file against
-  # api/openapi.json, and drives Ask SIG (sig_core.wasm over api/knowledge.json) with V8 coverage
-  # of its script.
+  # api/openapi.json, drives Ask SIG (sig_core.wasm over api/knowledge.json), the landing
+  # (heatmap, filters, dark mode) and the WebMCP tools, with V8 coverage of every page script.
   site:
     name: Site (build, API, Playwright)
     runs-on: ubuntu-latest
@@ -210,15 +210,23 @@ jobs:
           restore-keys: cargo-site-${{ runner.os }}-${{ env.RUST_VERSION }}-
       - name: Flowbite (site/yarn.lock)
         run: yarn --cwd site install --frozen-lockfile --non-interactive
+      # api/projects.json reads the GitHub API (scripts/projects.mjs); the job's token lifts the
+      # anonymous rate limit, and any failure of the API fails the build.
       - name: Build the page
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: ./scripts/site.sh _site "$GITHUB_SHA"
-      # scripts/api.mjs and scripts/knowledge.sh: every line of api.mjs runs (the thresholds
-      # refuse less), and knowledge.sh never reads ~/dev or the private SIG home.
-      - name: The API builder's tests, with coverage
+      # The site's builders and its WebMCP module: every line of scripts/*.mjs (api, features,
+      # projects, page) and of site/src/webmcp.js runs (the thresholds refuse less), knowledge.sh
+      # never reads ~/dev or the private SIG home, and scripts/site.sh refuses its prebuilt local
+      # preview here, where CI is set.
+      - name: The site builders' tests, with coverage
         run: >-
-          node --test --experimental-test-coverage --test-coverage-include=scripts/api.mjs
+          node --test --experimental-test-coverage
+          --test-coverage-include='scripts/*.mjs' --test-coverage-include=site/src/webmcp.js
+          --test-coverage-exclude='scripts/*.test.mjs' --test-coverage-exclude=scripts/wasm-check.mjs
           --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100
-          scripts/api.test.mjs
+          'scripts/*.test.mjs'
       - name: Playwright suite (e2e/yarn.lock)
         working-directory: e2e
         run: |

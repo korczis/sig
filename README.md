@@ -12,8 +12,10 @@ under `.ai/`.
 
 What runs today: the runtime below the receptionist, the knowledge base it answers from
 (`sig know`), the answer itself, the top facts for a question with the file each comes from,
-bounded by the audience (`sig ask`), the draft reply (the intent `receptionist.answer`), and
-the same answers for an MCP client (`sig mcp`).
+bounded by the audience (`sig ask`), the draft reply (the intent `receptionist.answer`), the
+same answers for an MCP client (`sig mcp`), and [the page](#the-page), which answers public
+questions in the browser with the same core compiled to `wasm32` and offers them to the
+browser's AI agent as WebMCP tools.
 
 ## The runtime
 
@@ -283,7 +285,7 @@ rise (floors), and each gate has a self-test that plants the defect it must refu
 
 | Gate | Command | Refuses | CI job |
 | --- | --- | --- | --- |
-| existence | `node scripts/gates/existence.mjs` | a feature of `.ai/repo/features/` that is not tested, documented, enforced, on the page, deployed, served by API and MCP, unless its gap is in `scripts/gates/existence-baseline.json` or the record gives its reason; a listed gap that is paid; a baseline that grew | `gates` |
+| existence | `node scripts/gates/existence.mjs` | a feature of `.ai/repo/features/` that is not tested, documented, enforced, on the page, deployed, served by API and MCP (the `tools/list` server of `sig mcp` or the page's WebMCP catalogue `site/api/webmcp.json`), unless its gap is in `scripts/gates/existence-baseline.json` or the record gives its reason; a listed gap that is paid; a baseline that grew | `gates` |
 | coverage | `bash scripts/gates/coverage.sh target/coverage.json` | a crate whose `cargo llvm-cov` line coverage is below its floor in `scripts/gates/coverage-baseline.json`, a crate without a floor, a lowered floor | `coverage` |
 | docs | `bash scripts/gates/docs.sh` | a `sig` subcommand (and `sig dev` subcommand) not named here or in the usage text, a relative Markdown link that resolves to nothing | `gates` |
 | published | `bash scripts/gates/published.sh [<head>]` | work called done that is not on `origin/main`, not served by https://korczis.github.io/sig/ (`revision.txt`) or not verified there (the Pages run's Verify production job): 0 done, 10 not yet, 12 cannot tell | asked by `majordomus finish --outcome completed` (`publication_current`) |
@@ -295,45 +297,115 @@ The self-tests are `node scripts/gates/existence.mjs --self-test`,
 
 ## The page
 
-https://korczis.github.io/sig/ is `site/index.html` (Tailwind and Flowbite), built by
-`scripts/site.sh` into `_site/` with `revision.txt` and `api/health.json` naming the commit.
-`.github/workflows/pages.yml` deploys it from `main` after CI, and `verify.yml` then checks
-production in a real browser with the Playwright suite in `e2e/` (see `e2e/README.md`):
-the served commit, the content, the menu at desktop and phone widths, no console error, and
-WCAG 2.2 AA in light and dark. CI runs the same suite against the page it builds.
+https://korczis.github.io/sig/ is a static Flowbite Pro landing (Tailwind, `site/index.html`),
+built by `scripts/site.sh` into `_site/` with `revision.txt` and `api/health.json` naming the
+commit. Nothing on it is typed twice: `scripts/page.mjs` fills the template from the files the
+build derived, so the hero's figures, the features grid, the project cards, the tool and API
+tables and [`llms.txt`](https://korczis.github.io/sig/llms.txt) are the data. Its sections:
+
+- **Ask SIG** (`#ask`) answers a typed question in the browser (below).
+- **What SIG is now** (`#now`) and **How a run works** (`#how`) explain the receptionist, the
+  knowledge base, the answer, the `wasm32` core, `sig mcp`, the static API and WebMCP.
+- **Every feature, on every surface** (`#features`): a card per feature record of
+  `.ai/repo/features/` with its state on every column of the existence matrix, and the matrix
+  itself as an ECharts heatmap (`site/src/viz.js`, the page's one chart layer) whose cells open
+  their feature. Both come from `api/features.json` (`scripts/features.mjs`, which joins each
+  record with `scripts/gates/existence.mjs`). A filter by words and by gap narrows the grid and
+  the heatmap; the heatmap maximizes to the viewport (Escape restores it).
+- **Related projects** (`#projects`): the owner's public repositories that Majordomus supervises
+  (`.ai/manifest.yaml`) or that publish a Pages site, neither forks nor archived, read from the
+  GitHub API at build time by `scripts/projects.mjs` into `api/projects.json`, each linked to its
+  repository and its site, with a filter; the owner's hub is https://korczis.github.io/.
+- **API, MCP and WebMCP** (`#api`): the static API, the WebMCP tools and `sig mcp`.
+
+Every filter and the maximized heatmap live in the address (`?feature=`, `?surface=`,
+`?project=`, `?kind=`, `?matrix=max`, `#feature-<id>`), so a view is a link; the dark-mode toggle
+is remembered as the Flowbite Pro shell does (`localStorage` `color-theme`).
+`.github/workflows/pages.yml` deploys the page from `main` after CI, and `verify.yml` then checks
+production in a real browser with the Playwright suite in `e2e/` (see `e2e/README.md`).
+CI runs the same suite against the page it builds.
 
 The page publishes a static JSON API under `api/`, described by
 [`api/openapi.json`](https://korczis.github.io/sig/api/openapi.json) (OpenAPI 3.1, from
-`site/api/openapi.json`) and linked from the page's menu:
+`site/api/openapi.json`); `scripts/api.mjs check` refuses a build whose `api/` files and
+documented paths differ:
 
-| File | What it holds |
-| --- | --- |
-| `api/health.json` | `{"status": "ok", "commit": ...}`: the commit the page was built from |
-| `api/knowledge.json` | this repository's public `.ai` layer at that commit, as `sig know` records |
-| `api/openapi.json` | the document itself |
+| File | What it holds | Built by |
+| --- | --- | --- |
+| `api/health.json` | `{"status": "ok", "commit": ...}`: the commit the page was built from | `scripts/site.sh` |
+| `api/knowledge.json` | this repository's public `.ai` layer at that commit, as `sig know` records | `scripts/knowledge.sh` |
+| `api/features.json` | every feature record and its row of the existence matrix | `scripts/features.mjs` |
+| `api/projects.json` | the owner's related public projects | `scripts/projects.mjs` |
+| `api/webmcp.json` | the page's WebMCP tools, with their schemas resolved | `scripts/api.mjs webmcp` |
+| `api/openapi.json` | the document itself | `site/api/openapi.json` |
 
 `api/knowledge.json` is written by `scripts/knowledge.sh`: `git archive <commit> .ai` into an
 empty temporary root, read by `sig know scan --root` with `site/api/know.config.yaml`, which maps
 this repository to `public` and anything else to `personal`. `scripts/api.mjs` then refuses
-any index that holds another layer, another domain or a record outside `.ai/repo/`, and refuses
-a build whose `api/` files and documented paths differ. Nothing else under `~/dev`, and nothing
-from the private `$SIG_HOME`, is read: `scripts/api.test.mjs` proves it with a canary (CI requires
-every line of `api.mjs` to run), and `e2e/tests/api.spec.ts` validates every `api/` file against
-its schema in CI and on production.
+any index that holds another layer, another domain or a record outside `.ai/repo/`. Nothing else
+under `~/dev`, and nothing from the private `$SIG_HOME`, is read: `scripts/api.test.mjs` proves
+it with a canary, and `e2e/tests/api.spec.ts` validates every `api/` file against its schema in
+CI and on production.
 
-**Ask SIG** (the page's `#ask` section, `site/src/ask.js`) answers a typed question in the
-browser: it loads `assets/sig_core.wasm` (sig-core built by `scripts/wasm.sh`) and
-`api/knowledge.json`, ranks the records with the core's `know.search` op (BM25), and shows the
-best record as the answer and every hit as a Flowbite card citing its file at the built commit.
-The question lives in the address (`?q=`), so a link reopens the answer and Back returns to the
-previous one; no server or language model takes part, and only public records are read.
-`e2e/tests/ask.spec.ts` types a question at 1280 and 390 px, light and dark, checks the citations,
-WCAG 2.2 AA and the console, and requires every line of `ask.js` to run (V8 coverage).
+`api/projects.json` reads `GET /users/korczis/repos` and, with `GITHUB_TOKEN` set (CI passes the
+job's token), one GraphQL query per 100 repositories for `.ai/manifest.yaml`;
+without a token it asks raw.githubusercontent.com. Descriptions, topics and languages are the
+repositories' own, a link is kept only when it is https, and any failure of the API refuses the
+build, so a deploy never ships a partial list. `SIG_PROJECTS_FIXTURE=<file>` reads a recorded
+answer instead (`scripts/fixtures/github.json`, invented repositories, one per rule).
+
+**Ask SIG** (the page's `#ask` section, `site/src/ask.js` over `site/src/core.js`) answers a
+typed question in the browser: it loads `assets/sig_core.wasm` (sig-core built by
+`scripts/wasm.sh`) and `api/knowledge.json`, ranks the records with the core's `know.search` op
+(BM25), and shows the best record as the answer and every hit as a Flowbite card citing its file
+at the built commit. The question lives in the address (`?q=`), so a link reopens the answer and
+Back returns to the previous one; no server or language model takes part, and only public
+records are read.
+
+**WebMCP**: the page offers the same core to an AI agent in the visitor's browser, following the
+[WebMCP explainer](https://github.com/webmachinelearning/webmcp) (`document.modelContext`).
+`site/src/webmcp.js` is generic and has no dependency: given tools
+`{name, title, description, inputSchema, execute}`, it registers each through
+`document.modelContext.registerTool()` where the browser has WebMCP (`navigator.modelContext`,
+with `registerTool()` or `provideContext()`, for earlier drafts), checks every call against the
+tool's input schema, answers MCP tool results, keeps a refused registration (Permissions Policy
+`tools`) in its report, and publishes the same tools on `window.sigTools` in every browser.
+`site/api/webmcp.json` names each tool once; `scripts/api.mjs webmcp` derives its description
+and output schema from the OpenAPI path it reads and resolves its input schema from
+`site/api/openapi.json`, so the tools and the API cannot disagree. `site/src/tools.js`
+implements exactly those names and refuses any drift:
+
+| Tool | What it does |
+| --- | --- |
+| `know_search` | the best public records for a query, ranked by `sig_core.wasm`, each cited |
+| `know_ask` | the answer to a question with its citations, as Ask SIG shows it |
+| `list_features` | `api/features.json`, filtered by words and by a surface's gap |
+| `list_projects` | `api/projects.json`, filtered by words, supervision and Pages |
+| `get_health` | `api/health.json`: the commit the page was built from |
+
+The Ask SIG form is also a declarative WebMCP tool (`toolname="ask_sig"`, `tooldescription`,
+`toolautosubmit`, `toolparamdescription`): an agent's submit gets the shown answer back through
+`SubmitEvent.respondWith()`. Every tool only reads what the page already serves.
+
+Tests: `scripts/*.test.mjs` (`node --test`) prove the builders (`api.mjs`, `features.mjs`,
+`projects.mjs`, `page.mjs`) and `site/src/webmcp.js`, and CI requires every line and branch of
+each to run. In a real browser, `e2e/tests/site.spec.ts`, `ask.spec.ts`, `landing.spec.ts`,
+`webmcp.spec.ts` and `api.spec.ts` check the page at 1280 and 390 px in light and dark (WCAG 2.2
+AA, no sideways scroll, no console error), the derived grid, cards and heatmap (a cell click
+opens its feature), the filters and the address, dark mode, the WebMCP tools registered with a
+fake `document.modelContext` and answering from the real wasm, and require every line of
+`ask.js`, `core.js`, `landing.js`, `viz.js`, `tools.js` and `webmcp.js` to run (V8 coverage).
 
 ```sh
 just site        # build _site/ with api/ (needs `yarn --cwd site install` once, and cargo)
-just site-check  # build, the API builder's tests, then the Playwright suite against :8099
+just site-check  # build, the site builders' tests, then the Playwright suite against :8099
 ```
+
+On a machine that cannot build Rust, `SIG_SITE_PREBUILT=<dir> scripts/site.sh` copies
+`<dir>/sig_core.wasm` and `<dir>/knowledge.json` (for example those of the live page) instead of
+building them, and the page names the commit those records came from. It is refused wherever
+`CI` or `GITHUB_ACTIONS` is set, so every deployed page builds both itself
+(`scripts/site.test.mjs`).
 
 The OSINT application that used to share this repository, with its Rust port, lives in its own
 private repository since ADR 0006.

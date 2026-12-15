@@ -1,0 +1,26 @@
+id: "I018"
+milestone: "M004"
+title: "The landing: derived features and projects, the existence heatmap, and WebMCP tools"
+slug: "the-landing-derived-features-and-projects-the-existence-heatmap-and-webmcp-tools"
+priority: "p1"
+profile: "implementation"
+objective: "The page is a Flowbite Pro landing whose features grid and ECharts heatmap come from api/features.json, whose related projects come from the GitHub API into api/projects.json, with filters, dark mode and deep links, an llms.txt, and the core's answers registered as WebMCP tools (document.modelContext, window.sigTools) derived from api/openapi.json."
+why: "ADR 0006: SIG is the owner's receptionist answering from the .ai layers; a capability exists only when it is tested, documented, enforced, visible, deployed, and reachable by API and MCP."
+scope:
+  - "site"
+  - "e2e"
+  - "scripts"
+  - ".ai/repo/features"
+  - "README.md"
+depends_on: ["I011", "I012", "I013"]
+acceptance_criteria:
+  - "node --test of scripts/*.test.mjs runs every line and branch of scripts/api.mjs, features.mjs, projects.mjs, page.mjs and site/src/webmcp.js"
+  - "Playwright sees the derived grid, heatmap and project cards, a heatmap cell opening its feature, the filters and dark mode at 1280 and 390 px, axe AA in light and dark, no console error"
+  - "Playwright sees every tool of api/webmcp.json registered with a fake document.modelContext, and know_search answering with records cited by the real sig_core.wasm"
+  - "The existence gate passes with the features webmcp-tools and related-projects and no new gap"
+validation:
+  - "just site-check"
+  - "node scripts/gates/existence.mjs"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-14"
