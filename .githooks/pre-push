@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 # Majordomus supervision is mandatory in this repository: a push must satisfy the active task's
 # finish contract (policy enforcement finish-on-push). Wired by `git config core.hooksPath .githooks`.
+# Before that, rule project.no-private-data-public: gitleaks over exactly the commits this push
+# sends, and no history GitHub never had (scripts/gates/privacy.sh --pre-push reads git's stdin).
 set -euo pipefail
 if ! command -v majordomus >/dev/null 2>&1; then
   echo "pre-push: majordomus is required (https://majordomus.dev)" >&2
   exit 1
 fi
+bash "$(git rev-parse --show-toplevel)/scripts/gates/privacy.sh" --pre-push "${1:-origin}"
 majordomus finish --check || exit $?

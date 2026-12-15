@@ -11,7 +11,8 @@
 # prompts/ name files the OSINT split removed from the tree. They stay: the history scan still
 # reads the commits that carry those files, and an entry goes only with the commits it covers.
 #
-# Run locally: gitleaks git --redact --log-opts=--all .
+# Run locally: bash scripts/gates/privacy.sh (HEAD and origin's branches; the pre-push hook scans
+# what a push sends). `--all` here also reads the archived GitLab history this clone keeps.
 
 title = "sig"
 
