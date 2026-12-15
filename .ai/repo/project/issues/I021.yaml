@@ -1,0 +1,24 @@
+id: "I021"
+milestone: "M004"
+title: "The SIG page and Markdown stay modern under a site-audit and a Markdown gate"
+slug: "the-sig-page-and-markdown-stay-modern-under-a-site-audit-and-a-markdown-gate"
+priority: "p1"
+profile: "implementation"
+objective: "Adopt fleet rule fleet.public-surfaces-stay-modern (fleet pack v8): vendor the owner's site-audit at a recorded version under scripts/vendor/site-audit/, run it in CI on the build pages.yml deploys (served under the production base path, a needs of the deploy) and again on production in verify.yml, add a Markdown gate over README.md and the published docs (relative links and anchors, heading levels, stale derived figures), each with a shrink-only baseline seeded from today's run and a self-test that plants a regression, and declare the gates in .ai/repo/ci/gates.yaml."
+why: "Owner order 2026-12-15, verbatim: \"vzdy modernizuj veskere pages / markdowns / gh pages / landing - toto musi byt enforced doctrine\". The rebuild of the page (I017, PR #20) passes the audit on its own build; without a gate nothing keeps it there."
+scope:
+  - "scripts/gates"
+  - "scripts/vendor"
+  - ".github/workflows"
+  - ".ai/repo/ci"
+  - "README.md"
+depends_on: ["I017"]
+acceptance_criteria:
+  - "CI fails a planted regression (a page without a canonical, a tap target under 44 px, a broken relative link) and passes the trunk with an empty site-audit baseline"
+  - "The production check runs the same audit against the live URL after each deploy"
+validation:
+  - "just gates"
+  - "just site-check"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-15"
