@@ -37,7 +37,9 @@ jobs:
       ${{ (vars.SIG_RUNNER && (github.event_name != 'pull_request'
       || github.event.pull_request.head.repo.full_name == github.repository))
       && vars.SIG_RUNNER || 'ubuntu-latest' }}
-    timeout-minutes: 30
+    # 60, not 30: the Rust jobs compile on the shared self-hosted host, where under load setup
+    # alone took 10 minutes and line coverage 22 (2026-12-16, ADR 0007).
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - name: Rust toolchain from .tool-versions
@@ -72,7 +74,7 @@ jobs:
       ${{ (vars.SIG_RUNNER && (github.event_name != 'pull_request'
       || github.event.pull_request.head.repo.full_name == github.repository))
       && vars.SIG_RUNNER || 'ubuntu-latest' }}
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -107,7 +109,7 @@ jobs:
       ${{ (vars.SIG_RUNNER && (github.event_name != 'pull_request'
       || github.event.pull_request.head.repo.full_name == github.repository))
       && vars.SIG_RUNNER || 'ubuntu-latest' }}
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
         with:
@@ -162,9 +164,10 @@ jobs:
       ${{ (vars.SIG_RUNNER && (github.event_name != 'pull_request'
       || github.event.pull_request.head.repo.full_name == github.repository))
       && vars.SIG_RUNNER || 'ubuntu-latest' }}
-    # 20, not 10: on the shared self-hosted host its checkout of the full history and the Node
-    # setup alone took 6 minutes while another repository linked Rust beside it (ADR 0007).
-    timeout-minutes: 20
+    # 40, not 10: on the shared self-hosted host its checkout of the full history and the Node
+    # setup alone took 6 minutes while another repository linked Rust beside it, and under the
+    # load of 2026-12-16 one run of it took 20 (ADR 0007).
+    timeout-minutes: 40
     env:
       MAJORDOMUS_VERSION: v1.5.0
     steps:
@@ -231,7 +234,9 @@ jobs:
       ${{ (vars.SIG_RUNNER && (github.event_name != 'pull_request'
       || github.event.pull_request.head.repo.full_name == github.repository))
       && vars.SIG_RUNNER || 'ubuntu-latest' }}
-    timeout-minutes: 30
+    # 60, not 30: on the shared self-hosted host under load, checkout, Node, the cargo cache and the
+    # site dependencies alone took 23 minutes before the build started (2026-12-16, ADR 0007).
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -259,8 +264,10 @@ jobs:
             target
           key: cargo-site-${{ runner.os }}-${{ runner.arch }}-${{ env.RUST_VERSION }}-${{ hashFiles('Cargo.lock') }}
           restore-keys: cargo-site-${{ runner.os }}-${{ runner.arch }}-${{ env.RUST_VERSION }}-
+      # --network-timeout: under the runner host's IO pressure yarn's 30 s default timed out on a
+      # 12 MB tarball the host itself fetched in 0.6 s (ESOCKETTIMEDOUT, 2026-12-16, ADR 0007).
       - name: Flowbite, Alpine, ECharts and Inter (site/yarn.lock)
-        run: yarn --cwd site install --frozen-lockfile --non-interactive
+        run: yarn --cwd site install --frozen-lockfile --non-interactive --network-timeout 600000
       # scripts/og.mjs renders every page's Open Graph card with rsvg-convert (librsvg).
       - name: rsvg-convert for the Open Graph cards
         # The self-hosted image carries it (ADR 0007); a hosted runner installs it.
@@ -290,7 +297,7 @@ jobs:
       - name: Playwright suite (e2e/yarn.lock)
         working-directory: e2e
         run: |
-          yarn install --frozen-lockfile --non-interactive
+          yarn install --frozen-lockfile --non-interactive --network-timeout 600000
           yarn typecheck
           # The self-hosted image carries Chromium's system libraries (ADR 0007): no apt there.
           if [ "$RUNNER_ENVIRONMENT" = github-hosted ]; then
@@ -326,11 +333,14 @@ jobs:
   # a leak at HEAD and an unrelated history.
   privacy:
     name: Privacy (gitleaks, full history)
+    # On the self-hosted runner it also asks for X64: gitleaks 8.30.1 (wazero) reads an ID register
+    # from user space, which the arm64 host's 4.9 kernel does not emulate, and dies with SIGILL
+    # (2026-12-16, ADR 0008).
     runs-on: >-
       ${{ (vars.SIG_RUNNER && (github.event_name != 'pull_request'
       || github.event.pull_request.head.repo.full_name == github.repository))
-      && vars.SIG_RUNNER || 'ubuntu-latest' }}
-    timeout-minutes: 10
+      && fromJSON(format('["{0}","X64"]', vars.SIG_RUNNER)) || 'ubuntu-latest' }}
+    timeout-minutes: 30
     env:
       GITLEAKS_VERSION: 8.30.1
       # From the release's gitleaks_<version>_checksums.txt, one archive per runner architecture.
@@ -350,7 +360,7 @@ jobs:
           esac
           archive="gitleaks_${GITLEAKS_VERSION}_linux_${arch}.tar.gz"
           base="https://github.com/gitleaks/gitleaks/releases/download"
-          curl -fsSL -o "$RUNNER_TEMP/$archive" "$base/v${GITLEAKS_VERSION}/$archive"
+          curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/$archive" "$base/v${GITLEAKS_VERSION}/$archive"
           echo "$sha  $RUNNER_TEMP/$archive" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" gitleaks
           "$RUNNER_TEMP/gitleaks" version

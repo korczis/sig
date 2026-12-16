@@ -261,6 +261,14 @@ self_test() {
     fi
   done
   [ $fail -eq 0 ] && ok "no workflow job bypasses the runner choice"
+  # setup-node's `cache: yarn` needs yarn before Node is installed; the image has none (hosted
+  # runners do), so a job asking for it fails here (Verify production, 2026-12-16).
+  local yarn_cache=0; for wf in "$here"/.github/workflows/*.yml; do
+    if grep -qE '^[[:space:]]*cache:[[:space:]]*yarn' "$wf"; then
+      bad "$(basename "$wf") asks setup-node for a yarn cache"; yarn_cache=1
+    fi
+  done
+  [ $yarn_cache -eq 0 ] && ok "no workflow asks setup-node for a yarn cache the image cannot serve"
   [ $fail -eq 0 ] && echo "self-test: ok" || { echo "self-test: FAILED"; return 1; }
 }
 

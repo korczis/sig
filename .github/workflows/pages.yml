@@ -47,7 +47,8 @@ jobs:
       ${{ (vars.SIG_RUNNER && (github.event_name != 'pull_request'
       || github.event.pull_request.head.repo.full_name == github.repository))
       && vars.SIG_RUNNER || 'ubuntu-latest' }}
-    timeout-minutes: 15
+    # 45, not 15: the same build as CI's site job, on the same shared host (ADR 0007).
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -78,7 +79,7 @@ jobs:
           key: cargo-site-${{ runner.os }}-${{ runner.arch }}-${{ env.RUST_VERSION }}-${{ hashFiles('Cargo.lock') }}
           restore-keys: cargo-site-${{ runner.os }}-${{ runner.arch }}-${{ env.RUST_VERSION }}-
       - name: Flowbite, Alpine, ECharts and Inter (site/yarn.lock)
-        run: yarn --cwd site install --frozen-lockfile --non-interactive
+        run: yarn --cwd site install --frozen-lockfile --non-interactive --network-timeout 600000
       # scripts/og.mjs renders every page's Open Graph card with rsvg-convert (librsvg).
       - name: rsvg-convert for the Open Graph cards
         # The self-hosted image carries it (ADR 0007); a hosted runner installs it.

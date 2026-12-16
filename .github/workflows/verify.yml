@@ -78,13 +78,13 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
-          cache: yarn
-          cache-dependency-path: e2e/yarn.lock
+          # No `cache: yarn`: setup-node then needs yarn before it installs Node, and the
+          # self-hosted image (ADR 0007) has none; the next step installs it, as ci.yml does.
       - name: yarn install
         working-directory: e2e
         run: |
           command -v yarn >/dev/null || npm install -g yarn@1.22.22
-          yarn install --frozen-lockfile --non-interactive
+          yarn install --frozen-lockfile --non-interactive --network-timeout 600000
       - name: Typecheck the suite
         working-directory: e2e
         run: yarn typecheck
