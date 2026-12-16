@@ -51,7 +51,7 @@ the records, not typed (see [the documents](#the-documents)):
   [Self-hosted runner](.ai/repo/features/self-hosted-runner.md),
   [Evidence](.ai/repo/features/evidence-and-record.md),
   [Intent run](.ai/repo/features/slack-proposal-run.md).
-- **28 gates** ([gates.yaml](.ai/repo/ci/gates.yaml)), and the plan: 20 of 39 issues done over 5
+- **28 gates** ([gates.yaml](.ai/repo/ci/gates.yaml)), and the plan: 20 of 40 issues done over 5
   milestones.
 <!-- derived:end glance -->
 
@@ -501,8 +501,8 @@ flowchart LR
     job_rust["job rust:<br/>rust"]
     job_wasm["job wasm:<br/>wasm"]
     job_coverage["job coverage:<br/>coverage"]
-    job_gates["job gates:<br/>delivery<br/>runner-self-test<br/>delivery-self-test<br/>ci-runs-once<br/>ci-runs-once-self-test<br/>rules-resolve<br/>rules-resolve-self-test<br/>existence<br/>existence-self-test<br/>coverage-self-test<br/>docs<br/>docs-self-test<br/>readme<br/>readme-self-test<br/>published-test"]
-    job_site["job site:<br/>site"]
+    job_gates["job gates:<br/>delivery<br/>runner-self-test<br/>delivery-self-test<br/>ci-runs-once<br/>ci-runs-once-self-test<br/>rules-resolve<br/>rules-resolve-self-test<br/>existence<br/>existence-self-test<br/>coverage-self-test<br/>docs<br/>docs-self-test<br/>readme<br/>readme-self-test<br/>published-test<br/>markdown<br/>markdown-self-test<br/>surfaces-self-test"]
+    job_site["job site:<br/>site<br/>site-audit<br/>site-audit-self-test"]
     job_privacy["job privacy:<br/>privacy<br/>privacy-self-test"]
   end
   subgraph pages["pages.yml: a push to main"]
@@ -548,11 +548,11 @@ flowchart LR
 | [`readme-self-test`](scripts/readme.mjs) | CI job `gates` | `node scripts/readme.mjs --self-test` | the readme check refuses a hand edit inside a region, an unknown region, a region without its end, a plan issue not yet derived and a tool table that misses a tool, and a rewrite makes a stale tree current, in a temporary copy of the tree |
 | [`published-test`](scripts/gates/published.test.sh) | CI job `gates` | `bash scripts/gates/published.test.sh` | the publication gate answers 10, 0 and 12 against a local origin, a local production and a stub gh |
 | [`published`](scripts/gates/published.sh) | `majordomus finish` | `bash scripts/gates/published.sh` | HEAD is on origin/main, https://korczis.github.io/sig/revision.txt names a build that contains it, and that build's pages.yml run passed Verify production (0 done, 10 not yet, 12 cannot tell) |
-| [`markdown`](scripts/gates/markdown.mjs) | CI job `surfaces`, `pre-commit` hook (`--staged`) | `node scripts/gates/markdown.mjs` | every published Markdown file (README.md and the public layer outside .ai/repo/rules/vendor) has no broken relative link or anchor, no skipped heading level and no stale derived region, unless scripts/gates/markdown-baseline.json lists it, which may only shrink |
-| [`markdown-self-test`](scripts/gates/markdown.mjs) | CI job `surfaces` | `node scripts/gates/markdown.mjs --self-test` | the Markdown gate refuses a planted broken link, a broken anchor (in the file and into another), a skipped heading level, a stale derived region, a listed check that passes, a grown baseline and an entry without its issue, and judges only what is staged in the hook, in a temporary copy of the tree |
-| [`site-audit`](scripts/gates/site-audit.mjs) | CI job `surfaces` | `just site && node scripts/gates/site-audit.mjs --build _site` | site-audit (Chromium, axe-core, sig's in-page functions) of the build served under /sig/ fails no check that scripts/gates/site-audit-baseline.json does not list by check id and page, lists no check or page that passes, and the baseline did not grow; the vendored audit matches its recorded sha256 |
-| [`site-audit-self-test`](scripts/gates/site-audit.mjs) | CI job `surfaces` | `just site && node scripts/gates/site-audit.mjs --self-test --build _site` | the site gate refuses, on planted reports, an unlisted failure, a listed check that passes, a grown baseline, evidence cut short, an ERROR, an incomplete audit and an edited vendored audit; then the build passes with its baseline and fails without it, and a copy with a page without a canonical, a tap target under 44 px and a broken link is refused for each |
-| [`surfaces-self-test`](scripts/gates/surfaces.sh) | CI job `surfaces` | `bash scripts/gates/surfaces.sh --self-test` | the pre-push hook runs the Markdown gate and site-audit when a push changes site/ or published Markdown and neither for anything else, refuses the push on either refusal, and reads the pushed range (a new branch from its merge base, a deletion as nothing) |
+| [`markdown`](scripts/gates/markdown.mjs) | CI job `gates`, `pre-commit` hook (`--staged`) | `node scripts/gates/markdown.mjs` | every published Markdown file (README.md and the public layer outside .ai/repo/rules/vendor) has no broken relative link or anchor, no skipped heading level and no stale derived region, unless scripts/gates/markdown-baseline.json lists it, which may only shrink |
+| [`markdown-self-test`](scripts/gates/markdown.mjs) | CI job `gates` | `node scripts/gates/markdown.mjs --self-test` | the Markdown gate refuses a planted broken link, a broken anchor (in the file and into another), a skipped heading level, a stale derived region, a listed check that passes, a grown baseline and an entry without its issue, and judges only what is staged in the hook, in a temporary copy of the tree |
+| [`site-audit`](scripts/gates/site-audit.mjs) | CI job `site` | `just site && node scripts/gates/site-audit.mjs --build _site` | site-audit (Chromium, axe-core, sig's in-page functions) of the build served under /sig/ fails no check that scripts/gates/site-audit-baseline.json does not list by check id and page, lists no check or page that passes, and the baseline did not grow; the vendored audit matches its recorded sha256 |
+| [`site-audit-self-test`](scripts/gates/site-audit.mjs) | CI job `site` | `just site && node scripts/gates/site-audit.mjs --self-test --build _site` | the site gate refuses, on planted reports, an unlisted failure, a listed check that passes, a grown baseline, evidence cut short, an ERROR, an incomplete audit and an edited vendored audit; then the build passes with its baseline and fails without it (passes, while the baseline lists nothing), and a copy with a page without a canonical, a tap target under 44 px and a broken link is refused for each |
+| [`surfaces-self-test`](scripts/gates/surfaces.sh) | CI job `gates` | `bash scripts/gates/surfaces.sh --self-test` | the pre-push hook runs the Markdown gate and site-audit when a push changes site/ or published Markdown and neither for anything else, refuses the push on either refusal, and reads the pushed range (a new branch from its merge base, a deletion as nothing) |
 | [`site-audit-production`](scripts/gates/site-audit.mjs) | CI job `verify` | `node scripts/gates/site-audit.mjs --url https://korczis.github.io/sig/` | after each deploy, verify.yml runs the same site-audit against production from a GitHub runner and judges it by the same baseline |
 <!-- derived:end gates -->
 
@@ -579,8 +579,11 @@ What the table does not say:
 - **site-audit** and **markdown** (fleet rule `fleet.public-surfaces-stay-modern`): the owner's
   site-audit, vendored at a recorded version and checksum in
   [`scripts/vendor/site-audit/`](scripts/vendor/site-audit/VERSION), audits the build in
-  Chromium before every deploy (the `surfaces` job of `pages.yml`, a `needs` of `deploy`) and
-  production after it (`verify.yml`); the Markdown gate judges the published Markdown. Each reads
+  Chromium in every pull request (the `site` job of `ci.yml`, on the build that job makes), again
+  before every deploy (the `surfaces` job of `pages.yml`, a `needs` of `deploy`) and on
+  production after it (`verify.yml`); the Markdown gate judges the published Markdown in the
+  `gates` job of `ci.yml` and in the same `surfaces` job, so a green pull request is not refused
+  at its deploy (I037). Each reads
   a baseline that lists what fails today by check id and page or file, with the issue that fixes
   it ([site-audit](scripts/gates/site-audit-baseline.json),
   [Markdown](scripts/gates/markdown-baseline.json)); a listed check that passes must leave it,
@@ -784,7 +787,7 @@ from [`.ai/repo/project/`](.ai/repo/project/):
 
 <!-- derived:begin plan -->
 <!-- Derived by scripts/readme.mjs from .ai/repo/project/milestones, .ai/repo/project/issues; edit the data, then run `just readme`. -->
-39 issues over 5 milestones: 20 done, 0 active, 18 ready, 1 blocked; the next ready issue is I020,
+40 issues over 5 milestones: 20 done, 0 active, 19 ready, 1 blocked; the next ready issue is I020,
 The SIG page enforces its information architecture at build time.
 
 | Milestone | Outcome | Progress | Status |
@@ -792,7 +795,7 @@ The SIG page enforces its information architecture at build time.
 | [M001](.ai/repo/project/milestones/M001.yaml) | SIG alone is on the trunk, deployed and verified | `██████████` 3/3 | done |
 | [M002](.ai/repo/project/milestones/M002.yaml) | The .ai layers become SIG's knowledge base | `██████████` 3/3 | done |
 | [M003](.ai/repo/project/milestones/M003.yaml) | SIG answers with evidence | `██████████` 3/3 | done |
-| [M004](.ai/repo/project/milestones/M004.yaml) | Every surface: MCP, API and the page | `█████░░░░░` 6/13 | active |
+| [M004](.ai/repo/project/milestones/M004.yaml) | Every surface: MCP, API and the page | `████░░░░░░` 6/14 | active |
 | [M005](.ai/repo/project/milestones/M005.yaml) | Debt converges to zero and stays there | `███░░░░░░░` 5/17 | active |
 
 ```mermaid
@@ -826,6 +829,7 @@ flowchart TB
     I033["I033 Every project rule has<br/>its own page"]
     I034["I034 Every CI workflow and<br/>job has its own page"]
     I035["I035 The self-hosted runner<br/>is a feature on the page and<br/>in the existence matrix"]
+    I037["I037 Pull-request CI runs<br/>the site-audit and Markdown<br/>gates the deploy runs"]
   end
   subgraph M005["M005 Debt converges to zero and stays<br/>there"]
     I013["I013 A derived existence<br/>matrix with a ratchet gate"]
@@ -879,7 +883,7 @@ flowchart TB
   classDef blocked fill:#f3f4f6,stroke:#6b7280,color:#374151,stroke-dasharray:4 3
   classDef planned fill:#f3f4f6,stroke:#6b7280,color:#374151
   class I001,I002,I003,I004,I005,I006,I007,I008,I009,I010,I011,I012,I013,I014,I015,I016,I017,I018,I019,I023 done
-  class I020,I021,I022,I024,I025,I026,I027,I028,I029,I030,I031,I032,I033,I034,I035,I036,I038,I039 ready
+  class I020,I021,I022,I024,I025,I026,I027,I028,I029,I030,I031,I032,I033,I034,I035,I036,I037,I038,I039 ready
   class I040 blocked
 ```
 
@@ -923,6 +927,7 @@ flowchart TB
 | [I034](.ai/repo/project/issues/I034.yaml) | M004 | Every CI workflow and job has its own page | ready | none |
 | [I035](.ai/repo/project/issues/I035.yaml) | M004 | The self-hosted runner is a feature on the page and in the existence matrix | ready | none |
 | [I036](.ai/repo/project/issues/I036.yaml) | M005 | Privacy runs on any runner where gitleaks runs, not only on x86_64 | ready | none |
+| [I037](.ai/repo/project/issues/I037.yaml) | M004 | Pull-request CI runs the site-audit and Markdown gates the deploy runs | ready | none |
 | [I038](.ai/repo/project/issues/I038.yaml) | M005 | Record pages render no HTML comment | ready | none |
 | [I039](.ai/repo/project/issues/I039.yaml) | M005 | The site builds when the GitHub API refuses for a rate limit | ready | none |
 | [I040](.ai/repo/project/issues/I040.yaml) | M005 | The cached target link is ignored | blocked | I022 |
