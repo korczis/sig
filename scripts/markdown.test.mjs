@@ -3,7 +3,7 @@
 // only the constructs the module names.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { anchor, esc, inline, markdown } from './markdown.mjs';
+import { anchor, esc, inline, markdown, uncomment } from './markdown.mjs';
 
 const tags = (html) => [...html.matchAll(/<([a-z0-9]+)[\s>]/g)].map((m) => m[1]);
 
@@ -90,4 +90,34 @@ test('blocks: headings, code, rules, quotes, tables, lists and paragraphs', () =
 test('a list item indented less than the first is text of the item before', () => {
   const html = markdown('  - first\n- shallower\n  more');
   assert.match(html, /<li>first - shallower more<\/li>/);
+});
+
+test('an HTML comment is dropped, over lines and beside text, but not from code (I038)', () => {
+  const md = [
+    '<!-- derived:begin adrs -->',
+    '<!-- Derived by scripts/readme.mjs; edit the data, then run `just readme`. -->',
+    '| ADR | Decision |',
+    '| --- | --- |',
+    '| 0001 | One |',
+    '<!-- derived:end adrs -->',
+    '',
+    'before<!-- beside -->after, `<!-- a code span -->` stays, <!-- spanning',
+    'two lines --> and the paragraph goes on.',
+    '',
+    '```html',
+    '<!-- in a fence -->',
+    '```',
+    '<!-- after the fence -->',
+    '```',
+    '<!-- an unclosed fence -->',
+  ].join('\n');
+  const html = markdown(md);
+  assert.doesNotMatch(html, /derived:|beside|spanning|two lines|after the fence/);
+  assert.deepEqual(tags(html).slice(0, 2), ['div', 'table'], 'the table follows the markers');
+  assert.match(html, /<p[^>]*>beforeafter, <code[^>]*>&lt;!-- a code span --&gt;<\/code> stays/);
+  assert.match(html, /stays,  and the paragraph goes on\.<\/p>/);
+  assert.match(html, /<code>&lt;!-- in a fence --&gt;<\/code><\/pre>/);
+  assert.match(html, /<code>&lt;!-- an unclosed fence --&gt;<\/code><\/pre>$/);
+  assert.equal(uncomment('a <!-- b -->\r\n```'), 'a \r\n```', 'a lone fence at the end');
+  assert.equal(uncomment('<!-- unclosed'), '<!-- unclosed', 'an unclosed comment is text');
 });

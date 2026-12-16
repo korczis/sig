@@ -1,0 +1,24 @@
+id: "I038"
+milestone: "M005"
+title: "Record pages render no HTML comment"
+slug: "record-pages-render-no-html-comment"
+priority: "p2"
+profile: "implementation"
+objective: "scripts/markdown.mjs drops every HTML comment (<!-- ... -->, over several lines or beside other text) from a record's Markdown before it escapes anything, and keeps one inside a fenced code block or a code span as text, so no page shows the markers of a derived region; a Playwright check walks every page of the sitemap and refuses one whose visible text shows a comment."
+why: "Production at d77813d showed the derived-region markers of .ai/repo/adrs/README.md and .ai/repo/features/README.md as text on /records/adrs-readme/ and /records/features-readme/ (\"<!-- derived:begin adrs -->\", \"<!-- Derived by scripts/readme.mjs from .ai/repo/adrs; edit the data, then run just readme. -->\"): the served HTML held derived:begin adrs --&gt; &lt;!-- Derived by ..., because the renderer escaped the comments as prose."
+scope:
+  - "scripts/markdown.mjs"
+  - "scripts/markdown.test.mjs"
+  - "e2e/tests"
+  - "e2e/README.md"
+depends_on: []
+acceptance_criteria:
+  - "/records/adrs-readme/ and /records/features-readme/ on production show no derived:begin, derived:end or <!-- in their visible text"
+  - "scripts/markdown.test.mjs runs every line and branch of uncomment, a comment in a code span or fenced code block included"
+  - "e2e/tests/comments.spec.ts refuses a page that shows a comment as text, proved against the unfixed renderer"
+validation:
+  - "node --test scripts/markdown.test.mjs"
+  - "just site-check"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-16"

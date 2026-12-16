@@ -51,7 +51,7 @@ the records, not typed (see [the documents](#the-documents)):
   [Self-hosted runner](.ai/repo/features/self-hosted-runner.md),
   [Evidence](.ai/repo/features/evidence-and-record.md),
   [Intent run](.ai/repo/features/slack-proposal-run.md).
-- **28 gates** ([gates.yaml](.ai/repo/ci/gates.yaml)), and the plan: 20 of 25 issues done over 5
+- **28 gates** ([gates.yaml](.ai/repo/ci/gates.yaml)), and the plan: 20 of 26 issues done over 5
   milestones.
 <!-- derived:end glance -->
 
@@ -778,7 +778,7 @@ from [`.ai/repo/project/`](.ai/repo/project/):
 
 <!-- derived:begin plan -->
 <!-- Derived by scripts/readme.mjs from .ai/repo/project/milestones, .ai/repo/project/issues; edit the data, then run `just readme`. -->
-25 issues over 5 milestones: 20 done, 0 active, 5 ready, 0 blocked; the next ready issue is I020,
+26 issues over 5 milestones: 20 done, 0 active, 6 ready, 0 blocked; the next ready issue is I020,
 The SIG page enforces its information architecture at build time.
 
 | Milestone | Outcome | Progress | Status |
@@ -787,7 +787,7 @@ The SIG page enforces its information architecture at build time.
 | [M002](.ai/repo/project/milestones/M002.yaml) | The .ai layers become SIG's knowledge base | `██████████` 3/3 | done |
 | [M003](.ai/repo/project/milestones/M003.yaml) | SIG answers with evidence | `██████████` 3/3 | done |
 | [M004](.ai/repo/project/milestones/M004.yaml) | Every surface: MCP, API and the page | `████████░░` 6/8 | active |
-| [M005](.ai/repo/project/milestones/M005.yaml) | Debt converges to zero and stays there | `██████░░░░` 5/8 | active |
+| [M005](.ai/repo/project/milestones/M005.yaml) | Debt converges to zero and stays there | `██████░░░░` 5/9 | active |
 
 ```mermaid
 flowchart TB
@@ -825,6 +825,7 @@ flowchart TB
     I022["I022 The self-hosted runner<br/>builds Rust from a cache on<br/>its own host"]
     I024["I024 The self-hosted runner<br/>runs on an arm64 host beside<br/>the x86_64 one"]
     I036["I036 Privacy runs on any<br/>runner where gitleaks runs,<br/>not only on x86_64"]
+    I038["I038 Record pages render no<br/>HTML comment"]
   end
   I001 --> I002
   I001 --> I003
@@ -858,7 +859,7 @@ flowchart TB
   classDef blocked fill:#f3f4f6,stroke:#6b7280,color:#374151,stroke-dasharray:4 3
   classDef planned fill:#f3f4f6,stroke:#6b7280,color:#374151
   class I001,I002,I003,I004,I005,I006,I007,I008,I009,I010,I011,I012,I013,I014,I015,I016,I017,I018,I019,I023 done
-  class I020,I021,I022,I024,I036 ready
+  class I020,I021,I022,I024,I036,I038 ready
 ```
 
 <details><summary>Every issue, its status and what it waits for</summary>
@@ -890,6 +891,7 @@ flowchart TB
 | [I023](.ai/repo/project/issues/I023.yaml) | M004 | The landing and the API name every MCP tool sig mcp serves | done | none |
 | [I024](.ai/repo/project/issues/I024.yaml) | M005 | The self-hosted runner runs on an arm64 host beside the x86_64 one | ready | none |
 | [I036](.ai/repo/project/issues/I036.yaml) | M005 | Privacy runs on any runner where gitleaks runs, not only on x86_64 | ready | none |
+| [I038](.ai/repo/project/issues/I038.yaml) | M005 | Record pages render no HTML comment | ready | none |
 
 </details>
 <!-- derived:end plan -->
