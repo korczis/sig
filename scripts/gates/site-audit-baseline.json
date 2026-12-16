@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "about": "The site-audit checks that fail today (scripts/gates/site-audit.mjs, rule fleet.public-surfaces-stay-modern), one entry per check id with the pages it fails on (paths under the site's base, * within one segment, ** across) and the plan issue that fixes it. Seeded on 2026-12-16 from the audit of production. The gate refuses a failure not listed here, a listed check or page that passes (remove it), and a list that grows against the base commit.",
+  "entries": []
+}

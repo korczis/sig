@@ -111,9 +111,56 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
 
+  # Rule fleet.public-surfaces-stay-modern: the owner's site-audit (scripts/vendor/site-audit/,
+  # Chromium with axe-core) on the exact build the deploy publishes, served under /sig/, judged
+  # against scripts/gates/site-audit-baseline.json, and its self-test, which plants a page without
+  # a canonical, a tap target under 44 px and a broken link into a copy of the build and must see
+  # each refused; then the Markdown gate over README.md and the published Markdown, and its
+  # self-test. A refusal stops the deploy.
+  surfaces:
+    name: Site audit and Markdown gate
+    needs: build
+    runs-on: >-
+      ${{ (vars.SIG_RUNNER && (github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.full_name == github.repository))
+      && (github.ref == 'refs/heads/main' && format('{0}-deploy', vars.SIG_RUNNER)
+      || vars.SIG_RUNNER) || 'ubuntu-latest' }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+      - name: Download the built site
+        uses: actions/download-artifact@v8
+        with:
+          name: site
+          path: _site
+      - name: playwright-core and axe-core (e2e/yarn.lock), and Chromium
+        working-directory: e2e
+        # The self-hosted image carries Chromium's system libraries (ADR 0007): no apt there.
+        run: |
+          command -v yarn >/dev/null || npm install --global yarn@1.22.22
+          yarn install --frozen-lockfile --non-interactive --network-timeout 600000
+          if [ "$RUNNER_ENVIRONMENT" = github-hosted ]; then
+            npx playwright install --with-deps chromium
+          else
+            npx playwright install chromium
+          fi
+      - name: Markdown gate, against its baseline
+        run: node scripts/gates/markdown.mjs
+      - name: Markdown gate refuses a planted broken link, anchor, heading skip and stale figure
+        run: node scripts/gates/markdown.mjs --self-test
+      - name: site-audit of the build under /sig/, against its baseline
+        run: node scripts/gates/site-audit.mjs --build _site
+      - name: site-audit refuses a planted canonical, tap target and broken link
+        run: node scripts/gates/site-audit.mjs --self-test --build _site
+      - name: The pre-push hook runs both gates for a surface and neither for the rest
+        run: bash scripts/gates/surfaces.sh --self-test
+
   deploy:
     name: Deploy
-    needs: build
+    needs: [build, surfaces]
     runs-on: >-
       ${{ (vars.SIG_RUNNER && (github.event_name != 'pull_request'
       || github.event.pull_request.head.repo.full_name == github.repository))

@@ -3,10 +3,15 @@
 # finish contract (policy enforcement finish-on-push). Wired by `git config core.hooksPath .githooks`.
 # Before that, rule project.no-private-data-public: gitleaks over exactly the commits this push
 # sends, and no history GitHub never had (scripts/gates/privacy.sh --pre-push reads git's stdin).
+# Then rule fleet.public-surfaces-stay-modern: when those commits change a public surface's
+# sources, the Markdown gate and site-audit on a fresh build (scripts/gates/surfaces.sh).
 set -euo pipefail
 if ! command -v majordomus >/dev/null 2>&1; then
   echo "pre-push: majordomus is required (https://majordomus.dev)" >&2
   exit 1
 fi
-bash "$(git rev-parse --show-toplevel)/scripts/gates/privacy.sh" --pre-push "${1:-origin}"
+top="$(git rev-parse --show-toplevel)"
+pushed="$(cat)"
+printf '%s\n' "$pushed" | bash "$top/scripts/gates/privacy.sh" --pre-push "${1:-origin}"
+printf '%s\n' "$pushed" | bash "$top/scripts/gates/surfaces.sh" --pre-push "${1:-origin}"
 majordomus finish --check || exit $?

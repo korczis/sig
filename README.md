@@ -51,7 +51,7 @@ the records, not typed (see [the documents](#the-documents)):
   [Self-hosted runner](.ai/repo/features/self-hosted-runner.md),
   [Evidence](.ai/repo/features/evidence-and-record.md),
   [Intent run](.ai/repo/features/slack-proposal-run.md).
-- **22 gates** ([gates.yaml](.ai/repo/ci/gates.yaml)), and the plan: 20 of 25 issues done over 5
+- **28 gates** ([gates.yaml](.ai/repo/ci/gates.yaml)), and the plan: 20 of 25 issues done over 5
   milestones.
 <!-- derived:end glance -->
 
@@ -375,6 +375,7 @@ The recipes of the [Justfile](Justfile), each with its own comment:
 | `just site` | The site for GitHub Pages (every page, its cards, sitemap, static API), built into _site/; needs rsvg-convert (brew install librsvg) for the Open Graph cards |
 | `just site-check` | The site built (scripts/links.mjs judges it), the builders' tests at 100 % coverage, and the Playwright suite in e2e/ against :8099: every route, the landing, Ask SIG, WebMCP, Alpine |
 | `just gates` | Every gate that needs no build, with each self-test (README.md, Gates); also coverage, published |
+| `just site-audit` | site-audit of a fresh build under /sig/ against its baseline, then the planted defects (Chromium) |
 | `just readme` | Rewrite every derived region of the public Markdown (figures, tables, counts) from the data |
 | `just readme-check` | Refuse a stale derived region or a tool table that misses a tool (the gate readme) |
 | `just privacy` | The privacy gate: gitleaks over HEAD and origin's branches, then its self-test (needs gitleaks) |
@@ -481,8 +482,8 @@ read from `gates.yaml`, the workflows and the hooks:
 flowchart LR
   change(["a commit, a push"])
   subgraph hooks[".githooks/"]
-    hook_pre_commit["pre-commit:<br/>majordomus doctor<br/>scripts/readme.mjs --hook"]
-    hook_pre_push["pre-push:<br/>scripts/gates/privacy.sh --pre-push<br/>majordomus finish --check"]
+    hook_pre_commit["pre-commit:<br/>majordomus doctor<br/>scripts/readme.mjs --hook<br/>scripts/gates/markdown.mjs --staged"]
+    hook_pre_push["pre-push:<br/>scripts/gates/privacy.sh --pre-push<br/>scripts/gates/surfaces.sh --pre-push<br/>majordomus finish --check"]
   end
   subgraph ci["ci.yml: every pull request"]
     job_rust["job rust:<br/>rust"]
@@ -495,10 +496,13 @@ flowchart LR
   subgraph pages["pages.yml: a push to main"]
     pages_ci["CI"]
     pages_build["Build the site"]
+    pages_surfaces["Site audit and Markdown<br/>gate"]
     pages_deploy["Deploy"]
     pages_verify["Verify production"]
     pages_ci --> pages_build
+    pages_build --> pages_surfaces
     pages_build --> pages_deploy
+    pages_surfaces --> pages_deploy
     pages_deploy --> pages_verify
   end
   finish["majordomus finish<br/>--outcome completed:<br/>published"]
@@ -532,6 +536,12 @@ flowchart LR
 | [`readme-self-test`](scripts/readme.mjs) | CI job `gates` | `node scripts/readme.mjs --self-test` | the readme check refuses a hand edit inside a region, an unknown region, a region without its end, a plan issue not yet derived and a tool table that misses a tool, and a rewrite makes a stale tree current, in a temporary copy of the tree |
 | [`published-test`](scripts/gates/published.test.sh) | CI job `gates` | `bash scripts/gates/published.test.sh` | the publication gate answers 10, 0 and 12 against a local origin, a local production and a stub gh |
 | [`published`](scripts/gates/published.sh) | `majordomus finish` | `bash scripts/gates/published.sh` | HEAD is on origin/main, https://korczis.github.io/sig/revision.txt names a build that contains it, and that build's pages.yml run passed Verify production (0 done, 10 not yet, 12 cannot tell) |
+| [`markdown`](scripts/gates/markdown.mjs) | CI job `surfaces`, `pre-commit` hook (`--staged`) | `node scripts/gates/markdown.mjs` | every published Markdown file (README.md and the public layer outside .ai/repo/rules/vendor) has no broken relative link or anchor, no skipped heading level and no stale derived region, unless scripts/gates/markdown-baseline.json lists it, which may only shrink |
+| [`markdown-self-test`](scripts/gates/markdown.mjs) | CI job `surfaces` | `node scripts/gates/markdown.mjs --self-test` | the Markdown gate refuses a planted broken link, a broken anchor (in the file and into another), a skipped heading level, a stale derived region, a listed check that passes, a grown baseline and an entry without its issue, and judges only what is staged in the hook, in a temporary copy of the tree |
+| [`site-audit`](scripts/gates/site-audit.mjs) | CI job `surfaces` | `just site && node scripts/gates/site-audit.mjs --build _site` | site-audit (Chromium, axe-core, sig's in-page functions) of the build served under /sig/ fails no check that scripts/gates/site-audit-baseline.json does not list by check id and page, lists no check or page that passes, and the baseline did not grow; the vendored audit matches its recorded sha256 |
+| [`site-audit-self-test`](scripts/gates/site-audit.mjs) | CI job `surfaces` | `just site && node scripts/gates/site-audit.mjs --self-test --build _site` | the site gate refuses, on planted reports, an unlisted failure, a listed check that passes, a grown baseline, evidence cut short, an ERROR, an incomplete audit and an edited vendored audit; then the build passes with its baseline and fails without it, and a copy with a page without a canonical, a tap target under 44 px and a broken link is refused for each |
+| [`surfaces-self-test`](scripts/gates/surfaces.sh) | CI job `surfaces` | `bash scripts/gates/surfaces.sh --self-test` | the pre-push hook runs the Markdown gate and site-audit when a push changes site/ or published Markdown and neither for anything else, refuses the push on either refusal, and reads the pushed range (a new branch from its merge base, a deletion as nothing) |
+| [`site-audit-production`](scripts/gates/site-audit.mjs) | CI job `verify` | `node scripts/gates/site-audit.mjs --url https://korczis.github.io/sig/` | after each deploy, verify.yml runs the same site-audit against production from a GitHub runner and judges it by the same baseline |
 <!-- derived:end gates -->
 
 The site has its own gate, run by `scripts/site.sh` on every build: `node scripts/links.mjs _site`
@@ -554,6 +564,17 @@ What the table does not say:
   no delivery, though Majordomus 1.5.0 counts it as one (I5048): such a reading is treated as
   `none` by the reviewer until I5048 lands (fleet rule `fleet.landed-work-names-its-issue`).
   Its self-test runs against a stub `majordomus`.
+- **site-audit** and **markdown** (fleet rule `fleet.public-surfaces-stay-modern`): the owner's
+  site-audit, vendored at a recorded version and checksum in
+  [`scripts/vendor/site-audit/`](scripts/vendor/site-audit/VERSION), audits the build in
+  Chromium before every deploy (the `surfaces` job of `pages.yml`, a `needs` of `deploy`) and
+  production after it (`verify.yml`); the Markdown gate judges the published Markdown. Each reads
+  a baseline that lists what fails today by check id and page or file, with the issue that fixes
+  it ([site-audit](scripts/gates/site-audit-baseline.json),
+  [Markdown](scripts/gates/markdown-baseline.json)); a listed check that passes must leave it,
+  and it may not grow. The pre-commit hook judges the staged Markdown; the pre-push hook runs both
+  gates on a fresh build when a push changes `site/` or published Markdown
+  (`scripts/gates/surfaces.sh`). `just site-audit` runs the site gate and its planted defects.
 - **ci-runs-once** (fleet rule `fleet.ci-runs-once-per-change`): a branch without a pull request
   runs CI by `workflow_dispatch`.
 - **rules-resolve** refuses in CI, before a merge, what `majordomus doctor` refuses at pre-commit:
