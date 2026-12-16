@@ -50,7 +50,7 @@ the records, not typed (see [the documents](#the-documents)):
   [Knowledge base](.ai/repo/features/knowledge-base.md),
   [Evidence](.ai/repo/features/evidence-and-record.md),
   [Intent run](.ai/repo/features/slack-proposal-run.md).
-- **22 gates** ([gates.yaml](.ai/repo/ci/gates.yaml)), and the plan: 18 of 24 issues done over 5
+- **22 gates** ([gates.yaml](.ai/repo/ci/gates.yaml)), and the plan: 20 of 24 issues done over 5
   milestones.
 <!-- derived:end glance -->
 
@@ -717,16 +717,16 @@ from [`.ai/repo/project/`](.ai/repo/project/):
 
 <!-- derived:begin plan -->
 <!-- Derived by scripts/readme.mjs from .ai/repo/project/milestones, .ai/repo/project/issues; edit the data, then run `just readme`. -->
-24 issues over 5 milestones: 18 done, 0 active, 6 ready, 0 blocked; the next ready issue is I019, An
-evidence line names the domain of every repository it names.
+24 issues over 5 milestones: 20 done, 0 active, 4 ready, 0 blocked; the next ready issue is I020,
+The SIG page enforces its information architecture at build time.
 
 | Milestone | Outcome | Progress | Status |
 | --- | --- | --- | --- |
 | [M001](.ai/repo/project/milestones/M001.yaml) | SIG alone is on the trunk, deployed and verified | `██████████` 3/3 | done |
 | [M002](.ai/repo/project/milestones/M002.yaml) | The .ai layers become SIG's knowledge base | `██████████` 3/3 | done |
 | [M003](.ai/repo/project/milestones/M003.yaml) | SIG answers with evidence | `██████████` 3/3 | done |
-| [M004](.ai/repo/project/milestones/M004.yaml) | Every surface: MCP, API and the page | `██████░░░░` 5/8 | active |
-| [M005](.ai/repo/project/milestones/M005.yaml) | Debt converges to zero and stays there | `██████░░░░` 4/7 | active |
+| [M004](.ai/repo/project/milestones/M004.yaml) | Every surface: MCP, API and the page | `████████░░` 6/8 | active |
+| [M005](.ai/repo/project/milestones/M005.yaml) | Debt converges to zero and stays there | `███████░░░` 5/7 | active |
 
 ```mermaid
 flowchart TB
@@ -795,8 +795,8 @@ flowchart TB
   classDef ready fill:#dbeafe,stroke:#1d4ed8,color:#1e3a8a
   classDef blocked fill:#f3f4f6,stroke:#6b7280,color:#374151,stroke-dasharray:4 3
   classDef planned fill:#f3f4f6,stroke:#6b7280,color:#374151
-  class I001,I002,I003,I004,I005,I006,I007,I008,I009,I010,I011,I012,I013,I014,I015,I016,I017,I018 done
-  class I019,I020,I021,I022,I023,I024 ready
+  class I001,I002,I003,I004,I005,I006,I007,I008,I009,I010,I011,I012,I013,I014,I015,I016,I017,I018,I019,I023 done
+  class I020,I021,I022,I024 ready
 ```
 
 <details><summary>Every issue, its status and what it waits for</summary>
@@ -821,11 +821,11 @@ flowchart TB
 | [I016](.ai/repo/project/issues/I016.yaml) | M005 | sig mcp serves dev federation, evidence and the intent run | done | I010, I013 |
 | [I017](.ai/repo/project/issues/I017.yaml) | M004 | Every public entity of SIG has its own derived page | done | I011, I012 |
 | [I018](.ai/repo/project/issues/I018.yaml) | M004 | The landing: derived features and projects, the existence heatmap, and WebMCP tools | done | I011, I012, I013 |
-| [I019](.ai/repo/project/issues/I019.yaml) | M005 | An evidence line names the domain of every repository it names | ready | I016 |
+| [I019](.ai/repo/project/issues/I019.yaml) | M005 | An evidence line names the domain of every repository it names | done | I016 |
 | [I020](.ai/repo/project/issues/I020.yaml) | M004 | The SIG page enforces its information architecture at build time | ready | I017 |
 | [I021](.ai/repo/project/issues/I021.yaml) | M004 | The SIG page and Markdown stay modern under a site-audit and a Markdown gate | ready | I017 |
 | [I022](.ai/repo/project/issues/I022.yaml) | M005 | The self-hosted runner builds Rust from a cache on its own host | ready | none |
-| [I023](.ai/repo/project/issues/I023.yaml) | M004 | The landing and the API name every MCP tool sig mcp serves | ready | none |
+| [I023](.ai/repo/project/issues/I023.yaml) | M004 | The landing and the API name every MCP tool sig mcp serves | done | none |
 | [I024](.ai/repo/project/issues/I024.yaml) | M005 | The self-hosted runner runs on an arm64 host beside the x86_64 one | ready | none |
 
 </details>
