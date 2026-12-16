@@ -231,7 +231,9 @@ jobs:
       ${{ (vars.SIG_RUNNER && (github.event_name != 'pull_request'
       || github.event.pull_request.head.repo.full_name == github.repository))
       && vars.SIG_RUNNER || 'ubuntu-latest' }}
-    timeout-minutes: 30
+    # 60, not 30: on the shared self-hosted host under load, checkout, Node, the cargo cache and the
+    # site dependencies alone took 23 minutes before the build started (2026-12-16, ADR 0007).
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -343,7 +345,7 @@ jobs:
         run: |
           archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
           base="https://github.com/gitleaks/gitleaks/releases/download"
-          curl -fsSL -o "$RUNNER_TEMP/$archive" "$base/v${GITLEAKS_VERSION}/$archive"
+          curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/$archive" "$base/v${GITLEAKS_VERSION}/$archive"
           echo "$GITLEAKS_SHA256  $RUNNER_TEMP/$archive" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" gitleaks
           "$RUNNER_TEMP/gitleaks" version
