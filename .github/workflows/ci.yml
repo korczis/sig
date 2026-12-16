@@ -53,7 +53,14 @@ jobs:
           rustup default "$rust"
           test "$(rustc --version | cut -d' ' -f2)" = "$rust"
           echo "RUST_VERSION=$rust" >> "$GITHUB_ENV"
+      # On sig's self-hosted runner the cargo registry and `target` live in a volume on the runner's
+      # own host (I022, ADR 0007), so nothing is restored from GitHub; elsewhere this step answers
+      # host=false and actions/cache restores as before.
+      - name: Cargo cache on the runner's own host, when it has one
+        id: hostcache
+        run: bash scripts/runner.sh cache rust
       - name: Cache cargo registry and target
+        if: steps.hostcache.outputs.host != 'true'
         uses: actions/cache@v6
         with:
           path: |
@@ -104,7 +111,14 @@ jobs:
           rustup default "$rust"
           test "$(rustc --version | cut -d' ' -f2)" = "$rust"
           echo "RUST_VERSION=$rust" >> "$GITHUB_ENV"
+      # On sig's self-hosted runner the cargo registry and `target` live in a volume on the runner's
+      # own host (I022, ADR 0007), so nothing is restored from GitHub; elsewhere this step answers
+      # host=false and actions/cache restores as before.
+      - name: Cargo cache on the runner's own host, when it has one
+        id: hostcache
+        run: bash scripts/runner.sh cache wasm
       - name: Cache cargo registry and target
+        if: steps.hostcache.outputs.host != 'true'
         uses: actions/cache@v6
         with:
           path: |
@@ -145,7 +159,14 @@ jobs:
         uses: taiki-e/install-action@v2
         with:
           tool: cargo-llvm-cov@0.9.1
+      # On sig's self-hosted runner the cargo registry and `target` live in a volume on the runner's
+      # own host (I022, ADR 0007), so nothing is restored from GitHub; elsewhere this step answers
+      # host=false and actions/cache restores as before.
+      - name: Cargo cache on the runner's own host, when it has one
+        id: hostcache
+        run: bash scripts/runner.sh cache coverage
       - name: Cache cargo registry and target
+        if: steps.hostcache.outputs.host != 'true'
         uses: actions/cache@v6
         with:
           path: |
@@ -290,7 +311,14 @@ jobs:
           rustup default "$rust"
           test "$(rustc --version | cut -d' ' -f2)" = "$rust"
           echo "RUST_VERSION=$rust" >> "$GITHUB_ENV"
+      # On sig's self-hosted runner the cargo registry and `target` live in a volume on the runner's
+      # own host (I022, ADR 0007), so nothing is restored from GitHub; elsewhere this step answers
+      # host=false and actions/cache restores as before.
+      - name: Cargo cache on the runner's own host, when it has one
+        id: hostcache
+        run: bash scripts/runner.sh cache site
       - name: Cache cargo registry and target
+        if: steps.hostcache.outputs.host != 'true'
         uses: actions/cache@v6
         with:
           path: |
