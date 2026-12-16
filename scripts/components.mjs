@@ -10,7 +10,7 @@
 // and rounded-base, which carry their own dark values. Every internal address comes from the one
 // link function (ctx.link); every value is escaped.
 import { esc, inline, markdown } from './markdown.mjs';
-import { KIND, KINDS, SOURCE } from './routes.mjs';
+import { KIND, KINDS, SOURCE, inSentence } from './routes.mjs';
 
 /** An element: its tag, its attributes (escaped; an absent one left out) and its inner HTML. */
 export function el(tag, attrs, inner = '') {
@@ -394,7 +394,7 @@ export function prevNext(ctx, p) {
     'nav',
     {
       class: 'mt-12 flex flex-col gap-4 sm:flex-row',
-      'aria-label': `More ${KIND[p.kind].plural.toLowerCase()}`,
+      'aria-label': `More ${inSentence(KIND[p.kind].plural)}`,
     },
     one(p.prev, 'prev', 'Previous') + one(p.next, 'next', 'Next'),
   );
@@ -462,7 +462,7 @@ export function cataloguePage(ctx, p) {
     {
       class: 'mb-8 flex flex-col gap-3 sm:flex-row sm:items-center',
       role: 'search',
-      'aria-label': `Filter the ${kind.plural.toLowerCase()}`,
+      'aria-label': `Filter the ${inSentence(kind.plural)}`,
       'x-data': `filter({ list: 'catalogue-list', text: 'filter', sort: 'sort' })`,
       '@submit.prevent': '',
     },
@@ -470,14 +470,14 @@ export function cataloguePage(ctx, p) {
       el(
         'label',
         { for: 'catalogue-text', class: 'sr-only' },
-        `Words in ${kind.plural.toLowerCase()}`,
+        `Words in ${inSentence(kind.plural)}`,
       ),
       el('input', {
         id: 'catalogue-text',
         name: 'filter',
         type: 'search',
         autocomplete: 'off',
-        placeholder: `Filter the ${kind.plural.toLowerCase()}`,
+        placeholder: `Filter the ${inSentence(kind.plural)}`,
         class: `${C.input} sm:max-w-xs`,
         'x-model': 'text',
         '@input': 'changed()',

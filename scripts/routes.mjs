@@ -27,6 +27,16 @@ import { parse } from './yaml.mjs';
 export const SITE = 'https://korczis.github.io/sig/';
 export const SOURCE = 'https://github.com/korczis/sig';
 
+/**
+ * A label inside a sentence: each word in lower case but an acronym (two or more capitals and no
+ * lower case letter: CI, MCP, API), so "CI gates" reads "22 CI gates", never "22 ci gates".
+ */
+export function inSentence(label) {
+  return String(label).replace(/\S+/g, (word) =>
+    /^[A-Z][A-Z0-9]+$/.test(word.replace(/[^A-Za-z0-9]/g, '')) ? word : word.toLowerCase(),
+  );
+}
+
 // The kinds, in the order the navigation and the catalogues list them. `dir` is the route of the
 // catalogue, `schema` the schema.org type of an entity page, `icon` the path of its 24x24 icon.
 export const KINDS = [
@@ -890,7 +900,7 @@ export function site(data) {
       title: k.plural,
       short: k.plural,
       description: describe(
-        `${members.length} ${k.plural.toLowerCase()} of SIG. ${k.lead}`,
+        `${members.length} ${inSentence(k.plural)} of SIG. ${k.lead}`,
         k.lead,
       ),
       members: members.map((m) => m.key),

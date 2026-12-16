@@ -5,7 +5,8 @@
 // A link's target goes through the caller's `href(target)`, which returns the address (an entity
 // page through the one link function, or the file on GitHub) or null for plain text, so this
 // module never decides where anything lives. A leading `# heading` is dropped: the page's own h1
-// says it. Headings start at h2 and carry an id, so a section can be linked.
+// says it. Headings start at h2 and carry an id, so a section can be linked. An HTML comment
+// (`<!-- ... -->`, a derived region's markers) is dropped before anything is escaped (issue I038).
 // Classes are Flowbite v4's semantic tokens (text-heading, text-body, text-fg-brand,
 // border-default, bg-neutral-secondary-soft, rounded-base).
 
@@ -133,9 +134,28 @@ function table(lines, href) {
   );
 }
 
+// A fenced code block, from its opening line to its closing one or to the end of the text.
+const FENCE = /(^```.*(?:\n[\s\S]*?(?:^```.*$|(?![\s\S])))?)/m;
+
+/**
+ * The Markdown without its HTML comments, over several lines too: a reader never sees the markers
+ * of a derived region (issue I038; production showed `<!-- derived:begin adrs -->` as text). A
+ * comment in a fenced code block or a code span is text, and stays.
+ */
+export function uncomment(text) {
+  return String(text)
+    .split(FENCE)
+    .map((part, i) =>
+      i % 2
+        ? part
+        : part.replace(/`[^`\n]+`|<!--[\s\S]*?-->/g, (m) => (m.startsWith('`') ? m : '')),
+    )
+    .join('');
+}
+
 /** A Markdown document as HTML; `href(target)` resolves every link target. */
 export function markdown(text, { href = () => null } = {}) {
-  const lines = String(text).replace(/\r\n?/g, '\n').split('\n');
+  const lines = uncomment(String(text).replace(/\r\n?/g, '\n')).split('\n');
   const out = [];
   let i = 0;
   // The page's h1 is its title: a leading `# heading` would say it twice.

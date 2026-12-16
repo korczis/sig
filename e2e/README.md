@@ -14,11 +14,16 @@ Playwright checks of the site `scripts/site.sh` builds, at 1280 px and 390 px in
   visible link, button or input under 44x44 CSS px, but a link inside running prose (the
   site-audit's `responsive.tap-targets`, measured by `tests/tap.ts`); it first proves the check
   refuses a planted 17 px table link and spares a link in a sentence.
+- `tests/comments.spec.ts` walks every page of `sitemap.xml` (the same walk, `tests/sitemap.ts`),
+  in shards, and refuses a page whose visible text shows an HTML comment: `derived:begin`,
+  `derived:end`, `<!--` or `&lt;!--` (issue I038, the derived-region markers of the records'
+  Markdown); it first proves the check refuses a comment shown as text and spares one in markup.
 - `tests/ci.spec.ts` loads the page of every gate, project rule, workflow and job of
   `api/ci.json` (its h1, facts, rules and jobs), follows the landing to the CI gates catalogue
-  and a gate's page, its job, its self-test, a job's reason to run on the self-hosted runner and
-  the decision behind it, a workflow's jobs in needs order, a rule id in a record to its rule's
-  page, and the landing's self-hosted runner card to ADR 0007.
+  (whose lead keeps the acronym, "CI gates", never "ci gates": issue I038) and a gate's page, its
+  job, its self-test, a job's reason to run on the self-hosted runner and the decision behind it,
+  a workflow's jobs in needs order, a rule id in a record to its rule's page, and the landing's
+  self-hosted runner card to ADR 0007.
 - `tests/site.spec.ts`: the commit it names (`revision.txt`, `api/health.json`, the footer link),
   the landing's sections, the Pro marketing navbar collapsing under `lg` into Flowbite's collapse
   and opening and closing again at 390 px, the Explore dropdown, the sitemap footer, the
