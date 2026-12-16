@@ -50,7 +50,7 @@ the records, not typed (see [the documents](#the-documents)):
   [Knowledge base](.ai/repo/features/knowledge-base.md),
   [Evidence](.ai/repo/features/evidence-and-record.md),
   [Intent run](.ai/repo/features/slack-proposal-run.md).
-- **21 gates** ([gates.yaml](.ai/repo/ci/gates.yaml)), and the plan: 18 of 23 issues done over 5
+- **22 gates** ([gates.yaml](.ai/repo/ci/gates.yaml)), and the plan: 18 of 23 issues done over 5
   milestones.
 <!-- derived:end glance -->
 
@@ -426,6 +426,18 @@ fact's file and the personal and client layers refused, and a question only a re
 answers failing the run. A machine without those capabilities skips them and prints why; the
 answering host functions are also unit-tested in `crates/sig-cli/src/run.rs` without them.
 
+### CI runner
+
+Every job's `runs-on` is one expression (ADR 0007): while the repository variable
+`SIG_RUNNER` names a label (`sig-ci`), CI, the deploy and the production check run on sig's
+self-hosted runner; a pull request from a fork, and every job while the variable is unset, runs
+on GitHub-hosted `ubuntu-latest`. `scripts/runner.sh` runs on the host: `build` makes the image
+(`ci/runner/Dockerfile`: GitHub's runner image, a C toolchain and the Rust of
+`.tool-versions`), `serve` gives each job a one-time JIT runner in a fresh container under the
+host name `sig-ci` (3 CPUs, 6 GB), `install` keeps `serve` running as a systemd user unit, and
+`status` and `uninstall` do what they say. `bash scripts/runner.sh --self-test` runs in the
+`gates` job.
+
 ### Gates
 
 Every gate is modelled in [`.ai/repo/ci/gates.yaml`](.ai/repo/ci/gates.yaml) with the job of
@@ -449,7 +461,7 @@ flowchart LR
     job_rust["job rust:<br/>rust"]
     job_wasm["job wasm:<br/>wasm"]
     job_coverage["job coverage:<br/>coverage"]
-    job_gates["job gates:<br/>delivery<br/>delivery-self-test<br/>ci-runs-once<br/>ci-runs-once-self-test<br/>rules-resolve<br/>rules-resolve-self-test<br/>existence<br/>existence-self-test<br/>coverage-self-test<br/>docs<br/>docs-self-test<br/>readme<br/>readme-self-test<br/>published-test"]
+    job_gates["job gates:<br/>delivery<br/>runner-self-test<br/>delivery-self-test<br/>ci-runs-once<br/>ci-runs-once-self-test<br/>rules-resolve<br/>rules-resolve-self-test<br/>existence<br/>existence-self-test<br/>coverage-self-test<br/>docs<br/>docs-self-test<br/>readme<br/>readme-self-test<br/>published-test"]
     job_site["job site:<br/>site"]
     job_privacy["job privacy:<br/>privacy<br/>privacy-self-test"]
   end
@@ -477,6 +489,7 @@ flowchart LR
 | [`privacy`](scripts/gates/privacy.sh) | CI job `privacy`, `pre-push` hook (`--pre-push`) | `bash scripts/gates/privacy.sh` | no secret in any commit GitHub holds (CI's clone, every ref) or this checkout would add (HEAD and origin's branches); the pre-push hook scans what a push sends (rule project.no-private-data-public) |
 | [`privacy-self-test`](scripts/gates/privacy.sh) | CI job `privacy` | `bash scripts/gates/privacy.sh --self-test` | the privacy gate passes beside a leaking branch never pushed, refuses a leak at HEAD, a push of that branch and a push of unrelated history, in a temporary repository |
 | [`delivery`](scripts/gates/delivery.sh) | CI job `gates` | `bash scripts/gates/delivery.sh` | every plan issue whose status is DONE reads as merged, released or deployed in `majordomus plan delivery --at HEAD`, unless scripts/gates/delivery-baseline.json lists it, which may only shrink |
+| [`runner-self-test`](scripts/runner.sh) | CI job `gates` | `bash scripts/runner.sh --self-test` | the runner image is tagged by its pins, a JIT request names every label a job asks for, a missing Rust pin is refused, and no workflow job is pinned past the runs-on expression |
 | [`delivery-self-test`](scripts/gates/delivery.sh) | CI job `gates` | `bash scripts/gates/delivery.sh --self-test` | the delivery gate refuses a DONE issue no merge names, a listed issue that is proven, an unknown id and a grown baseline, against a stub majordomus |
 | [`ci-runs-once`](scripts/gates/ci-runs-once.py) | CI job `gates` | `python3 scripts/gates/ci-runs-once.py --worktree .` | no workflow that triggers on pull_request also runs on push to a branch other than main |
 | [`ci-runs-once-self-test`](scripts/gates/ci-runs-once.py) | CI job `gates` | `python3 scripts/gates/ci-runs-once.py --self-test` | the check refuses branches-ignore, an unfiltered push and feature patterns, and admits trunk, tags and an exempt line |
