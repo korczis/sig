@@ -193,9 +193,11 @@ jobs:
           if-no-files-found: ignore
 
   # The gates of scripts/gates/ that need no build (README.md, section Gates): the existence matrix
-  # (rule fleet.capability-exists-on-every-surface) and the docs check, each with the self-test that
-  # plants the defect it must refuse, the tests of the coverage and publication gates, and the
-  # delivery gate (rule project.landed-work-names-its-issue), which asks the pinned majordomus.
+  # (rule fleet.capability-exists-on-every-surface), the docs check and the Markdown gate (rule
+  # fleet.public-surfaces-stay-modern, the same commands as pages.yml's `surfaces` job, so a pull
+  # request is judged as its deploy will be, I037), each with the self-test that plants the defect
+  # it must refuse, the tests of the coverage and publication gates, and the delivery gate (rule
+  # project.landed-work-names-its-issue), which asks the pinned majordomus.
   gates:
     name: Gates (existence, docs, delivery, self-tests)
     runs-on: >-
@@ -233,6 +235,12 @@ jobs:
         run: |
           node scripts/readme.mjs --check
           node scripts/readme.mjs --self-test
+      - name: Markdown gate, against its baseline
+        run: node scripts/gates/markdown.mjs
+      - name: Markdown gate refuses a planted broken link, anchor, heading skip and stale figure
+        run: node scripts/gates/markdown.mjs --self-test
+      - name: The pre-push hook runs both surface gates for a surface and neither for the rest
+        run: bash scripts/gates/surfaces.sh --self-test
       - name: Existence matrix, against its baseline
         run: node scripts/gates/existence.mjs
       - name: Existence gate refuses a planted gap
@@ -275,6 +283,8 @@ jobs:
   # that verify.yml runs against production; that suite validates every api/ file against
   # api/openapi.json, drives Ask SIG (sig_core.wasm over api/knowledge.json), the landing
   # (heatmap, filters, dark mode) and the WebMCP tools, with V8 coverage of every page script.
+  # Then site-audit judges that same build, served under /sig/, by the commands pages.yml's
+  # `surfaces` job runs before a deploy (rule fleet.public-surfaces-stay-modern, I037).
   site:
     name: Site (build, API, Playwright)
     runs-on: >-
@@ -282,11 +292,15 @@ jobs:
       || github.event.pull_request.head.repo.full_name == github.repository))
       && (github.ref == 'refs/heads/main' && format('{0}-deploy', vars.SIG_RUNNER)
       || vars.SIG_RUNNER) || 'ubuntu-latest' }}
-    # 60, not 30: on the shared self-hosted host under load, checkout, Node, the cargo cache and the
-    # site dependencies alone took 23 minutes before the build started (2026-12-16, ADR 0007).
-    timeout-minutes: 60
+    # 90, not 30: on the shared self-hosted host under load, checkout, Node, the cargo cache and the
+    # site dependencies alone took 23 minutes before the build started (2026-12-16, ADR 0007), and
+    # site-audit with its self-test adds the audits of pages.yml's surfaces job (45 there; I037).
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
+        with:
+          # the site-audit baseline is compared with the one at the merge base with origin/main
+          fetch-depth: 0
       # The self-hosted image carries the Node .node-version pins (I026), so setup-node runs only
       # where the runner's node is another version (a hosted runner).
       - name: The runner's Node, when it is the pinned one
@@ -378,6 +392,11 @@ jobs:
           python3 -m http.server -d ../_site 8099 >/dev/null 2>&1 &
           for _ in $(seq 1 20); do curl -fsS "$BASE_URL" >/dev/null && break; sleep 0.5; done
           yarn test
+      # playwright-core and axe-core come from the e2e/ install above, Chromium from its install.
+      - name: site-audit of the build under /sig/, against its baseline
+        run: node scripts/gates/site-audit.mjs --build _site
+      - name: site-audit refuses a planted canonical, tap target and broken link
+        run: node scripts/gates/site-audit.mjs --self-test --build _site
       - name: Upload the Playwright report
         if: failure()
         uses: actions/upload-artifact@v7

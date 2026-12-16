@@ -1,0 +1,23 @@
+id: "I037"
+milestone: "M004"
+title: "Pull-request CI runs the site-audit and Markdown gates the deploy runs"
+slug: "pull-request-ci-runs-the-surface-gates"
+priority: "p1"
+profile: "implementation"
+objective: "Run the Markdown gate, its self-test and the surfaces hook self-test in ci.yml's gates job, and site-audit with its self-test in ci.yml's site job on the build that job makes, by the commands pages.yml's surfaces job runs before a deploy; declare those jobs in .ai/repo/ci/gates.yaml, and refuse in scripts/ci.test.mjs a ci.yml that stops running a gate gates.yaml places in it or a gate script the deploy runs."
+why: "Found while landing I021 (PR #38): the site-audit and Markdown gates ran only in pages.yml before a deploy and in the git hooks, never in pull-request CI, so a pull request could be green and still be refused at its deploy."
+scope:
+  - ".github/workflows"
+  - ".ai/repo/ci"
+  - "scripts/ci.test.mjs"
+  - "README.md"
+depends_on: []
+acceptance_criteria:
+  - "A pull request's CI runs node scripts/gates/markdown.mjs and its --self-test, bash scripts/gates/surfaces.sh --self-test, and node scripts/gates/site-audit.mjs --build _site and its --self-test on the build of the site job"
+  - "scripts/ci.test.mjs fails when ci.yml stops running a gate that gates.yaml places in one of its jobs, or a gate script pages.yml runs before the deploy"
+validation:
+  - "just gates"
+  - "node --test scripts/ci.test.mjs"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-16"

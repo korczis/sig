@@ -1,7 +1,10 @@
 // Tests of scripts/ci.mjs (node --test; CI requires every line and branch of it to run): the CI
 // model read from gates.yaml and the workflow files of the planted root (scripts/fixtures/site.mjs)
-// and of this repository, and the refusal of a workflow it cannot read.
+// and of this repository, and the refusal of a workflow it cannot read; and that every gate a
+// pull request must pass runs in the job of ci.yml that gates.yaml names (I037).
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { test } from 'node:test';
 import { GATES, WORKFLOWS, readCi, readGates, readWorkflow, runner } from './ci.mjs';
 import { CI_YML, GATES_YAML, PAGES_YML, ROOT, plant } from './fixtures/site.mjs';
@@ -120,4 +123,54 @@ test("the CI model of a root, and this repository's own", () => {
   // Every job of this repository's workflows runs where runs-on routes it, or calls a workflow.
   for (const w of own.workflows)
     for (const j of w.jobs) assert.ok(j.runner || j.uses, `${w.file}: ${j.id}`);
+});
+
+// I037: the surface gates ran only before a deploy and in the hooks, so a green pull request could
+// still be refused at deploy. Every gate that needs no network and is not asked at finish names a
+// job of the workflow a pull request starts, and that job runs its command as gates.yaml writes it
+// (a `just` recipe in it is spelled out by the job's steps); every gate script the deploy runs
+// before it publishes, a pull request runs too.
+test('every gate a pull request must pass runs in its job of ci.yml, as the deploy runs it', () => {
+  const own = readCi(ROOT);
+  // A job's lines without comments, whitespace folded: a folded `run: >-` reads as one line.
+  const body = (flow, job) => {
+    const lines = fs.readFileSync(path.join(ROOT, flow.file), 'utf8').split('\n');
+    const next = flow.jobs[flow.jobs.indexOf(job) + 1];
+    return lines
+      .slice(job.line - 1, next ? next.line - 1 : lines.length)
+      .filter((l) => !/^\s*#/.test(l))
+      .join(' ')
+      .replace(/\s+/g, ' ');
+  };
+  // Does the text run the command itself, not only a longer one (`x.mjs --self-test`)?
+  const runs = (text, c) =>
+    new RegExp(`${c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?! --)`).test(text);
+  const flow = own.workflows.find((w) => w.triggers.some((t) => t.event === 'pull_request'));
+  assert.equal(flow.file, `${WORKFLOWS}/ci.yml`);
+  const ci = flow.jobs.map((j) => body(flow, j)).join(' ');
+  const judged = own.gates.filter((g) => !g.at_finish && !g.network);
+  for (const id of ['markdown', 'markdown-self-test', 'surfaces-self-test', 'site-audit',
+    'site-audit-self-test']) {
+    assert.ok(judged.some((g) => g.id === id), `gate ${id} is judged in pull-request CI`);
+  }
+  for (const g of judged) {
+    const job = flow.jobs.find((j) => j.id === g.job);
+    assert.ok(job, `gate ${g.id}: job ${g.job} is no job of ${flow.file}`);
+    const commands = g.runs
+      .split('&&')
+      .map((c) => c.trim())
+      .filter((c) => !c.startsWith('just '));
+    for (const c of commands) {
+      assert.ok(runs(body(flow, job), c), `gate ${g.id}: job ${g.job} does not run \`${c}\``);
+    }
+  }
+  const pages = own.workflows.find((w) => w.id === 'pages');
+  const deploy = pages.jobs.find((j) => j.id === 'deploy');
+  assert.ok(deploy.needs.includes('surfaces'), 'the deploy needs the surface gates');
+  const before = pages.jobs.filter((j) => deploy.needs.includes(j.id));
+  // A gate script with its options, as a step runs it (`node scripts/gates/x.mjs --build _site`).
+  const command = /(?:node|bash) scripts\/gates\/\S+(?: --[\w-]+(?: _site)?)*/g;
+  const scripts = before.flatMap((j) => [...body(pages, j).matchAll(command)].map((m) => m[0]));
+  assert.ok(scripts.length >= 5, `the deploy's gates: ${scripts.join(', ')}`);
+  for (const c of scripts) assert.ok(runs(ci, c), `the deploy runs \`${c}\`, ci.yml does not`);
 });
