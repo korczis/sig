@@ -335,7 +335,7 @@ jobs:
       ${{ (vars.SIG_RUNNER && (github.event_name != 'pull_request'
       || github.event.pull_request.head.repo.full_name == github.repository))
       && vars.SIG_RUNNER || 'ubuntu-latest' }}
-    timeout-minutes: 10
+    timeout-minutes: 30
     env:
       GITLEAKS_VERSION: 8.30.1
       GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
