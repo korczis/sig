@@ -18,8 +18,9 @@
 // (scripts/gates/baseline.mjs). An incomplete audit is refused. The vendored copy must match the
 // sha256 that scripts/vendor/site-audit/VERSION records.
 // --self-test judges planted reports (no browser); with --build it also audits the build, sees
-// it pass with the baseline and fail without it, and audits a copy with a page that lost its
-// canonical and a broken link under 44 px, which must be refused.
+// it pass with the baseline and fail without it (pass, when the baseline lists nothing), and
+// audits a copy with a page that lost its canonical and a broken link under 44 px, which must be
+// refused.
 // Exit 0 holds, 1 refused, 2 usage or environment.
 import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
@@ -349,10 +350,20 @@ async function browserCases(o, tmp, expect, seeded, write) {
   const asBuilt = await auditOf(o.build, 'as-built');
   await expect(0, 'every failing check is in the baseline', 'the build passes with its baseline',
     () => verdict(asBuilt, opts));
-  await expect(1, 'which the baseline does not list',
-    'the build without its baseline is refused (removing an entry fails the gate)',
-    () => verdict(asBuilt, { ...opts, baseline: write('empty.json', { version: 1, entries: [] }),
-      baseBaseline: write('empty-base.json', { version: 1, entries: [] }) }));
+  // Without its baseline the build fails only while the baseline lists something; an empty one
+  // (the trunk since I028) has no entry to remove, so the build must pass without it too, and the
+  // planted copy below proves the refusal.
+  const empty = { ...opts, baseline: write('empty.json', { version: 1, entries: [] }),
+    baseBaseline: write('empty-base.json', { version: 1, entries: [] }) };
+  if (readBaseline(o.baseline).entries.length) {
+    await expect(1, 'which the baseline does not list',
+      'the build without its baseline is refused (removing an entry fails the gate)',
+      () => verdict(asBuilt, empty));
+  } else {
+    await expect(0, 'every failing check is in the baseline',
+      'the build passes with an empty baseline (it lists nothing to remove)',
+      () => verdict(asBuilt, empty));
+  }
   const planted = path.join(tmp, 'planted');
   fs.cpSync(o.build, planted, { recursive: true });
   const edit = (rel, fn) => {
