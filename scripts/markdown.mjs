@@ -40,7 +40,9 @@ const CLASS = {
     'mb-4 overflow-x-auto rounded-base border border-default bg-neutral-secondary-soft p-4 ' +
     'text-sm leading-6 text-heading',
   code: 'rounded-sm bg-neutral-tertiary px-1 py-0.5 font-mono text-[0.9em] text-heading',
-  table: 'w-full text-start text-sm text-body',
+  // A table's text is 16 px on a phone and 14 px from sm up: an index such as the ADRs' is most
+  // of its page, and site-audit's responsive.font-size refuses a page whose text is mostly small.
+  table: 'w-full text-start text-base sm:text-sm text-body',
   th: 'px-4 py-3 text-start font-medium text-heading',
   td: 'px-4 py-3 align-top',
   a: 'font-medium text-fg-brand underline-offset-2 hover:underline',
