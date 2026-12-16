@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { sitemapRoutes as routes } from './sitemap';
 import { tapOffenders } from './tap';
 
 // Every page of the sitemap at 390 px: each visible link, button and input is a 44x44 CSS px tap
@@ -8,13 +9,6 @@ import { tapOffenders } from './tap';
 const SHARDS = 4;
 
 test.use({ viewport: { width: 390, height: 844 } });
-
-async function routes(page: Page): Promise<string[]> {
-  const sitemap = await (await page.request.get('sitemap.xml')).text();
-  return [...sitemap.matchAll(/<loc>https:\/\/korczis\.github\.io\/sig\/([^<]*)<\/loc>/g)].map(
-    (m) => m[1],
-  );
-}
 
 test('the check refuses a 17 px table link and spares a link inside prose', async ({ page }) => {
   await page.setContent(

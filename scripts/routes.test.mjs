@@ -13,6 +13,7 @@ import {
   clip,
   describe,
   fileOf,
+  inSentence,
   mentions,
   names,
   ogName,
@@ -23,6 +24,13 @@ import {
   site,
   sitemap,
 } from './routes.mjs';
+
+test('inSentence: a label in lower case but its acronyms (I038)', () => {
+  assert.equal(inSentence('CI gates'), 'CI gates');
+  assert.equal(inSentence('Knowledge records'), 'knowledge records');
+  assert.equal(inSentence('The MCP tools, API (v2) and I/O'), 'the MCP tools, API (v2) and I/O');
+  assert.equal(inSentence('A'), 'a', 'one capital is a word, not an acronym');
+});
 
 test('the helpers: clip, describe, slugs, files, cards and relative addresses', () => {
   assert.equal(clip('  a  b  '), 'a b');
@@ -157,6 +165,9 @@ test('every public entity has one route, and a record that is another entity is 
   const descriptions = s.pages.map((p) => p.description);
   assert.equal(new Set(descriptions).size, descriptions.length);
   for (const d of descriptions) assert.ok(d.length >= 50 && d.length <= 170, d);
+  // A catalogue's lead names its kind in a sentence, acronyms kept (issue I038: "22 ci gates").
+  assert.match(s.pages.find((p) => p.route === 'gates/').description, /^\d+ CI gates of SIG\. /);
+  assert.match(s.pages.find((p) => p.route === 'issues/').description, /^\d+ issues of SIG\. /);
   // Breadcrumbs, previous and next follow each kind's order: milestones by their order.
   const m1 = s.entities.get('milestone:M001');
   assert.deepEqual(m1.crumbs, [
