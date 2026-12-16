@@ -67,3 +67,23 @@ test('writeCards renders a 1200x630 PNG per page, and names a missing or failing
   );
   assert.throws(() => writeCards(pages, COMMIT, dir, 'false'), /og: false refused the card of ''/);
 });
+
+test('a renderer that exits before reading its input is judged by its exit status (I030)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'sig-og-'));
+  const pages = [page('issues/i001/')];
+  const seen = [];
+  // spawnSync's answer when the child exits before the card is written to it: EPIPE, a status.
+  const early = (status) => (bin, args, options) => {
+    seen.push({ bin, args, input: options.input });
+    const error = Object.assign(new Error('write EPIPE'), { code: 'EPIPE' });
+    return { error, status, stderr: Buffer.from(status ? 'bad card' : '') };
+  };
+  assert.deepEqual(writeCards(pages, COMMIT, dir, 'rsvg-convert', early(0)), ['issues-i001']);
+  const file = join(dir, 'issues-i001.png');
+  assert.deepEqual(seen[0].args, ['-w', '1200', '-h', '630', '-f', 'png', '-o', file]);
+  assert.match(String(seen[0].input), /^<svg /);
+  assert.throws(
+    () => writeCards(pages, COMMIT, dir, 'rsvg-convert', early(1)),
+    /og: rsvg-convert refused the card of 'issues\/i001\/': bad card/,
+  );
+});

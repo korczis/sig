@@ -91,11 +91,24 @@
       "get": {
         "operationId": "getSearch",
         "summary": "Every page of the site, as its search reads it",
-        "description": "Built by scripts/page.mjs from the routes of scripts/routes.mjs, the same routes that make every page, sitemap.xml and llms.txt: the landing, a catalogue per kind and a page per public entity (feature, intent, decision, milestone, issue, knowledge record, related project), each with its path under https://korczis.github.io/sig/, its kind, title, description and the repository file it renders. The navbar's search and the WebMCP tool search_site rank it in the browser; scripts/links.mjs refuses a build where a path has no page.",
+        "description": "Built by scripts/page.mjs from the routes of scripts/routes.mjs, the same routes that make every page, sitemap.xml and llms.txt: the landing, a catalogue per kind and a page per public entity (feature, intent, decision, milestone, issue, project rule, CI gate, workflow, CI job, knowledge record, related project), each with its path under https://korczis.github.io/sig/, its kind, title, description and the repository file it renders. The navbar's search and the WebMCP tool search_site rank it in the browser; scripts/links.mjs refuses a build where a path has no page.",
         "responses": {
           "200": {
             "description": "The pages of the site",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Search" } } }
+          }
+        }
+      }
+    },
+    "/api/ci.json": {
+      "get": {
+        "operationId": "getCi",
+        "summary": "The CI model: every gate, project rule, workflow and job, and the self-hosted runner each job runs on",
+        "description": "Built by scripts/page.mjs from scripts/ci.mjs, which reads .ai/repo/ci/gates.yaml and .github/workflows/*.yml, and from the project rules of api/knowledge.json: every gate with what must hold, its command, its job and the rules it enforces; every project rule with its statement, class, dependencies and the gates that enforce it; every workflow with its triggers and its jobs, each with what it needs, its runs-on rule (the self-hosted runner of ADR 0007 or GitHub-hosted), its timeout and its steps. Each entry names its page on the site; scripts/links.mjs refuses a build where one has none.",
+        "responses": {
+          "200": {
+            "description": "The CI model at the commit",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Ci" } } }
           }
         }
       }
@@ -398,7 +411,7 @@
         "additionalProperties": false,
         "properties": {
           "query": { "type": "string", "minLength": 1, "maxLength": 200, "description": "Words every matching page must contain" },
-          "kind": { "type": "string", "description": "Only pages of this kind (Feature, Intent, Decision, Milestone, Issue, Record, Project or Page)" },
+          "kind": { "type": "string", "description": "Only pages of this kind (Feature, Intent, Decision, Milestone, Issue, Rule, Gate, Workflow, Job, Record, Project or Page)" },
           "limit": { "type": "integer", "minimum": 1, "maximum": 50, "default": 8, "description": "How many pages at most" }
         }
       },
@@ -423,6 +436,112 @@
               }
             }
           }
+        }
+      },
+      "Ci": {
+        "type": "object",
+        "required": ["schema", "commit", "gates", "rules", "workflows"],
+        "additionalProperties": false,
+        "properties": {
+          "schema": { "const": "sig/ci/v1" },
+          "commit": { "$ref": "#/components/schemas/Commit" },
+          "gates": { "type": "array", "minItems": 1, "items": { "$ref": "#/components/schemas/CiGate" } },
+          "rules": { "type": "array", "items": { "$ref": "#/components/schemas/CiRule" } },
+          "workflows": { "type": "array", "minItems": 1, "items": { "$ref": "#/components/schemas/CiWorkflow" } }
+        }
+      },
+      "CiPage": { "type": "string", "pattern": "^https://korczis\\.github\\.io/sig/[a-z]+/[a-z0-9-]+/$", "description": "The entry's page on the site" },
+      "CiGate": {
+        "type": "object",
+        "description": "A gate of .ai/repo/ci/gates.yaml",
+        "required": ["id", "job", "runs", "summary", "at_finish", "network", "note", "classes", "rules", "page"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "job": { "type": ["string", "null"], "description": "The job of the CI workflow that runs it" },
+          "runs": { "type": "string", "minLength": 1, "description": "The command, runnable from the repository root" },
+          "summary": { "type": "string", "description": "What must hold" },
+          "at_finish": { "type": "boolean", "description": "Run by majordomus finish, not by CI" },
+          "network": { "type": "boolean" },
+          "note": { "type": "string", "description": "The comment written above it in gates.yaml" },
+          "classes": { "type": "array", "items": { "type": "string" } },
+          "rules": { "type": "array", "items": { "type": "string" }, "description": "The project rules it enforces" },
+          "page": { "$ref": "#/components/schemas/CiPage" }
+        }
+      },
+      "CiRule": {
+        "type": "object",
+        "description": "A project rule of .ai/repo/rules/project",
+        "required": ["id", "version", "title", "class", "statement", "depends_on", "gates", "page"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^project\\.[a-z0-9-]+$" },
+          "version": { "type": ["string", "null"] },
+          "title": { "type": "string", "minLength": 1 },
+          "class": { "type": ["string", "null"] },
+          "statement": { "type": ["string", "null"] },
+          "depends_on": { "type": "array", "items": { "type": "string" } },
+          "gates": { "type": "array", "items": { "type": "string" }, "description": "The gates that enforce it" },
+          "page": { "$ref": "#/components/schemas/CiPage" }
+        }
+      },
+      "CiWorkflow": {
+        "type": "object",
+        "description": "A workflow of .github/workflows",
+        "required": ["id", "file", "name", "about", "triggers", "runs_on", "jobs", "page"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "file": { "type": "string", "pattern": "^\\.github/workflows/[\\w.-]+\\.ya?ml$" },
+          "name": { "type": "string", "minLength": 1 },
+          "about": { "type": "string" },
+          "triggers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["event", "detail"],
+              "additionalProperties": false,
+              "properties": {
+                "event": { "type": "string" },
+                "detail": { "type": "array", "items": { "type": "string" } }
+              }
+            }
+          },
+          "runs_on": { "type": "string", "description": "What the workflow says about where its jobs run" },
+          "jobs": { "type": "array", "minItems": 1, "items": { "$ref": "#/components/schemas/CiJob" } },
+          "page": { "$ref": "#/components/schemas/CiPage" }
+        }
+      },
+      "CiJob": {
+        "type": "object",
+        "required": ["id", "name", "about", "needs", "runs_on", "timeout_minutes", "uses", "steps", "runner", "page"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string", "minLength": 1 },
+          "about": { "type": "string" },
+          "needs": { "type": "array", "items": { "type": "string" } },
+          "runs_on": { "type": ["string", "null"], "description": "The runs-on expression as written" },
+          "timeout_minutes": { "type": ["integer", "null"] },
+          "uses": { "type": ["string", "null"], "description": "The workflow it calls" },
+          "steps": { "type": "array", "items": { "type": "string" } },
+          "runner": {
+            "description": "Where runs-on routes it: the self-hosted runner SIG_RUNNER names, or GitHub-hosted",
+            "oneOf": [
+              { "type": "null" },
+              {
+                "type": "object",
+                "required": ["kind", "labels", "text"],
+                "additionalProperties": false,
+                "properties": {
+                  "kind": { "enum": ["self-hosted", "hosted"] },
+                  "labels": { "type": "array", "items": { "type": "string" } },
+                  "text": { "type": "string" }
+                }
+              }
+            ]
+          },
+          "page": { "$ref": "#/components/schemas/CiPage" }
         }
       },
       "NoInput": { "type": "object", "additionalProperties": false, "properties": {} },

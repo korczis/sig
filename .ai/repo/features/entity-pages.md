@@ -18,10 +18,12 @@ tags: [site, seo, routes, flowbite]
 ## What it does
 
 One route module, `scripts/routes.mjs`, reads the public data and yields every page: the landing,
-a catalogue per kind (`features/`, `intents/`, `decisions/`, `milestones/`, `issues/`, `records/`,
-`projects/`) and a page per entity. A knowledge record that is also a feature, a decision, a
-milestone or an issue is that entity's page, never a second one. Every internal address comes from
-its one link function, so a stale mention fails the build. `scripts/components.mjs` renders each
+a catalogue per kind (`features/`, `intents/`, `decisions/`, `milestones/`, `issues/`, `rules/`,
+`gates/`, `workflows/`, `jobs/`, `records/`, `projects/`) and a page per entity, the CI gates,
+workflows and jobs read by `scripts/ci.mjs` from `.ai/repo/ci/gates.yaml` and `.github/workflows`
+and served again as `api/ci.json`. A knowledge record that is also a feature, a decision, a
+milestone, an issue or a project rule is that entity's page, never a second one. Every internal
+address comes from its one link function, so a stale mention fails the build. `scripts/components.mjs` renders each
 page from the specs the route module derives (facts, the record rendered from its Markdown, the
 surfaces, the steps of an intent, related entities, previous and next), with Flowbite v4's semantic
 tokens; `scripts/seo.mjs` gives each page its canonical address, OpenGraph and Twitter cards and

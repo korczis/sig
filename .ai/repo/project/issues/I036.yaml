@@ -1,0 +1,21 @@
+id: "I036"
+milestone: "M005"
+title: "Privacy runs on any runner where gitleaks runs, not only on x86_64"
+slug: "privacy-runs-where-gitleaks-runs"
+priority: "p2"
+profile: "implementation"
+objective: "Replace the privacy job's X64 label with a capability label gitleaks, which scripts/runner.sh serve gives a runner only when the image's gitleaks answers its pinned version on that Docker host, so Privacy runs on an arm64 host where gitleaks works and still never on one where it dies with SIGILL (ADR 0008)."
+why: "After #31 pinned Privacy to X64, the privacy job of #38 waited for the loaded x86_64 host and failed there when the runner lost its connection on 2026-12-16, while an arm64 runner where gitleaks runs stood idle for it."
+scope:
+  - "scripts/runner.sh"
+  - ".github/workflows"
+  - ".ai/repo/adrs"
+depends_on: []
+acceptance_criteria:
+  - "A Privacy job runs to green on an arm64 runner that carries the gitleaks label"
+  - "scripts/runner.sh --self-test proves the label follows what the image's gitleaks answers"
+validation:
+  - "bash scripts/runner.sh --self-test"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-16"
