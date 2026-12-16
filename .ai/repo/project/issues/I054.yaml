@@ -1,0 +1,23 @@
+id: "I054"
+milestone: "M009"
+title: "An enquiry gets an evidenced fit assessment"
+slug: "an-enquiry-gets-an-evidenced-fit-assessment"
+priority: "p2"
+profile: "implementation"
+objective: "The brainstorm's first experiment as an intent receptionist.assess: for an enquiry such as whether the owner fits a project, SIG gathers public evidence from the public layers and the owner's public repositories, separates known facts from estimates, scores the fit with a reproducible AlgoGlyph workflow, and drafts the assessment and the hand-over to the owner, in the public domain only and in the assistant's voice."
+why: "ADR 0009: SIG is the owner's digital twin, secretary and servant; it speaks as the owner's assistant and acts only within a Delegation the owner wrote."
+scope:
+  - "share/intents"
+  - "share/templates"
+  - "crates/sig-cli"
+  - ".ai/repo/features"
+depends_on: ["I042", "I043", "I053"]
+acceptance_criteria:
+  - "An end-to-end test on fixture layers drafts an assessment whose every claim cites its file or is marked an estimate, whose score is reproduced by the same workflow, and which reads no personal or client record"
+  - "Its feature record passes the existence gate"
+validation:
+  - "just verify"
+  - "node scripts/gates/existence.mjs"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-16"

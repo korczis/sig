@@ -1,0 +1,23 @@
+id: "I041"
+milestone: "M006"
+title: "Persona, Capability and Delegation are data the core checks"
+slug: "persona-capability-and-delegation-are-data-the-core-checks"
+priority: "p1"
+profile: "implementation"
+objective: "A pure sig-core module (no I/O, also a wasm32 operation) parses and validates the three canonical objects of ADR 0009 from the private configuration: a Persona (whom SIG represents, how it speaks), Capabilities (one operation on one channel with its domain and effect read, draft or act) and Delegations (one capability, a scope of counterparts or their domain, limits such as a window or a count per day, and an expiry). share/config.example.yaml carries their shape with placeholders and sig check reports every refusal by name."
+why: "ADR 0009: SIG is the owner's digital twin, secretary and servant; it speaks as the owner's assistant and acts only within a Delegation the owner wrote."
+scope:
+  - "crates/sig-core"
+  - "crates/sig-cli"
+  - "share/config.example.yaml"
+  - "scripts/wasm-check.mjs"
+depends_on: []
+acceptance_criteria:
+  - "Unit tests refuse a Delegation without an expiry, one naming an unknown Capability, one whose scope widens a domain flow (a client capability towards another domain), and an unknown key"
+  - "scripts/wasm.sh proves the operation in Node with the native decisions"
+  - "sig check names each refused object and exits non-zero"
+validation:
+  - "just verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-16"

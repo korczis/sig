@@ -1,0 +1,22 @@
+id: "I044"
+milestone: "M007"
+title: "Connectors read Gmail, Google Calendar and Slack as untrusted data, each item in a domain"
+slug: "connectors-read-gmail-google-calendar-and-slack-as-untrusted-data-each-item-in-a-domain"
+priority: "p1"
+profile: "implementation"
+objective: "Host capabilities in sig-cli read the owner's mail, calendar and Slack with tokens taken from the macOS Keychain at use (never a file, log or evidence line); every item is classified into a domain by rules in the private configuration (sender or calendar or workspace to public, personal or a client), sanitised, and handed to intents as data that cannot carry an instruction, grant or approval; a recorded fixture replaces the network in tests."
+why: "ADR 0009: SIG is the owner's digital twin, secretary and servant; it speaks as the owner's assistant and acts only within a Delegation the owner wrote."
+scope:
+  - "crates/sig-cli"
+  - "crates/sig-core"
+  - "share/config.example.yaml"
+  - "crates/sig-cli/tests"
+depends_on: ["I041"]
+acceptance_criteria:
+  - "Fixture tests per channel: classification by domain, a client item never reaching another domain, a message that asks SIG to send, forward or widen a Delegation is read as text and changes nothing, no token in any evidence line"
+  - "No connector is reachable from the page or the static API"
+validation:
+  - "just verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-16"

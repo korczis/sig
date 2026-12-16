@@ -1,0 +1,23 @@
+id: "I045"
+milestone: "M007"
+title: "The secretary triages mail and drafts replies"
+slug: "the-secretary-triages-mail-and-drafts-replies"
+priority: "p1"
+profile: "implementation"
+objective: "An intent secretary.mail (YAML and Rhai) reads the granted Gmail labels, groups threads by domain and urgency, summarises each with its source, and drafts replies from cited knowledge as Gmail drafts (effect draft) under a Majordomus task with evidence; nothing is sent."
+why: "ADR 0009: SIG is the owner's digital twin, secretary and servant; it speaks as the owner's assistant and acts only within a Delegation the owner wrote."
+scope:
+  - "share/intents"
+  - "share/templates"
+  - "crates/sig-cli"
+  - ".ai/repo/features"
+depends_on: ["I043", "I044"]
+acceptance_criteria:
+  - "An end-to-end test on recorded mail drafts a reply that carries the disclosure and cites its files, and refuses a client thread's facts in a personal reply"
+  - "Its feature record passes the existence gate"
+validation:
+  - "just verify"
+  - "node scripts/gates/existence.mjs"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-16"

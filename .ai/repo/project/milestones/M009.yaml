@@ -1,0 +1,16 @@
+id: "M009"
+title: "SIG explains what it did and answers an enquiry with evidence"
+slug: "sig-explains-what-it-did-and-answers-an-enquiry-with-evidence"
+order: 9
+priority: "p1"
+problem: "A run's evidence can be read line by line but not as a decision path, and an enquiry about the owner gets facts but no reasoned, reproducible assessment."
+outcome: "sig explain and the MCP tool explain_run show a run's decision path (steps, sources read and denied, flows refused, the Delegation or approval behind each action), and an enquiry gets an evidenced fit assessment that separates known facts from estimates."
+acceptance_criteria:
+  - "I053 is done: on main, deployed and verified"
+  - "I054 is done: on main, deployed and verified"
+validation:
+  - "majordomus plan status --milestone M009"
+evidence_required:
+  - "milestone_verified"
+depends_on: ["M003"]
+created_at: "2026-12-16"

@@ -1,0 +1,20 @@
+id: "I050"
+milestone: "M008"
+title: "The core judges every action against the Delegations"
+slug: "the-core-judges-every-action-against-the-delegations"
+priority: "p1"
+profile: "implementation"
+objective: "A pure sig-core function (also the wasm32 operation delegation.judge) answers allow, queue or refuse, with its reason, for an action (capability, counterpart, domain, time, count so far) against the owner's Delegations and approvals; a Delegation never widens a domain flow."
+why: "ADR 0009: SIG is the owner's digital twin, secretary and servant; it speaks as the owner's assistant and acts only within a Delegation the owner wrote."
+scope:
+  - "crates/sig-core"
+  - "scripts/wasm-check.mjs"
+depends_on: ["I041", "I049"]
+acceptance_criteria:
+  - "Unit tests: covered allows; another counterpart, another domain, outside the window, over the count, expired and revoked each queue or refuse with their reason; a client flow towards another domain is refused even when a Delegation names it"
+  - "The wasm proof returns the native decisions"
+validation:
+  - "just verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-16"

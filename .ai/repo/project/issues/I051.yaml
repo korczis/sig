@@ -1,0 +1,22 @@
+id: "I051"
+milestone: "M008"
+title: "The owner approves or rejects queued actions"
+slug: "the-owner-approves-or-rejects-queued-actions"
+priority: "p1"
+profile: "implementation"
+objective: "sig outbox lists the queued actions and drafts with their domain, counterpart and expiry; sig approve <item> runs one under a Majordomus task with a verification command and an evidence line naming the approval; sig reject <item> drops it; an expired item is refused; README.md names every new command."
+why: "ADR 0009: SIG is the owner's digital twin, secretary and servant; it speaks as the owner's assistant and acts only within a Delegation the owner wrote."
+scope:
+  - "crates/sig-cli"
+  - "README.md"
+  - ".ai/repo/features"
+depends_on: ["I050"]
+acceptance_criteria:
+  - "End-to-end tests: approve runs the item once under a Majordomus task, reject and expiry run nothing, every outcome is an evidence line"
+  - "The docs gate passes with the new commands"
+validation:
+  - "just verify"
+  - "bash scripts/gates/docs.sh"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-16"

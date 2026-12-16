@@ -1,0 +1,19 @@
+id: "M007"
+title: "The secretary reads mail, calendar and Slack and drafts for the owner"
+slug: "the-secretary-reads-mail-calendar-and-slack-and-drafts-for-the-owner"
+order: 7
+priority: "p1"
+problem: "SIG sees none of the owner's communication: mail, calendar and Slack arrive untriaged and every reply and meeting preparation is the owner's own work."
+outcome: "Through connectors that run only in the sig host with Keychain tokens, SIG triages Gmail, Google Calendar and Slack into domains, prepares meetings, drafts replies from cited knowledge and writes a daily briefing over all of them and the owner's ~/dev projects, treating every inbound text as untrusted data."
+acceptance_criteria:
+  - "I044 is done: on main, deployed and verified"
+  - "I045 is done: on main, deployed and verified"
+  - "I046 is done: on main, deployed and verified"
+  - "I047 is done: on main, deployed and verified"
+  - "I048 is done: on main, deployed and verified"
+validation:
+  - "majordomus plan status --milestone M007"
+evidence_required:
+  - "milestone_verified"
+depends_on: ["M006"]
+created_at: "2026-12-16"
