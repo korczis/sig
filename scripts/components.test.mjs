@@ -14,6 +14,7 @@ import {
   facts,
   footerLinks,
   icon,
+  linkRules,
   navLinks,
   notFoundPage,
   pageHeader,
@@ -92,6 +93,22 @@ test('the page header: breadcrumb, badges, the plan id, the lead or the descript
   );
 });
 
+test('a rule id in rendered prose links to its page, but on that page and inside a link', () => {
+  const code = (id) => `<code class="c">${id}</code>`;
+  const linked = `<a href="x">${code('project.beta')}</a>`;
+  const html = `${code('project.alpha')} ${code('project.gone')} ${linked}`;
+  assert.equal(
+    linkRules(html, at('features/owed/')),
+    `<a class="${C.link}" href="../../rules/project-alpha/">${code('project.alpha')}</a> ` +
+      `${code('project.gone')} ${linked}`,
+  );
+  assert.equal(linkRules(code('project.alpha'), at('rules/project-alpha/')), code('project.alpha'));
+  // The rule pages of the planted site: alpha links beta and never itself.
+  const alpha = entityPage(at('rules/project-alpha/'), page('rules/project-alpha/'));
+  assert.match(alpha, /href="\.\.\/\.\.\/rules\/project-beta\/"><code[^>]*>project.beta</);
+  assert.doesNotMatch(alpha, /href="\.\.\/\.\.\/rules\/project-alpha\/"><code/);
+});
+
 test('facts, entity cards, and every kind of section', () => {
   const ctx = at('features/owed/');
   assert.match(
@@ -121,6 +138,14 @@ test('facts, entity cards, and every kind of section', () => {
   assert.match(
     sec({ component: 'lead', text: '<x>' }),
     /data-component="lead"><p[^>]*>&lt;x&gt;<\/p>/,
+  );
+  assert.match(
+    sec({
+      component: 'lead',
+      text: 'x',
+      nodes: [{ text: 'Rule ' }, { key: 'rule:project.alpha' }],
+    }),
+    /"lead"><p[^>]*>Rule <a class="[^"]*" href="\.\.\/\.\.\/rules\/project-alpha\/">project\.alpha</,
   );
   const prose = sec({
     component: 'prose',

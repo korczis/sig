@@ -70,6 +70,7 @@ page shows the same records with their row of the existence matrix:
 | [Search](knowledge-search.md) | stable | A question finds the records that answer it, the same way on the command line, over MCP and in the browser. |
 | [Dev Federation](dev-federation.md) | stable | SIG knows every repository, toolchain and credential reference on the machine without ever reading a secret. |
 | [Knowledge base](knowledge-base.md) | stable | SIG knows what the owner's projects record about themselves, and never mixes a client's records with anyone else's. |
+| [Self-hosted runner](self-hosted-runner.md) | stable | Every trusted CI job and every deploy runs in a fresh container on the owner's own runner (ADR 0007), and a fork's pull request never reaches it. |
 | [Evidence](evidence-and-record.md) | stable | Every step SIG takes, and every step the owner takes after it, leaves a line that can be read back. |
 | [Intent run](slack-proposal-run.md) | stable | SIG turns a request into a draft the owner approves, reading only what the owner granted. |
 <!-- derived:end features -->

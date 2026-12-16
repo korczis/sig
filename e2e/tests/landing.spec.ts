@@ -78,10 +78,8 @@ test('the features grid and the heatmap are api/features.json', async ({ page })
     await expect(title.getByRole('link')).toHaveAttribute('href', `features/${f.id}/`);
     const surfaces = card.getByRole('list', { name: `${f.short_title} on every surface` });
     for (const c of doc.columns) await expect(surfaces).toContainText(`${c}: ${f.cells[c].state}`);
-    await expect(card.getByRole('link', { name: f.path })).toHaveAttribute(
-      'href',
-      `https://github.com/korczis/sig/blob/${doc.commit}/${f.path}`,
-    );
+    // The card is light: its record and its evidence are on its page, which says them.
+    await expect(card.getByRole('link', { name: f.path })).toHaveCount(0);
   }
   expect(await heatmapRows(page)).toEqual(doc.features.map((f) => f.short_title));
   // A cell opens its feature's own page.
@@ -221,7 +219,10 @@ test('dark mode toggles, is remembered, and redraws the heatmap', async ({ page 
 // What a reader's first visit downloads before any interaction: the page, its stylesheet, font
 // and scripts; never ECharts (1 MB), sig_core.wasm (850 kB) or the records, which load on use.
 // The bound is measured: about 520 kB uncompressed for the fixture's projects, about 560 kB with
-// the owner's live ones (GitHub Pages then compresses it further).
+// the owner's live ones (GitHub Pages then compresses it further). New content pays for itself:
+// the CI catalogues and a 16th feature card took it to 608 kB, so a feature card carries no
+// evidence tooltips and no record link (its page has both), and a card's filter text holds only
+// what the card does not show, which brought it to 581 kB (2026-12-16).
 const FIRST_LOAD_BYTES = 600_000;
 
 test('the first load stays light; the heavy parts load when they are used', async ({ page }) => {

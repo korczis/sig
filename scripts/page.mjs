@@ -5,7 +5,8 @@
 // writes every page scripts/routes.mjs derives: the landing (site/landing.html), a catalogue per
 // kind and a page per entity, each inside the one shell site/layout.html (the Pro marketing
 // navbar and footer) with its head from scripts/seo.mjs, plus 404.html, og/<name>.png for every
-// page (scripts/og.mjs), sitemap.xml, robots.txt, llms.txt and api/search.json, all from the same
+// page (scripts/og.mjs), sitemap.xml, robots.txt, llms.txt, api/search.json and api/ci.json (the
+// CI model of scripts/ci.mjs: gates, project rules, workflows and jobs), all from the same
 // routes. Static markup carries every fact; site/src/*.js only adds behaviour. Every value is
 // escaped, and a link is kept only when it is https. A placeholder a template names and this file
 // does not fill, or the reverse, is refused. Node only, no dependency.
@@ -24,14 +25,18 @@ import {
   icon,
   navLinks,
   notFoundPage,
+  rich,
 } from './components.mjs';
 import { esc, inline } from './markdown.mjs';
+import { readCi } from './ci.mjs';
 import { writeCards } from './og.mjs';
 import {
   KINDS,
   SITE,
   SOURCE,
+  ciIndex,
   fileOf,
+  mentions,
   relative,
   robots,
   searchIndex,
@@ -165,14 +170,17 @@ function faqItems(questions) {
     .join('\n      ');
 }
 
-function featureCard(ctx, f, columns, commit) {
+function featureCard(ctx, f, columns) {
   const id = `feature-${f.id}`;
   const cells = columns.map((c) => {
     const cell = f.cells[c];
-    return el('li', {}, badge(`${c}: ${cell.state}`, STATE_TONE[cell.state], cellNote(cell)));
+    // Only a gap carries its note on the card: the heatmap's tooltip and the feature's page give
+    // the evidence, which would weigh on the landing's first load (e2e/tests/landing.spec.ts).
+    const note = cell.state === 'gap' ? cellNote(cell) : undefined;
+    return el('li', {}, badge(`${c}: ${cell.state}`, STATE_TONE[cell.state], note));
   });
   const tags = f.tags.map((t) => el('span', { class: C.muted }, esc(`#${t}`)));
-  const record = `${SOURCE}/blob/${commit}/${f.path}`;
+  const has = (key) => ctx.site.entities.has(key);
   const article = [
     el(
       'div',
@@ -184,28 +192,23 @@ function featureCard(ctx, f, columns, commit) {
       { id: `${id}-title`, class: C.h3 },
       el('a', { class: HEADING_LINK, href: ctx.link(`feature:${f.id}`) }, esc(f.short_title)),
     ),
-    el('p', { class: `mb-4 ${C.body}` }, esc(f.headline)),
+    // A decision, issue or rule its headline names links to its page.
+    el('p', { class: `mb-4 ${C.body}` }, rich(mentions(f.headline, has), ctx)),
     el(
       'ul',
       {
-        class: 'mt-auto mb-4 flex flex-wrap gap-1.5',
+        class: 'mt-auto flex flex-wrap gap-1.5',
         'aria-label': `${f.short_title} on every surface`,
       },
       cells.join(''),
     ),
-    el(
-      'a',
-      {
-        class: `inline-flex min-h-11 items-center break-all text-sm ${C.link}`,
-        href: https(record),
-      },
-      esc(f.path),
-    ),
+    // Its record is linked from its page ("Read the source"), not from the landing's card.
   ];
   const item = {
     id,
     class: 'scroll-mt-24 rounded-base target:ring-4 target:ring-brand-medium',
-    'data-text': lower(f.id, f.title, f.short_title, f.headline, f.summary, f.tags),
+    // The filter reads the card's own text too (site/src/app.js): only what it does not show.
+    'data-text': lower(f.id, f.title, f.summary),
     'data-tags': featureTags(f, columns).join(' '),
   };
   const body = el(
@@ -248,8 +251,8 @@ function projectCard(ctx, p) {
     topics ? el('p', { class: `mb-4 ${C.muted}` }, esc(topics)) : '',
     el('div', { class: 'mt-auto flex flex-wrap gap-x-6' }, links.join('')),
   ];
+  // A project card shows every word the filter matches (site/src/app.js reads its text).
   const item = {
-    'data-text': lower(p.name, p.description, p.topics, p.language ?? ''),
     'data-tags': [p.supervised ? 'supervised' : '', p.pages ? 'pages' : ''].join(' ').trim(),
   };
   const body = el(
@@ -406,6 +409,7 @@ export function data(siteDir, root = HERE) {
       file: `share/intents/${f}`,
       data: parse(fs.readFileSync(path.join(dir, f), 'utf8'), `share/intents/${f}`),
     }));
+  d.ci = readCi(root);
   d.fronts = {};
   const paths = [
     ...d.knowledge.records.map((r) => r.path),
@@ -463,7 +467,7 @@ export function landingValues(d, s, ctx) {
     // The heatmap's own height (landing.js draws 32 px a row and 110 px of axes), so the box keeps
     // its place before ECharts loads.
     matrix_height: String(Math.max(total, 1) * 32 + 110),
-    features: d.features.features.map((f) => featureCard(ctx, f, columns, s.commit)).join(''),
+    features: d.features.features.map((f) => featureCard(ctx, f, columns)).join(''),
     feature_options: [
       option('', 'Every feature'),
       option('gap', 'With a gap'),
@@ -617,6 +621,8 @@ export function build(siteDir, commit, root = HERE, renderer = 'rsvg-convert') {
   fs.writeFileSync(path.join(siteDir, 'llms.txt'), llms(d, s));
   const index = { schema: 'sig/search/v1', commit, pages: searchIndex(s) };
   fs.writeFileSync(path.join(siteDir, 'api', 'search.json'), `${JSON.stringify(index, null, 2)}\n`);
+  const ci = `${JSON.stringify(ciIndex(s), null, 2)}\n`;
+  fs.writeFileSync(path.join(siteDir, 'api', 'ci.json'), ci);
   return s;
 }
 
@@ -633,7 +639,7 @@ export function main(argv, err = process.stderr, renderer = undefined) {
     const s = build(args[0], args[1], root, renderer);
     err.write(
       `page: ${s.pages.length} pages (${s.entities.size} entities), their cards, ` +
-        'sitemap.xml, robots.txt, llms.txt and api/search.json\n',
+        'sitemap.xml, robots.txt, llms.txt, api/search.json and api/ci.json\n',
     );
     return 0;
   } catch (e) {
