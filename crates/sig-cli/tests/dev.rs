@@ -2,6 +2,8 @@
 //! plus the proof that discovery never executes a malicious `.envrc`. No real credential, no
 //! real secret store: providers here are `sh` printing a fixed string, and a missing one.
 
+mod support;
+
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -222,6 +224,41 @@ fn sig(fx: &Fx, args: &[&str], env: &[(&str, &str)]) -> (i32, String, String) {
         String::from_utf8_lossy(&o.stdout).into(),
         String::from_utf8_lossy(&o.stderr).into(),
     )
+}
+
+/// The SIG configuration `sig dev verify` takes AlgoGlyph from: the example's, for the real
+/// install where it exists, else the stand-in server of `tests/support`, so verify runs on a
+/// machine without AlgoGlyph too (a hosted CI runner) instead of being skipped there.
+fn algoglyph_config(fx: &Fx) {
+    let real = std::env::var("HOME")
+        .map(|h| Path::new(&h).join(".local/share/algoglyph/current/algoglyph-mcp.mjs"))
+        .unwrap();
+    let text = if real.exists() && Command::new("node").arg("--version").output().is_ok() {
+        let cfg = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../share/config.example.yaml");
+        std::fs::read_to_string(cfg).unwrap()
+    } else {
+        support::config(&support::install(
+            &fx.canaries.parent().unwrap().join("fakes"),
+        ))
+    };
+    std::fs::create_dir_all(&fx.home).unwrap();
+    std::fs::write(fx.home.join("config.yaml"), text).unwrap();
+}
+
+/// The `PATH` for a verify of toolchain pins: as it is where asdf answers, else with the
+/// stand-in `asdf` of `tests/support` first, so a pin verifies whether or not the machine has
+/// asdf. A real asdf is never shadowed: its shims (`node` for AlgoGlyph) call it.
+fn asdf_on_path(fx: &Fx) -> String {
+    let path = std::env::var("PATH").unwrap();
+    if Command::new("asdf")
+        .arg("--version")
+        .output()
+        .is_ok_and(|o| o.status.success())
+    {
+        return path;
+    }
+    let bin = support::asdf(&fx.canaries.parent().unwrap().join("asdf-bin"));
+    format!("{}:{path}", bin.display())
 }
 
 fn json(s: &str) -> Value {
@@ -609,15 +646,7 @@ fn c14_capability_verification_is_never_inferred() {
         .values()
         .any(|c| c["status"] == "verified"));
     // with AlgoGlyph available, verify computes the order and only then marks VERIFIED
-    let algoglyph = std::env::var("HOME")
-        .map(|h| Path::new(&h).join(".local/share/algoglyph/current/algoglyph-mcp.mjs"))
-        .unwrap();
-    let cfg = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../share/config.example.yaml");
-    if !algoglyph.exists() || Command::new("node").arg("--version").output().is_err() {
-        eprintln!("skip: AlgoGlyph not installed");
-        return;
-    }
-    std::fs::copy(cfg, fx.home.join("config.yaml")).unwrap();
+    algoglyph_config(&fx);
     // b pins nodejs 18.0.0, installed here; a's 20.1.0 and 22.0.0 are not, and must not block b
     let installs = fx.canaries.parent().unwrap().join("installs");
     std::fs::create_dir_all(installs.join("nodejs/18.0.0")).unwrap();
@@ -627,7 +656,11 @@ fn c14_capability_verification_is_never_inferred() {
     std::fs::write(&overlay, o).unwrap();
     let (code, out, err) = sig(&fx, &["dev", "scan"], &[]);
     assert_eq!(code, 0, "{out}{err}");
-    let (code, out, err) = sig(&fx, &["dev", "verify", "b"], &[]);
+    let (code, out, err) = sig(
+        &fx,
+        &["dev", "verify", "b"],
+        &[("PATH", &asdf_on_path(&fx))],
+    );
     assert!(code == 0 || code == 10, "{out}{err}");
     let v = json(&out);
     assert_eq!(v["plan"]["independent_check"], "pass");
@@ -997,15 +1030,7 @@ fn c11b_a_provider_verifies_by_reachability_and_each_reference_never_a_value() {
         &[],
     );
     // verify orders its checks with AlgoGlyph, which a hosted CI runner does not have
-    let algoglyph = std::env::var("HOME")
-        .map(|h| Path::new(&h).join(".local/share/algoglyph/current/algoglyph-mcp.mjs"))
-        .unwrap();
-    if !algoglyph.exists() || Command::new("node").arg("--version").output().is_err() {
-        eprintln!("skip: AlgoGlyph not installed");
-        return;
-    }
-    let cfg = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../share/config.example.yaml");
-    std::fs::copy(cfg, fx.home.join("config.yaml")).unwrap();
+    algoglyph_config(&fx);
     scan(&fx);
     let (code, out, err) = sig(&fx, &["dev", "verify", "provider:fakevault"], &[]);
     assert!(code == 0 || code == 10, "{out}{err}");
@@ -1103,16 +1128,12 @@ fn c14c_a_partial_pin_is_met_by_the_newest_install_under_it_only_where_its_reade
     // `3.9x` is not a release under 3.9
     assert_eq!(caps["toolchain:python@3.9"]["status"], "unavailable");
     // verify applies the same rule (its order comes from AlgoGlyph)
-    let algoglyph = std::env::var("HOME")
-        .map(|h| Path::new(&h).join(".local/share/algoglyph/current/algoglyph-mcp.mjs"))
-        .unwrap();
-    if !algoglyph.exists() || Command::new("node").arg("--version").output().is_err() {
-        eprintln!("skip: AlgoGlyph not installed");
-        return;
-    }
-    let cfg = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../share/config.example.yaml");
-    std::fs::copy(cfg, fx.home.join("config.yaml")).unwrap();
-    let (_, out, err) = sig(&fx, &["dev", "verify", "toolchain:python@3.12"], &[]);
+    algoglyph_config(&fx);
+    let (_, out, err) = sig(
+        &fx,
+        &["dev", "verify", "toolchain:python@3.12"],
+        &[("PATH", &asdf_on_path(&fx))],
+    );
     assert!(
         out.contains("python 3.12.10 install directory (pin 3.12)"),
         "{out}{err}"
@@ -1148,15 +1169,7 @@ fn c14d_an_mcp_server_is_never_verified_by_its_launcher_alone() {
         registry(&fx)["body"]["capabilities"]["mcp:present"]["status"],
         "verified"
     );
-    let algoglyph = std::env::var("HOME")
-        .map(|h| Path::new(&h).join(".local/share/algoglyph/current/algoglyph-mcp.mjs"))
-        .unwrap();
-    if !algoglyph.exists() || Command::new("node").arg("--version").output().is_err() {
-        eprintln!("skip: AlgoGlyph not installed");
-        return;
-    }
-    let cfg = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../share/config.example.yaml");
-    std::fs::copy(cfg, fx.home.join("config.yaml")).unwrap();
+    algoglyph_config(&fx);
     let result = |id: &str| {
         let (_, out, err) = sig(&fx, &["dev", "verify", id], &[]);
         let v = json(&out);
