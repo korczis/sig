@@ -170,14 +170,16 @@ function faqItems(questions) {
     .join('\n      ');
 }
 
-function featureCard(ctx, f, columns, commit) {
+function featureCard(ctx, f, columns) {
   const id = `feature-${f.id}`;
   const cells = columns.map((c) => {
     const cell = f.cells[c];
-    return el('li', {}, badge(`${c}: ${cell.state}`, STATE_TONE[cell.state], cellNote(cell)));
+    // Only a gap carries its note on the card: the heatmap's tooltip and the feature's page give
+    // the evidence, which would weigh on the landing's first load (e2e/tests/landing.spec.ts).
+    const note = cell.state === 'gap' ? cellNote(cell) : undefined;
+    return el('li', {}, badge(`${c}: ${cell.state}`, STATE_TONE[cell.state], note));
   });
   const tags = f.tags.map((t) => el('span', { class: C.muted }, esc(`#${t}`)));
-  const record = `${SOURCE}/blob/${commit}/${f.path}`;
   const has = (key) => ctx.site.entities.has(key);
   const article = [
     el(
@@ -195,24 +197,18 @@ function featureCard(ctx, f, columns, commit) {
     el(
       'ul',
       {
-        class: 'mt-auto mb-4 flex flex-wrap gap-1.5',
+        class: 'mt-auto flex flex-wrap gap-1.5',
         'aria-label': `${f.short_title} on every surface`,
       },
       cells.join(''),
     ),
-    el(
-      'a',
-      {
-        class: `inline-flex min-h-11 items-center break-all text-sm ${C.link}`,
-        href: https(record),
-      },
-      esc(f.path),
-    ),
+    // Its record is linked from its page ("Read the source"), not from the landing's card.
   ];
   const item = {
     id,
     class: 'scroll-mt-24 rounded-base target:ring-4 target:ring-brand-medium',
-    'data-text': lower(f.id, f.title, f.short_title, f.headline, f.summary, f.tags),
+    // The filter reads the card's own text too (site/src/app.js): only what it does not show.
+    'data-text': lower(f.id, f.title, f.summary),
     'data-tags': featureTags(f, columns).join(' '),
   };
   const body = el(
@@ -255,8 +251,8 @@ function projectCard(ctx, p) {
     topics ? el('p', { class: `mb-4 ${C.muted}` }, esc(topics)) : '',
     el('div', { class: 'mt-auto flex flex-wrap gap-x-6' }, links.join('')),
   ];
+  // A project card shows every word the filter matches (site/src/app.js reads its text).
   const item = {
-    'data-text': lower(p.name, p.description, p.topics, p.language ?? ''),
     'data-tags': [p.supervised ? 'supervised' : '', p.pages ? 'pages' : ''].join(' ').trim(),
   };
   const body = el(
@@ -471,7 +467,7 @@ export function landingValues(d, s, ctx) {
     // The heatmap's own height (landing.js draws 32 px a row and 110 px of axes), so the box keeps
     // its place before ECharts loads.
     matrix_height: String(Math.max(total, 1) * 32 + 110),
-    features: d.features.features.map((f) => featureCard(ctx, f, columns, s.commit)).join(''),
+    features: d.features.features.map((f) => featureCard(ctx, f, columns)).join(''),
     feature_options: [
       option('', 'Every feature'),
       option('gap', 'With a gap'),

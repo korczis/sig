@@ -149,7 +149,9 @@ test("the landing's values: every card, bar, option, row and question from the d
   assert.match(v.projects, /href="projects\/full-site\/">full.site<\/a>/);
   assert.match(v.projects, /aria-label="full.site site">Site</);
   assert.match(v.projects, /#a #b/);
-  assert.match(v.projects, /<li data-text="bare  " data-tags=""><article/);
+  assert.match(v.projects, /<li data-tags=""><article/);
+  assert.doesNotMatch(v.projects, /data-text/, 'a project card shows every word it matches');
+  assert.doesNotMatch(v.features, / title="evidence:/, 'only a gap carries its note');
   assert.match(v.projects, /No description on GitHub\./);
   assert.match(v.tools, /<td class="px-4 py-3 font-mono">q, n<\/td>/);
   assert.match(v.tools, /<td class="px-4 py-3 font-mono">none<\/td>/);

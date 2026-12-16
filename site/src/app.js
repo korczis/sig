@@ -50,6 +50,10 @@ Alpine.data('filter', ({ list, text: textParam, tag: tagParam, sort: sortParam }
   init() {
     this.list = document.getElementById(list);
     this.items = [...this.list.children];
+    // An item matches the words it shows and those its data-text adds (what it does not show).
+    this.hay = new Map(
+      this.items.map((i) => [i, `${i.dataset.text ?? ''} ${i.textContent}`.toLowerCase()]),
+    );
     this.read();
     this.apply();
     window.addEventListener('popstate', () => {
@@ -71,7 +75,7 @@ Alpine.data('filter', ({ list, text: textParam, tag: tagParam, sort: sortParam }
     let shown = 0;
     for (const item of this.items) {
       const ok =
-        want.every((w) => item.dataset.text.includes(w)) &&
+        want.every((w) => this.hay.get(item).includes(w)) &&
         (!this.tag || item.dataset.tags.split(' ').includes(this.tag));
       item.hidden = !ok;
       shown += ok ? 1 : 0;
