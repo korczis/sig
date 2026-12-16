@@ -45,7 +45,8 @@ jobs:
     runs-on: >-
       ${{ (vars.SIG_RUNNER && (github.event_name != 'pull_request'
       || github.event.pull_request.head.repo.full_name == github.repository))
-      && vars.SIG_RUNNER || 'ubuntu-latest' }}
+      && (github.ref == 'refs/heads/main' && format('{0}-deploy', vars.SIG_RUNNER)
+      || vars.SIG_RUNNER) || 'ubuntu-latest' }}
     timeout-minutes: 45
     env:
       EXPECTED_SHA: ${{ inputs.sha }}
