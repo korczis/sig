@@ -450,6 +450,20 @@ test('the command line: modes, --root, usage, and the hook reading stdin', () =>
   assert.match(cli.stdout, /nothing staged that a derived region reads/);
 });
 
+test('a target linked into a host cache is ignored like the directory it replaces', () => {
+  // scripts/runner.sh cache links target into the runner's cache volume; git must not list that
+  // link, or copyTree copies a directory and the self-test fails (Pages run 49878759524, EISDIR).
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sig-readme-link-'));
+  const cache = fs.mkdtempSync(path.join(os.tmpdir(), 'sig-readme-cache-'));
+  execFileSync('git', ['init', '-q', dir]);
+  fs.copyFileSync(path.join(ROOT, '.gitignore'), path.join(dir, '.gitignore'));
+  fs.writeFileSync(path.join(dir, 'README.md'), '# Linked\n');
+  fs.symlinkSync(cache, path.join(dir, 'target'));
+  assert.deepEqual(tree(dir).files, ['.gitignore', 'README.md']);
+  fs.rmSync(dir, { recursive: true, force: true });
+  fs.rmSync(cache, { recursive: true, force: true });
+});
+
 test('this repository: every derived region is current, and its self-test holds', () => {
   const log = logger();
   assert.equal(main(['--check'], { log }), 0, log.text());

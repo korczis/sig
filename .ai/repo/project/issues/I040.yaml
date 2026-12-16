@@ -1,0 +1,22 @@
+id: "I040"
+milestone: "M005"
+title: "The cached target link is ignored"
+slug: "the-cached-target-link-is-ignored"
+priority: "p1"
+profile: "implementation"
+objective: "A self-hosted runner's target, which scripts/runner.sh cache links into the runner's host cache volume, is ignored by git like the directory it replaces: .gitignore names /target without a trailing slash, and a test plants a target link in a fresh repository and finds tree() lists only its files."
+why: "The first deploy run on runners with the host cache (Pages run 49878759524, 03d0dd8) failed in CI / Site: /target/ matches a directory and never a link, so git listed the target link as an untracked file, and the README self-test's copyTree copied it and failed with EISDIR. Every pull request routed to those runners failed the same way."
+scope:
+  - ".gitignore"
+  - "scripts/readme.test.mjs"
+  - ".ai/repo/project/issues/I040.yaml"
+depends_on: ["I022"]
+acceptance_criteria:
+  - "scripts/readme.test.mjs plants a target link in a temporary repository with this repository's .gitignore and finds tree() lists only .gitignore and README.md; the test fails against /target/"
+  - "CI / Site passes on a runner whose target links into its host cache"
+validation:
+  - "node --test scripts/readme.test.mjs"
+  - "just site-check"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-16"

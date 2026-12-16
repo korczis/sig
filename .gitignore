@@ -1,5 +1,6 @@
-# Rust
-/target/
+# Rust. No trailing slash: a self-hosted runner links target into its host cache
+# (scripts/runner.sh cache), and `/target/` matches a directory, never that link.
+/target
 # The wasm32 module scripts/wasm.sh builds
 /dist/
 # The tailwind CLI scripts/tailwind.sh fetches
