@@ -76,6 +76,11 @@ test('the landing leads to a gate page, and a gate links its job, its rule and b
   await expect(page.locator('#explore')).toContainText('the self-hosted runner each job runs on');
   await kinds.getByRole('link', { name: /CI gates/ }).click();
   await expect(page).toHaveURL(/\/gates\/$/);
+  // The lead keeps the acronym of its kind (issue I038): "22 CI gates", never "22 ci gates".
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    'content',
+    /^\d+ CI gates of SIG\. /,
+  );
   await page.getByRole('link', { name: 'The delivery gate', exact: true }).click();
   await expect(page).toHaveURL(/\/gates\/delivery\/$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('The delivery gate');

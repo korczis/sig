@@ -9,6 +9,8 @@ why: "Production at d77813d showed the derived-region markers of .ai/repo/adrs/R
 scope:
   - "scripts/markdown.mjs"
   - "scripts/markdown.test.mjs"
+  - "scripts/routes.mjs"
+  - "scripts/components.mjs"
   - "e2e/tests"
   - "e2e/README.md"
 depends_on: []
@@ -16,6 +18,7 @@ acceptance_criteria:
   - "/records/adrs-readme/ and /records/features-readme/ on production show no HTML comment in their visible text"
   - "scripts/markdown.test.mjs runs every line and branch of uncomment, a comment in a code span or fenced code block included"
   - "e2e/tests/comments.spec.ts refuses a page that shows a comment as text, proved against the unfixed renderer"
+  - "A catalogue's lead and labels keep the acronyms of its kind (22 CI gates, never 22 ci gates), through one function, inSentence in scripts/routes.mjs"
 validation:
   - "node --test scripts/markdown.test.mjs"
   - "just site-check"
