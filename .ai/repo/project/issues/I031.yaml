@@ -18,3 +18,18 @@ validation:
 evidence_required:
   - "acceptance"
 created_at: "2026-12-16"
+started_at: 2026-12-16T20:56:35Z
+started_event: sha256:24a5f799e286db1b31d79b42cd8fa856acc69289bcd7743e33b84ee877c27152
+updated_at: 2026-12-16T20:56:38Z
+verified_at: 2026-12-16T20:56:36Z
+verified_event: sha256:1d5ca73355e07ce37f9a226ec21eb86f9c162e9389797358fbd4e055528d14fe
+completed_at: 2026-12-16T20:56:38Z
+completed_event: sha256:c38561322bfb35653ee4c95aa4aa47187dc5dea8445daff2f15c04d821c02e85
+evidence:
+  - covers: "acceptance"
+    type: ci
+    command: "gh release view v0.3.0; majordomus doctor (release)"
+    result: "Tag v0.3.0 on 7fd1809, the commit production serves, pushed by name; the GitHub release names all 45 merged pull requests (#1-#46); doctor: 'origin/main holds no landed work past v0.3.0', no warning; the check reading a tag outside the trunk is reported as korczis/prismatic-majordomus#3704"
+    artifact: "https://github.com/korczis/sig/releases/tag/v0.3.0"
+    commit: 7fd1809788ad93865025dc9530ad96d3d4bf28ec
+    recorded_at: 2026-12-16T20:56:37Z

@@ -25,3 +25,18 @@ validation:
 evidence_required:
   - "acceptance"
 created_at: "2026-12-15"
+started_at: 2026-12-16T20:43:53Z
+started_event: sha256:ab389192ef88d61b5c24f707e9ae86ff28533475c7679a5285c8a47bd6bc53ac
+updated_at: 2026-12-16T20:43:55Z
+verified_at: 2026-12-16T20:43:53Z
+verified_event: sha256:7dab069af5fa1a17ad405c305514f3a3a18e2ad24c0a4a753f9f26328b920edf
+completed_at: 2026-12-16T20:43:55Z
+completed_event: sha256:472c62c834f3adb5136a3539b26c01309b675138caaa858f8f3c11b09f255e5c
+evidence:
+  - covers: "acceptance"
+    type: ci
+    command: "gh run view 49885000434; node check.mjs (Playwright, 390 and 1280 px)"
+    result: "PR #38 merged; production serves 44ae6ad, whose Pages run 49885000434 ran the job 'Site audit and Markdown gate' green (baseline empty) before Deploy, then Verify production green; my check: 189 sitemap pages 200, 0 console errors"
+    artifact: "https://github.com/korczis/sig/actions/runs/49885000434"
+    commit: fa25c227558c5c4137c94685ab445fc0a2d77698
+    recorded_at: 2026-12-16T20:43:54Z

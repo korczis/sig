@@ -23,3 +23,18 @@ validation:
 evidence_required:
   - "acceptance"
 created_at: "2026-12-16"
+started_at: 2026-12-16T20:55:18Z
+started_event: sha256:12dda3dea2abc6e2b96157b83bb61f2c1fb0d4ed4ec3960a9750c3daca848a59
+updated_at: 2026-12-16T20:55:20Z
+verified_at: 2026-12-16T20:55:19Z
+verified_event: sha256:91c12c3ff010c5bb910ac02232d11cac35eac353c3b51f4b1e4b6beec487dd59
+completed_at: 2026-12-16T20:55:20Z
+completed_event: sha256:e11073cb5de0d0d45e5d4ffeeafd6b5572172edf3cc4beb0a4a26c188a6f9e7e
+evidence:
+  - covers: "acceptance"
+    type: ci
+    command: "node --test scripts/projects.test.mjs; curl api/projects.json"
+    result: "PR #45 merged; a 403/429, a network error or a second 502/503/504 carries the deployed api/projects.json marked fallback; 119 node tests, projects.mjs at 100 %; production 7fd1809 serves api/projects.json, Pages runs 49890241784 and 49894275171 green"
+    artifact: "https://korczis.github.io/sig/api/projects.json"
+    commit: 2ab1ffe14243c40478ae49133e4411f9e7852cb1
+    recorded_at: 2026-12-16T20:55:20Z

@@ -17,3 +17,16 @@ validation:
 evidence_required:
   - "acceptance"
 created_at: "2026-12-16"
+started_at: 2026-12-16T20:44:31Z
+started_event: sha256:bd12df99c976964e453f31be054c77f9472a17e81eb78ec466057825bcbdff43
+updated_at: 2026-12-16T20:44:33Z
+verified_at: 2026-12-16T20:44:32Z
+verified_event: sha256:126e9348f1921bf25054ae11aaf31d7b5b3e56cc7aa9cb50dcb39dd189f35627
+evidence:
+  - covers: "acceptance"
+    type: ci
+    command: "node --test scripts/og.test.mjs (CI / Site, 100 % coverage)"
+    result: "PR #35 merged; og.test.mjs covers the early-exit path deterministically; CI / Site at 100 % script coverage green on 44ae6ad, run 49885000434"
+    artifact: "https://github.com/korczis/sig/actions/runs/49885000434"
+    commit: d77813db771b3b6cd8172231a0cb61a4c02bf595
+    recorded_at: 2026-12-16T20:44:32Z

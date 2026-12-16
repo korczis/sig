@@ -25,3 +25,18 @@ validation:
 evidence_required:
   - "acceptance"
 created_at: "2026-12-16"
+started_at: 2026-12-16T20:44:47Z
+started_event: sha256:fc6b492ddec59cfac130a01380583659a6a5a9b371baf458af6c492af3cff369
+updated_at: 2026-12-16T20:44:49Z
+verified_at: 2026-12-16T20:44:48Z
+verified_event: sha256:e97fbeeed63ce741f6adec15c58314d32af601129455003181182e5942adcef9
+completed_at: 2026-12-16T20:44:49Z
+completed_event: sha256:2c7c328ebb2fb9ae6ee9676e81671e1668ade56f60f002b20d4b83f76578cd3e
+evidence:
+  - covers: "acceptance"
+    type: ci
+    command: "node check.mjs (Playwright, 390 and 1280 px)"
+    result: "PR #42 merged; production 44ae6ad: /records/adrs-readme/ and /records/features-readme/ show no HTML comment in their visible text at 390 and 1280 px; e2e comments.spec walks the sitemap"
+    artifact: "https://korczis.github.io/sig/records/adrs-readme/"
+    commit: 03d0dd8b0245d54448d432dd3bf8de402bd3e95d
+    recorded_at: 2026-12-16T20:44:49Z

@@ -19,3 +19,16 @@ validation:
 evidence_required:
   - "acceptance"
 created_at: "2026-12-16"
+started_at: 2026-12-16T20:44:21Z
+started_event: sha256:dfdd81797894f3bc17401006d70163212aa780eb0ff7d9e642c692c612b6973f
+updated_at: 2026-12-16T20:44:23Z
+verified_at: 2026-12-16T20:44:21Z
+verified_event: sha256:5145f6d1c350633895422eb855941a9f292b1cbc239cd4881ed3b3a5499ca613
+evidence:
+  - covers: "acceptance"
+    type: ci
+    command: "gh run view 49802625193 --log"
+    result: "PR #36 merged; setup-node was skipped on every Node job of run 49802625193, the image's /opt/node at the .node-version pin ran them; production 44ae6ad serves it"
+    artifact: "https://github.com/korczis/sig/actions/runs/49802625193"
+    commit: 1d73760fe2b6f35d656ddb3be2f7da265574f6ce
+    recorded_at: 2026-12-16T20:44:22Z

@@ -19,3 +19,18 @@ validation:
 evidence_required:
   - "acceptance"
 created_at: "2026-12-16"
+started_at: 2026-12-16T20:44:26Z
+started_event: sha256:79ad836d74962ca56e9da5950da6731164d4989fea3342b4a49db9d07b163b0f
+updated_at: 2026-12-16T20:44:28Z
+verified_at: 2026-12-16T20:44:26Z
+verified_event: sha256:8355f644da98674fe1f906b0b8fd3c64c289bcafd60d90e9c30d1a63cbd2c910
+completed_at: 2026-12-16T20:44:28Z
+completed_event: sha256:8ed6b52f54560338016654e4803ea1a66ecba5bce8e6017c98f081c5f34b3351
+evidence:
+  - covers: "acceptance"
+    type: ci
+    command: "node check.mjs (Playwright, 390 and 1280 px)"
+    result: "PR #35 merged; production 44ae6ad: 0 links or buttons under 44 px in main on gates/, jobs/ci-privacy/, features/self-hosted-runner/, records/adrs-readme/, records/features-readme/, issues/i040/ at 390 and 1280 px"
+    artifact: "https://korczis.github.io/sig/records/adrs-readme/"
+    commit: d77813db771b3b6cd8172231a0cb61a4c02bf595
+    recorded_at: 2026-12-16T20:44:27Z

@@ -19,3 +19,16 @@ validation:
 evidence_required:
   - "acceptance"
 created_at: "2026-12-16"
+started_at: 2026-12-16T20:44:42Z
+started_event: sha256:504d0035c5f5b507979cb97c26e41175ce0e04460ce549e3a0edb21495758e70
+updated_at: 2026-12-16T20:44:44Z
+verified_at: 2026-12-16T20:44:43Z
+verified_event: sha256:7ecc21315dfcbc541dad6bf2b1566b57e5b14f177bae7cc66044cc3a2e154319
+evidence:
+  - covers: "acceptance"
+    type: ci
+    command: "node check.mjs (Playwright, 390 and 1280 px)"
+    result: "PR #39 merged; production 44ae6ad serves /features/self-hosted-runner/ and the existence matrix row (16 features, 0 gaps in the build)"
+    artifact: "https://korczis.github.io/sig/features/self-hosted-runner/"
+    commit: 9fdf3fb4f9f9db677925f8ece09613b0965a73de
+    recorded_at: 2026-12-16T20:44:43Z

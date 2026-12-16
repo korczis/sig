@@ -19,3 +19,18 @@ validation:
 evidence_required:
   - "acceptance"
 created_at: "2026-12-16"
+started_at: 2026-12-16T20:44:33Z
+started_event: sha256:3756e8550ba0937679491b65a90fcc794da00cf0e2cfca6f05b004ea51875fef
+updated_at: 2026-12-16T20:44:35Z
+verified_at: 2026-12-16T20:44:34Z
+verified_event: sha256:de59509c2c346edc1ce0ad7db12e3a60a54ecc372f7dd20de115a27047199255
+completed_at: 2026-12-16T20:44:35Z
+completed_event: sha256:37d0d3a02fe59eb1adff8e4ea5618483e607f54f177fc19cf6428581e027e9bb
+evidence:
+  - covers: "acceptance"
+    type: ci
+    command: "node check.mjs (Playwright, 390 and 1280 px)"
+    result: "PR #39 merged; production 44ae6ad serves /gates/ ('28 CI gates') and one page per gate, every sitemap page 200 (189)"
+    artifact: "https://korczis.github.io/sig/gates/"
+    commit: 9fdf3fb4f9f9db677925f8ece09613b0965a73de
+    recorded_at: 2026-12-16T20:44:35Z
