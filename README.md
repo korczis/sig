@@ -696,8 +696,9 @@ CI and on production.
 `api/projects.json` reads `GET /users/korczis/repos` and, with `GITHUB_TOKEN` set (CI passes the
 job's token), one GraphQL query per 100 repositories for `.ai/manifest.yaml`;
 without a token it asks raw.githubusercontent.com. Descriptions, topics and languages are the
-repositories' own, and a link is kept only when it is https. When GitHub refuses for a rate
-limit (HTTP 403 or 429) or cannot be reached, the build carries the last deployed copy,
+repositories' own, and a link is kept only when it is https. A gateway error (HTTP 502, 503 or
+504) is asked again once after a pause; when GitHub refuses for a rate limit (HTTP 403 or 429),
+repeats the gateway error or cannot be reached, the build carries the last deployed copy,
 https://korczis.github.io/sig/api/projects.json, with a warning on stderr: its list, `source` and
 `fetched_at` stay as they were read, `fallback` names the copy, the refused address and when it was
 carried, and the page dates the list to its read and says it was carried. Any other failure of the

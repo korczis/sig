@@ -23,7 +23,9 @@ topics and languages are the repositories' own; nothing is typed. `scripts/page.
 cards with escaped text and https links only, and `e2e/tests/landing.spec.ts` checks that the page
 shows exactly the projects of `api/projects.json`, filters them and links each one.
 
-A rate limit (HTTP 403 or 429) or an unreachable GitHub does not fail the build: it carries the
+A transient gateway answer (HTTP 502, 503 or 504) is asked again once after `RETRY_MS`. A rate
+limit (HTTP 403 or 429), a gateway answer that repeats or an unreachable GitHub does not fail the
+build: it carries the
 last deployed copy (`DEPLOYED`, derived from the site's address) as it was read, adds `fallback`
 (the copy, the refused address and status, when it was carried) and warns on stderr, and the
 landing dates the list to its read and says it was carried. Another status, an answer that is not

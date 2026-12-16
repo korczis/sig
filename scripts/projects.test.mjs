@@ -16,6 +16,7 @@ import {
   manifests,
   pagesUrl,
   projects,
+  RETRY_MS,
   SCHEMA,
   select,
   Unavailable,
@@ -154,10 +155,10 @@ test('every failure of the API refuses, with the reason', async () => {
   await assert.rejects(projects(io(gql({ errors: [{ message: 'bad query' }] }))), /bad query/);
   const unsupervised = await projects(io(gql({})));
   assert.ok(unsupervised.projects.every((p) => !p.supervised), 'no data, no manifest');
-  const raw = (url) => (url.includes('raw.githubusercontent') ? answer(503, '') : null);
+  const raw = (url) => (url.includes('raw.githubusercontent') ? answer(418, '') : null);
   await assert.rejects(
     projects({ fetch: github({ fail: raw }).fetch, token: null, now: NOW }),
-    /raw\.githubusercontent\.com\/korczis\/.+ answered HTTP 503/,
+    /raw\.githubusercontent\.com\/korczis\/.+ answered HTTP 418/,
   );
   await assert.rejects(
     projects({ fixture: { ...fixture, repos: [] } }),
@@ -233,6 +234,72 @@ test('a rate limit or no network is Unavailable; any other failure is not', asyn
   assert.ok(bad instanceof SyntaxError, 'an answer that is not JSON refuses');
 });
 
+/** A wait that records the pauses it was asked for instead of sleeping. */
+function waits() {
+  const asked = [];
+  return { asked, wait: async (ms) => void asked.push(ms) };
+}
+
+test('a transient 502, 503 or 504 is asked once more, then is Unavailable', async () => {
+  for (const status of [502, 503, 504]) {
+    // GraphQL (with a token) answers the gateway error to its first call only, then answers.
+    const graphql = () => gh.calls.filter((c) => c.url.endsWith('/graphql')).length;
+    const gql = (url) => (url.endsWith('/graphql') && graphql() === 1
+      ? answer(status, 'Bad Gateway') : null);
+    const w = waits();
+    const gh = github({ fail: gql });
+    const doc = await projects({ fetch: gh.fetch, token: 't', now: NOW, wait: w.wait });
+    assert.ok(doc.projects.some((p) => p.supervised), `HTTP ${status} once: the retry answers`);
+    assert.deepEqual(w.asked, [RETRY_MS], 'one pause, of RETRY_MS');
+    // Twice in a row: Unavailable, naming the address and the status only.
+    const again = waits();
+    const always = (url) => (url.endsWith('/graphql') ? answer(status, 'Bad Gateway') : null);
+    const e = await projects({ fetch: github({ fail: always }).fetch, token: 't', now: NOW,
+      wait: again.wait }).catch((x) => x);
+    assert.ok(e instanceof Unavailable, `HTTP ${status} twice`);
+    assert.equal(e.reason, `https://api.github.com/graphql answered HTTP ${status}`);
+    assert.deepEqual(again.asked, [RETRY_MS], 'asked again once, never more');
+  }
+  // raw.githubusercontent.com (no token) is treated the same.
+  const raw = (url) => (url.includes('raw.githubusercontent') ? answer(503, '') : null);
+  const w = waits();
+  const e = await projects({ fetch: github({ fail: raw }).fetch, token: null, now: NOW,
+    wait: w.wait }).catch((x) => x);
+  assert.ok(e instanceof Unavailable);
+  assert.match(e.reason, /raw\.githubusercontent\.com\/korczis\/.+ answered HTTP 503$/);
+  // A retry that cannot reach GitHub is Unavailable too.
+  let calls = 0;
+  const flaky = async () => {
+    calls += 1;
+    if (calls === 1) return answer(502, '');
+    throw new TypeError('fetch failed');
+  };
+  const lost = await projects({ fetch: flaky, token: 't', now: NOW, wait: waits().wait })
+    .catch((x) => x);
+  assert.ok(lost instanceof Unavailable);
+  assert.match(lost.reason, /could not be reached$/);
+  // 500 is not transient: no second ask, and it refuses.
+  const hard = waits();
+  const five = (url) => (url.includes('/repos?') ? answer(500, 'boom') : null);
+  const refusedHard = await projects({ fetch: github({ fail: five }).fetch, token: 't', now: NOW,
+    wait: hard.wait }).catch((x) => x);
+  assert.ok(!(refusedHard instanceof Unavailable));
+  assert.deepEqual(hard.asked, [], 'HTTP 500 is never asked again');
+});
+
+test('the default pause really waits RETRY_MS before asking again', async () => {
+  let calls = 0;
+  const at = [];
+  const gateway = async () => {
+    calls += 1;
+    at.push(Date.now());
+    return calls === 1 ? answer(502, '') : answer(200, []);
+  };
+  await listRepos('korczis', { fetch: gateway, token: null });
+  assert.equal(calls, 2);
+  assert.ok(at[1] - at[0] >= RETRY_MS - 50, `paused ${at[1] - at[0]} ms`);
+});
+
 test('deployed carries the last deployed copy as read, marked, and refuses a bad one', async () => {
   const why = new Unavailable('https://api.github.com/users/korczis/repos answered HTTP 403');
   const gh = refused(403);
@@ -289,6 +356,12 @@ test('the command line carries the deployed copy when GitHub refuses, else fails
     err.text,
     /as read from https:\/\/api\.github\.com\/users\/korczis\/repos at 2026-12-15T09:00:00\.000Z/,
   );
+  err = sink();
+  const gateway = refused(502);
+  assert.equal(await main([out], { GITHUB_TOKEN: 't' },
+    { err, fetch: gateway.fetch, wait: async () => {} }), 0, 'a 502 twice carries the copy');
+  assert.match(JSON.parse(readFileSync(out, 'utf8')).fallback.reason, /answered HTTP 502$/);
+  assert.equal(gateway.calls.filter((c) => c.url !== DEPLOYED).length, 2, 'asked twice');
   err = sink();
   const nothing = refused('offline', () => answer(503, ''));
   assert.equal(await main([out], {}, { err, fetch: nothing.fetch }), 1);

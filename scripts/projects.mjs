@@ -9,7 +9,8 @@
 //     GITHUB_TOKEN is set, else of raw.githubusercontent.com, one HEAD request per repository.
 //   - SIG_PROJECTS_FIXTURE names a recorded answer ({fetched_at, repos, supervised}) that replaces
 //     the network: the tests' fixture (scripts/fixtures/github.json) or an offline build.
-// When GitHub refuses for a rate limit (HTTP 403 or 429) or cannot be reached, the build carries
+// A transient answer (HTTP 502, 503 or 504) is asked again once, after a pause. When GitHub still
+// answers one, refuses for a rate limit (HTTP 403 or 429) or cannot be reached, the build carries
 // the last deployed copy (DEPLOYED, under the site's address) instead: its list, its source and
 // its fetched_at stay as they were read, and `fallback` says where it came from, why and when, so
 // the page never dates the list to this build. Any other failure (another status, an answer that
@@ -31,6 +32,13 @@ const PARALLEL = 8;
 export const DEPLOYED = new URL('api/projects.json', SITE).href;
 /** The statuses GitHub answers a rate limit with. */
 const RATE_LIMITED = new Set([403, 429]);
+/** The statuses of a gateway that may answer the same request a moment later. */
+const TRANSIENT = new Set([502, 503, 504]);
+/** The statuses after which the build carries the deployed copy instead of failing. */
+const UNAVAILABLE = new Set([...RATE_LIMITED, ...TRANSIENT]);
+/** The pause before a transient answer is asked again, in milliseconds. */
+export const RETRY_MS = 3000;
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function refuse(reason) {
   throw new Error(`projects: ${reason}`);
@@ -47,14 +55,22 @@ export class Unavailable extends Error {
   }
 }
 
-/** fetch, with a network failure turned into Unavailable. */
-async function request(fetch, url, init) {
+/** One fetch, with a network failure turned into Unavailable. */
+async function once(fetch, url, init) {
   try {
     return await fetch(url, init);
   } catch (e) {
     const reason = `${url} could not be reached`;
     throw new Unavailable(reason, `${reason}: ${e.message}`);
   }
+}
+
+/** fetch, asked once more after `wait(RETRY_MS)` when the first answer is transient. */
+async function request({ fetch, wait = pause }, url, init) {
+  const response = await once(fetch, url, init);
+  if (!TRANSIENT.has(response.status)) return response;
+  await wait(RETRY_MS);
+  return once(fetch, url, init);
 }
 
 function headers(token, extra = {}) {
@@ -70,21 +86,22 @@ async function answered(response, what) {
     ? ' (a rate limit or a bad token: set GITHUB_TOKEN to a valid token)'
     : '';
   const message = `${what} answered HTTP ${response.status}${hint}: ${body}`;
-  if (RATE_LIMITED.has(response.status)) {
+  if (UNAVAILABLE.has(response.status)) {
     throw new Unavailable(`${what} answered HTTP ${response.status}`, message);
   }
   return refuse(message);
 }
 
 /** Every repository GET /users/<owner>/repos lists, page by page. */
-export async function listRepos(owner, { fetch, token }) {
+export async function listRepos(owner, io) {
+  const { token } = io;
   const repos = [];
   let batch = [];
   let page = 0;
   do {
     page += 1;
     const url = `${API}/users/${owner}/repos?type=owner&per_page=${PAGE}&page=${page}`;
-    const response = await answered(await request(fetch, url, { headers: headers(token) }), url);
+    const response = await answered(await request(io, url, { headers: headers(token) }), url);
     batch = await response.json();
     if (!Array.isArray(batch)) refuse(`${url} did not answer a list`);
     repos.push(...batch);
@@ -93,7 +110,8 @@ export async function listRepos(owner, { fetch, token }) {
 }
 
 /** The names among `names` whose default branch holds .ai/manifest.yaml, by GraphQL. */
-async function manifestsByGraphql(owner, names, { fetch, token }) {
+async function manifestsByGraphql(owner, names, io) {
+  const { token } = io;
   const found = new Set();
   for (let i = 0; i < names.length; i += PAGE) {
     const batch = names.slice(i, i + PAGE);
@@ -103,7 +121,7 @@ async function manifestsByGraphql(owner, names, { fetch, token }) {
         `{ name manifest: object(expression: "HEAD:${MANIFEST}") { __typename } }`,
     );
     const url = `${API}/graphql`;
-    const response = await request(fetch, url, {
+    const response = await request(io, url, {
       method: 'POST',
       headers: headers(token, { 'content-type': 'application/json' }),
       body: JSON.stringify({ query: `query { ${fields.join(' ')} }` }),
@@ -116,15 +134,15 @@ async function manifestsByGraphql(owner, names, { fetch, token }) {
 }
 
 /** The same, one HEAD request per repository to raw.githubusercontent.com (no token needed). */
-async function manifestsByRaw(owner, names, { fetch }) {
+async function manifestsByRaw(owner, names, io) {
   const found = new Set();
   const queue = [...names];
   async function worker() {
     for (let name = queue.shift(); name !== undefined; name = queue.shift()) {
       const url = `${RAW}/${owner}/${name}/HEAD/${MANIFEST}`;
-      const response = await request(fetch, url, { method: 'HEAD' });
+      const response = await request(io, url, { method: 'HEAD' });
       if (response.status === 200) found.add(name);
-      else if (RATE_LIMITED.has(response.status)) {
+      else if (UNAVAILABLE.has(response.status)) {
         throw new Unavailable(`${url} answered HTTP ${response.status}`);
       } else if (response.status !== 404) refuse(`${url} answered HTTP ${response.status}`);
     }
@@ -198,7 +216,9 @@ export async function deployed(unavailable, { owner = OWNER, fetch, now, url = D
 }
 
 /** The document of api/projects.json. */
-export async function projects({ owner = OWNER, exclude = EXCLUDE, fixture, fetch, token, now }) {
+export async function projects({
+  owner = OWNER, exclude = EXCLUDE, fixture, fetch, token, now, wait,
+}) {
   let repos;
   let supervised;
   let fetchedAt;
@@ -206,9 +226,10 @@ export async function projects({ owner = OWNER, exclude = EXCLUDE, fixture, fetc
     ({ repos, fetched_at: fetchedAt } = fixture);
     supervised = new Set(fixture.supervised);
   } else {
-    repos = await listRepos(owner, { fetch, token });
+    const io = { fetch, token, wait };
+    repos = await listRepos(owner, io);
     const names = repos.filter(candidate).map((r) => r.name);
-    supervised = await manifests(owner, names, { fetch, token });
+    supervised = await manifests(owner, names, io);
     fetchedAt = now();
   }
   const list = select(repos, supervised, { owner, exclude });
@@ -247,6 +268,7 @@ export async function main(argv, env = process.env, io = {}) {
       fetch: io.fetch ?? globalThis.fetch,
       token: env.GITHUB_TOKEN || null,
       now: () => new Date().toISOString(),
+      wait: io.wait,
     };
     let doc;
     try {
