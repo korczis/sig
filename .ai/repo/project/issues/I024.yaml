@@ -1,0 +1,22 @@
+id: "I024"
+milestone: "M005"
+title: "The self-hosted runner runs on an arm64 host beside the x86_64 one"
+slug: "sig-ci-runner-on-arm64"
+priority: "p2"
+profile: "implementation"
+objective: "scripts/runner.sh reads the target Docker host's architecture from docker info, labels the JIT runner X64 or ARM64, tags the image by architecture, and runs named instances, each with an env file outside the repository (DOCKER_HOST, DOCKER_API_VERSION), so the owner's arm64 machine takes sig's trusted jobs while the JIT config is minted where gh is logged in (ADR 0008). The Dockerfile follows uname -m for Node.js, and every cargo cache key carries runner.arch."
+why: "The owner's answer of 2026-12-15 (knowledge owner-answer-2026-12-15-arm64-runner): the arm64 machine joins as a second runner, minted by the x86_64 host and reached through DOCKER_HOST, with nothing installed on it and no credential copied."
+scope:
+  - "scripts/runner.sh"
+  - "ci/runner"
+  - ".github/workflows"
+  - ".ai/repo/adrs"
+depends_on: []
+acceptance_criteria:
+  - "The image builds for arm64 through DOCKER_HOST and its in-image checks (PyYAML, rsvg-convert, Chromium at the pinned Playwright) pass"
+  - "A job of sig's CI runs to green on the arm64 instance"
+validation:
+  - "bash scripts/runner.sh --self-test"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-16"

@@ -1,40 +1,109 @@
 #!/usr/bin/env bash
-# sig's self-hosted runner (ADR 0007), run on a fleet machine that has Docker and a gh CLI logged
+# sig's self-hosted runner (ADRs 0007 and 0008), run on a fleet machine that has a gh CLI logged
 # in with admin on the repository. Every job gets a fresh container under the neutral host name
 # `sig-ci`: the public job log names no machine, and nothing a job installs reaches the next.
+# The container runs on the Docker host DOCKER_HOST names (the local daemon when unset), x86_64
+# or arm64: the image tag and the runner's labels follow that host's `docker info`, never the
+# machine this script runs on, so one gh login can drive a Docker host that has none.
 #
-#   scripts/runner.sh build      build the image (ci/runner/Dockerfile, Rust from .tool-versions)
-#   scripts/runner.sh serve      loop: mint a one-job JIT config, run one container, repeat
-#   scripts/runner.sh install    a systemd user unit that keeps `serve` running (needs linger)
-#   scripts/runner.sh status     the unit, the container and the runners GitHub lists
-#   scripts/runner.sh uninstall  stop and remove the unit
+#   scripts/runner.sh build [instance]      build the image on the instance's Docker host
+#   scripts/runner.sh serve [instance]      loop: mint a one-job JIT config, run a container
+#   scripts/runner.sh install [instance]    a systemd user unit that keeps `serve` running
+#   scripts/runner.sh status [instance]     the unit, the containers and the runners GitHub lists
+#   scripts/runner.sh uninstall [instance]  stop and remove the unit
 #   scripts/runner.sh --self-test
+#
+# An instance (`default` when none is named) is one runner loop with its own unit
+# (sig-ci-runner.service for `default`, sig-ci-runner-<instance>.service otherwise) and its own
+# container and runner names (sig-ci-<instance>-<time>). It reads the optional env file
+# ~/.config/sig-ci-runner/<instance>.env, which wins over the environment: the env file names the
+# Docker host (DOCKER_HOST, and DOCKER_API_VERSION for an older daemon) and may set
+# SIG_RUNNER_CPUS and SIG_RUNNER_MEMORY. No file of this repository names a host.
 #
 # The workflows use the runner only when the repository variable SIG_RUNNER names its label
 # (`gh variable set SIG_RUNNER --body sig-ci`), and never for a pull request from a fork; deleting
 # the variable sends every job back to GitHub-hosted runners without a commit.
 set -euo pipefail
 
-REPO="${SIG_REPO:-korczis/sig}"
-LABEL="${SIG_RUNNER_LABEL:-sig-ci}"
-CPUS="${SIG_RUNNER_CPUS:-3}"
-MEMORY="${SIG_RUNNER_MEMORY:-6g}"
-UNIT=sig-ci-runner.service
 here="$(cd "$(dirname "$0")/.." && pwd)"
+INSTANCE=default
+ARCH=
 
 die() { echo "runner: $*" >&2; exit 1; }
+
+conf_dir() { echo "${XDG_CONFIG_HOME:-$HOME/.config}/sig-ci-runner"; }
+
+# Selects an instance: checks its name, reads its env file, then the settings it may override.
+select_instance() {
+  local name="${1:-default}" env
+  [[ "$name" =~ ^[a-z0-9][a-z0-9-]{0,31}$ ]] \
+    || die "an instance is named by lowercase letters, digits and dashes, not '$name'"
+  INSTANCE="$name"
+  env="$(conf_dir)/$name.env"
+  if [ -f "$env" ]; then
+    set -a
+    # shellcheck disable=SC1090
+    . "$env"
+    set +a
+  fi
+  REPO="${SIG_REPO:-korczis/sig}"
+  LABEL="${SIG_RUNNER_LABEL:-sig-ci}"
+  CPUS="${SIG_RUNNER_CPUS:-}"
+  MEMORY="${SIG_RUNNER_MEMORY:-}"
+}
+
+unit() {
+  if [ "$INSTANCE" = default ]; then echo sig-ci-runner.service
+  else echo "sig-ci-runner-$INSTANCE.service"; fi
+}
+prefix() { echo "$LABEL-$INSTANCE"; }
+
+# GitHub's label for an architecture `docker info` reports.
+arch_label() {
+  case "$1" in
+    x86_64 | amd64) echo X64 ;;
+    aarch64 | arm64) echo ARM64 ;;
+    *) return 1 ;;
+  esac
+}
+
+# The caps of a job's container on a host with $1 CPUs and $2 bytes of memory: 3 CPUs and 6 GiB,
+# or the host's CPUs and three quarters of its memory when that is less.
+caps() {
+  local cpus=3 mib
+  [ "$1" -ge 1 ] && [ "$1" -lt 3 ] && cpus="$1"
+  mib=$(($2 * 3 / 4 / 1048576))
+  [ "$mib" -gt 6144 ] && mib=6144
+  echo "$cpus ${mib}m"
+}
+
+# Asks the Docker host for its architecture, CPUs and memory once. `docker info --format` prints
+# empty fields and exits 0 when it cannot reach the daemon, so an empty architecture is refused.
+resolve_host() {
+  local info a n m c mem
+  info="$(docker info --format '{{.Architecture}}|{{.NCPU}}|{{.MemTotal}}' 2>/dev/null || true)"
+  IFS='|' read -r a n m <<<"$info"
+  ARCH="$(arch_label "$a")" \
+    || die "the Docker host reports architecture '$a', not x86_64 or aarch64 (is it reachable?)"
+  read -r c mem <<<"$(caps "${n:-0}" "${m:-0}")"
+  CPUS="${CPUS:-$c}"
+  MEMORY="${MEMORY:-$mem}"
+}
 
 rust_version() { awk '$1 == "rust" {print $2}' "$here/.tool-versions"; }
 runner_version() { sed -n 's/^ARG RUNNER_VERSION=//p' "$here/ci/runner/Dockerfile"; }
 playwright_version() {
   sed -n 's/.*"@playwright\/test": *"\([0-9.]*\)".*/\1/p' "$here/e2e/package.json" | head -n 1
 }
-image() { echo "sig-ci-runner:$(rust_version)-$(runner_version)-pw$(playwright_version)"; }
+image() {
+  local arch; arch="$(tr '[:upper:]' '[:lower:]' <<<"$ARCH")"
+  echo "sig-ci-runner:$(rust_version)-$(runner_version)-pw$(playwright_version)-$arch"
+}
 
 # The labels a job asks for: GitHub adds none to a JIT runner, so they are all named here.
 jit_args() {
   printf '%s\n' -f "name=$1" -F runner_group_id=1 -f work_folder=_work \
-    -f 'labels[]=self-hosted' -f 'labels[]=Linux' -f 'labels[]=X64' -f "labels[]=$LABEL"
+    -f 'labels[]=self-hosted' -f 'labels[]=Linux' -f "labels[]=$ARCH" -f "labels[]=$LABEL"
 }
 
 build() {
@@ -42,6 +111,7 @@ build() {
   [ -n "$rust" ] || die ".tool-versions pins no rust"
   local pw; pw="$(playwright_version)"
   [ -n "$pw" ] || die "e2e/package.json pins no @playwright/test"
+  [ -n "$ARCH" ] || resolve_host
   docker build --pull -t "$(image)" --build-arg "RUST_VERSION=$rust" \
     --build-arg "PLAYWRIGHT_VERSION=$pw" --build-arg "NODE_VERSION=$(cat "$here/.node-version")" \
     "$here/ci/runner"
@@ -51,13 +121,14 @@ build() {
 # registration (a no-op when the runner already removed itself after its job).
 one() {
   local name out id env
-  name="$LABEL-$(date -u +%Y%m%d%H%M%S)"
+  name="$(prefix)-$(date -u +%Y%m%d%H%M%S)"
   mapfile -t args < <(jit_args "$name")
   out="$(gh api -X POST "repos/$REPO/actions/runners/generate-jitconfig" "${args[@]}")" \
     || { echo "runner: could not mint a JIT config" >&2; return 1; }
   id="$(jq -r .runner.id <<<"$out")"
   env="$(mktemp)"; chmod 600 "$env"
-  # The JIT config goes in through a 0600 env file, never a command line `ps` shows.
+  # The JIT config goes in through a 0600 env file, never a command line `ps` shows; the docker
+  # CLI reads the file here, also for a remote Docker host.
   printf 'ACTIONS_RUNNER_INPUT_JITCONFIG=%s\n' "$(jq -r .encoded_jit_config <<<"$out")" >"$env"
   docker run --rm --name "$name" --hostname "$LABEL" --cpus "$CPUS" --memory "$MEMORY" \
     --env-file "$env" "$(image)" ./run.sh || true
@@ -66,6 +137,7 @@ one() {
 }
 
 serve() {
+  resolve_host
   docker image inspect "$(image)" >/dev/null 2>&1 || build
   local delay=5
   while :; do
@@ -78,16 +150,19 @@ install() {
   command -v systemctl >/dev/null || die "systemd is needed"
   [ "$(loginctl show-user "$USER" -p Linger --value 2>/dev/null)" = yes ] \
     || die "enable linger first: sudo loginctl enable-linger $USER"
+  resolve_host
   build
   mkdir -p "$HOME/.config/systemd/user"
-  cat >"$HOME/.config/systemd/user/$UNIT" <<EOF
+  # The unit names the instance only; `serve` reads the instance's env file, so the Docker host
+  # stays in that file.
+  cat >"$HOME/.config/systemd/user/$(unit)" <<EOF
 [Unit]
-Description=sig self-hosted runner, one container per job (ADR 0007)
+Description=sig self-hosted runner $INSTANCE, one container per job (ADRs 0007 and 0008)
 After=network-online.target docker.service
 
 [Service]
 Environment=SIG_REPO=$REPO SIG_RUNNER_LABEL=$LABEL SIG_RUNNER_CPUS=$CPUS SIG_RUNNER_MEMORY=$MEMORY
-ExecStart=$here/scripts/runner.sh serve
+ExecStart=$here/scripts/runner.sh serve $INSTANCE
 Restart=always
 RestartSec=10
 
@@ -95,65 +170,116 @@ RestartSec=10
 WantedBy=default.target
 EOF
   systemctl --user daemon-reload
-  systemctl --user enable --now "$UNIT"
-  systemctl --user --no-pager status "$UNIT" | head -5
+  systemctl --user enable --now "$(unit)"
+  systemctl --user --no-pager status "$(unit)" | head -5
 }
 
 status() {
-  systemctl --user --no-pager status "$UNIT" 2>/dev/null | head -5 || true
-  docker ps --filter "name=^$LABEL-" --format '{{.Names}}\t{{.Status}}'
+  systemctl --user --no-pager status "$(unit)" 2>/dev/null | head -5 || true
+  docker ps --filter "name=^$(prefix)-" --format '{{.Names}}\t{{.Status}}'
   gh api "repos/$REPO/actions/runners" -q '.runners[]|[.name,.status,.busy]|@tsv'
 }
 
 uninstall() {
-  systemctl --user disable --now "$UNIT" 2>/dev/null || true
-  rm -f "$HOME/.config/systemd/user/$UNIT"
+  systemctl --user disable --now "$(unit)" 2>/dev/null || true
+  rm -f "$HOME/.config/systemd/user/$(unit)"
   systemctl --user daemon-reload
 }
 
 self_test() {
   local fail=0 t
   t="$(mktemp -d)"; trap 'rm -rf "$t"' RETURN
-  mkdir -p "$t/ci/runner"
+  ok() { echo "ok    $*"; }
+  bad() { echo "FAIL  $*"; fail=1; }
+  mkdir -p "$t/ci/runner" "$t/e2e" "$t/conf/sig-ci-runner"
   printf 'rust 1.2.3\nnodejs 9\n' >"$t/.tool-versions"
   printf 'ARG RUNNER_VERSION=4.5.6\nFROM x\n' >"$t/ci/runner/Dockerfile"
-  mkdir -p "$t/e2e"; printf '{\n  "devDependencies": {\n    "@playwright/test": "7.8.9"\n  }\n}\n' >"$t/e2e/package.json"
+  printf '{\n  "devDependencies": {\n    "@playwright/test": "7.8.9"\n  }\n}\n' \
+    >"$t/e2e/package.json"
   local saved="$here"; here="$t"
-  [ "$(image)" = "sig-ci-runner:1.2.3-4.5.6-pw7.8.9" ] && echo "ok    the image is tagged by its pins" \
-    || { echo "FAIL  image tag: $(image)"; fail=1; }
-  local a; a="$(jit_args n1 | tr '\n' ' ')"
-  for want in 'name=n1' 'labels[]=self-hosted' "labels[]=$LABEL" 'runner_group_id=1'; do
-    case "$a" in *"$want"*) ;; *) echo "FAIL  JIT request lacks $want"; fail=1;; esac
+
+  # Each architecture as the Docker host reports it (a stub stands in for `docker info`).
+  local row stub want_arch want_tag want_caps got
+  for row in 'x86_64|8|16719253504 X64 x64 3/6144m' 'aarch64|4|8240128000 ARM64 arm64 3/5893m' \
+    'aarch64|2|4000000000 ARM64 arm64 2/2861m'; do
+    read -r stub want_arch want_tag want_caps <<<"$row"
+    got="$(
+      docker() { echo "$stub"; }
+      select_instance default; resolve_host
+      echo "$ARCH $(image) $CPUS/$MEMORY $(jit_args n1 | tr '\n' ' ')"
+    )" || true
+    case "$got" in
+      "$want_arch sig-ci-runner:1.2.3-4.5.6-pw7.8.9-$want_tag $want_caps "*) ;;
+      *) bad "docker info '$stub' gives '${got%% -f*}'"; continue ;;
+    esac
+    local w
+    for w in 'name=n1' 'labels[]=self-hosted' 'labels[]=Linux' "labels[]=$want_arch" \
+      'labels[]=sig-ci' 'runner_group_id=1'; do
+      case "$got" in *"$w"*) ;; *) bad "the $want_arch JIT request lacks $w" ;; esac
+    done
+    ok "a $want_arch Docker host: labels, image tag ($want_tag) and caps ($want_caps)"
   done
-  [ $fail -eq 0 ] && echo "ok    a JIT request names every label a job asks for"
+  # An architecture GitHub has no label for, and a Docker host that cannot be reached.
+  for stub in 'riscv64|4|8000000000' '|0|0'; do
+    if (docker() { echo "$stub"; }; select_instance default; resolve_host) 2>/dev/null; then
+      bad "docker info '$stub' was taken"
+    else ok "docker info '$stub' is refused"; fi
+  done
+  # SIG_RUNNER_CPUS and SIG_RUNNER_MEMORY win over the derived caps.
+  got="$(docker() { echo 'x86_64|8|16719253504'; }; SIG_RUNNER_CPUS=1 SIG_RUNNER_MEMORY=2g
+    select_instance default; resolve_host; echo "$CPUS/$MEMORY")" || true
+  [ "$got" = 1/2g ] && ok "set caps win over derived ones" || bad "set caps gave $got"
+
+  # Instances: names, units, env files.
+  printf 'DOCKER_HOST=ssh://builder@docker-host.invalid\nSIG_RUNNER_CPUS=2\n' \
+    >"$t/conf/sig-ci-runner/arm64.env"
+  got="$(XDG_CONFIG_HOME="$t/conf" DOCKER_HOST='' SIG_RUNNER_CPUS=3
+    select_instance arm64; echo "$(unit) $(prefix) $DOCKER_HOST $CPUS")" || true
+  [ "$got" = 'sig-ci-runner-arm64.service sig-ci-arm64 ssh://builder@docker-host.invalid 2' ] \
+    && ok "an instance reads its env file, which wins, and has its own unit and names" \
+    || bad "instance arm64 gave '$got'"
+  got="$(XDG_CONFIG_HOME="$t/conf" DOCKER_HOST=''
+    select_instance; echo "$(unit) $(prefix) $DOCKER_HOST")" || true
+  [ "$got" = 'sig-ci-runner.service sig-ci-default ' ] \
+    && ok "the default instance keeps sig-ci-runner.service and reads no other instance's file" \
+    || bad "the default instance gave '$got'"
+  local name
+  for name in '../x' 'A' '-x' 'a b'; do
+    (select_instance "$name") 2>/dev/null && bad "instance name '$name' was taken" || true
+  done
+  ok "an instance name outside [a-z0-9-] is refused"
+
   : >"$t/.tool-versions"
-  (build) 2>/dev/null && { echo "FAIL  build ran without a rust pin"; fail=1; } \
-    || echo "ok    build refuses a .tool-versions without rust"
+  (docker() { echo 'x86_64|8|16719253504'; }; select_instance default; build) 2>/dev/null \
+    && bad "build ran without a rust pin" \
+    || ok "build refuses a .tool-versions without rust"
   here="$saved"
   # Every workflow job that may run here routes through the one expression in the workflows.
   local wf; for wf in "$here"/.github/workflows/*.yml; do
     if grep -q 'runs-on: ubuntu-latest' "$wf"; then
-      echo "FAIL  $(basename "$wf") has a job pinned to ubuntu-latest"; fail=1
+      bad "$(basename "$wf") has a job pinned to ubuntu-latest"
     fi
   done
-  [ $fail -eq 0 ] && echo "ok    no workflow job bypasses the runner choice"
+  [ $fail -eq 0 ] && ok "no workflow job bypasses the runner choice"
   # setup-node's `cache: yarn` needs yarn before Node is installed; the image has none (hosted
   # runners do), so a job asking for it fails here (Verify production, 2026-12-16).
   local yarn_cache=0; for wf in "$here"/.github/workflows/*.yml; do
     if grep -qE '^[[:space:]]*cache:[[:space:]]*yarn' "$wf"; then
-      echo "FAIL  $(basename "$wf") asks setup-node for a yarn cache"; fail=1; yarn_cache=1
+      bad "$(basename "$wf") asks setup-node for a yarn cache"; yarn_cache=1
     fi
   done
-  [ $yarn_cache -eq 0 ] && echo "ok    no workflow asks setup-node for a yarn cache the image cannot serve"
+  [ $yarn_cache -eq 0 ] && ok "no workflow asks setup-node for a yarn cache the image cannot serve"
   [ $fail -eq 0 ] && echo "self-test: ok" || { echo "self-test: FAILED"; return 1; }
 }
 
+usage() { awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; }
+
 case "${1:-}" in
-  build) build ;;
-  serve) serve ;;
-  install) install ;;
-  status) status ;;
-  uninstall) uninstall ;;
+  build) select_instance "${2:-}"; build ;;
+  serve) select_instance "${2:-}"; serve ;;
+  install) select_instance "${2:-}"; install ;;
+  status) select_instance "${2:-}"; status ;;
+  uninstall) select_instance "${2:-}"; uninstall ;;
   --self-test) self_test ;;
-  *) sed -n '2,17p' "$0"; exit 2 ;;
+  *) usage; exit 2 ;;
 esac

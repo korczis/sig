@@ -76,8 +76,8 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: cargo-site-${{ runner.os }}-${{ env.RUST_VERSION }}-${{ hashFiles('Cargo.lock') }}
-          restore-keys: cargo-site-${{ runner.os }}-${{ env.RUST_VERSION }}-
+          key: cargo-site-${{ runner.os }}-${{ runner.arch }}-${{ env.RUST_VERSION }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: cargo-site-${{ runner.os }}-${{ runner.arch }}-${{ env.RUST_VERSION }}-
       - name: Flowbite, Alpine, ECharts and Inter (site/yarn.lock)
         run: yarn --cwd site install --frozen-lockfile --non-interactive --network-timeout 600000
       # scripts/og.mjs renders every page's Open Graph card with rsvg-convert (librsvg).
