@@ -426,6 +426,16 @@ fact's file and the personal and client layers refused, and a question only a re
 answers failing the run. A machine without those capabilities skips them and prints why; the
 answering host functions are also unit-tested in `crates/sig-cli/src/run.rs` without them.
 
+`crates/sig-cli/tests/host.rs` runs the same host code on every machine, with the stand-ins of
+`crates/sig-cli/tests/support/` in place of the two capabilities: a `majordomus` script and an
+AlgoGlyph MCP server over stdio whose topological sort is Kahn's algorithm in awk, each told to
+misbehave through the environment. It covers `sig setup`, `check`, both intents, `record`,
+`evidence`, a governed `sig dev scan` and `sig dev verify`, and every refusal on the way: a
+wrong, cyclic or missing order, a tampered install, a refused start, finish or ledger, an
+unreadable source, a denied flow and a malformed intent. `tests/dev.rs` verifies with the
+stand-in server (and a stand-in `asdf`) where the real ones are absent, so a hosted runner skips
+only the end-to-end runs, and the coverage gate holds sig-cli to the floor that runner measures.
+
 ### CI runner
 
 Every job's `runs-on` is one expression (ADR 0007): while the repository variable
