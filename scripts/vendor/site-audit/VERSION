@@ -1,0 +1,11 @@
+# The owner's site-audit, vendored for CI (rule fleet.public-surfaces-stay-modern, I021).
+# Read by scripts/gates/site-audit.mjs, which refuses to run a copy whose sha256 differs from
+# the one recorded here. A /evolve run refreshes the copy fleet-wide: copy the skill's
+# site-audit.cjs, reapply the patch below, and record the new version and both checksums.
+source: the site-audit skill (~/.claude/skills/site-audit/site-audit.cjs)
+version: 2.1.1
+vendored: 2026-12-16
+upstream-sha256: 766e6a6c1369955670270b86613ed9d1f9dda5145f589ebcd0d5f017c8721e0b
+patch: line 30, DEFAULT_NODE_MODULES names this repository's e2e/node_modules (playwright-core,
+  axe-core from e2e/yarn.lock) instead of a path on the owner's machine
+sha256: 57c1531ae82ba22edb56a3b36820dceca034b84a0b7f48f0a44c67c79468844a  site-audit.cjs

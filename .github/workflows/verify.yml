@@ -100,6 +100,10 @@ jobs:
       - name: Production checks (commit, content, menu, axe, API)
         working-directory: e2e
         run: yarn test
+      # Rule fleet.public-surfaces-stay-modern: the same site-audit as before the deploy, against
+      # the live site from this host, judged by the same baseline.
+      - name: site-audit of production, against its baseline
+        run: node scripts/gates/site-audit.mjs --url "$BASE_URL" --site-url "$BASE_URL"
       - name: Upload the Playwright report
         if: failure()
         uses: actions/upload-artifact@v7

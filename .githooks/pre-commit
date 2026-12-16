@@ -16,3 +16,8 @@ if ! command -v node >/dev/null 2>&1; then
 fi
 git diff --cached --name-only --diff-filter=ACMRD \
   | node "$(git rev-parse --show-toplevel)/scripts/readme.mjs" --hook
+# Rule fleet.public-surfaces-stay-modern: a staged Markdown file may not add a broken relative
+# link or anchor, or a skipped heading level, that scripts/gates/markdown-baseline.json does not
+# list (scripts/gates/markdown.mjs --staged; the derived regions are the readme hook's above).
+git diff --cached --name-only --diff-filter=ACMR \
+  | node "$(git rev-parse --show-toplevel)/scripts/gates/markdown.mjs" --staged

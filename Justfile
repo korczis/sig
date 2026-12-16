@@ -87,6 +87,16 @@ gates:
     python3 scripts/gates/rules-resolve.py --self-test
     node scripts/readme.mjs --check
     node scripts/readme.mjs --self-test
+    node scripts/gates/markdown.mjs
+    node scripts/gates/markdown.mjs --self-test
+    node scripts/gates/site-audit.mjs --self-test
+    bash scripts/gates/surfaces.sh --self-test
+
+# site-audit of a fresh build under /sig/ against its baseline, then the planted defects (Chromium)
+site-audit: site
+    yarn --cwd e2e install --frozen-lockfile --non-interactive
+    node scripts/gates/site-audit.mjs --build _site
+    node scripts/gates/site-audit.mjs --self-test --build _site
 
 # Rewrite every derived region of the public Markdown (figures, tables, counts) from the data
 readme:
