@@ -19,3 +19,18 @@ validation:
 evidence_required:
   - "acceptance"
 created_at: "2026-12-16"
+started_at: 2026-12-16T20:44:23Z
+started_event: sha256:aa257a7984785202aecc02011e10133b66f2e23de18b00a0c64dc77cacd58e2a
+updated_at: 2026-12-16T20:44:25Z
+verified_at: 2026-12-16T20:44:24Z
+verified_event: sha256:72e8f92cb9c9b0625817fd42e0395732b1d812925f76b6282106075f19cf49dd
+completed_at: 2026-12-16T20:44:25Z
+completed_event: sha256:d776a372af69c282fdf008ebff6b945c7139a3de728cab8be0a17c460ec9b93a
+evidence:
+  - covers: "acceptance"
+    type: ci
+    command: "gh api repos/korczis/sig/actions/runs/49842957110/jobs"
+    result: "PR #40 merged; Pages run 49842957110 (d77813d): Build started 14 s after CI ended, on sig-ci-macdeploy (role deploy) while pull-request CI waited; all green, Verify production included"
+    artifact: "https://github.com/korczis/sig/actions/runs/49842957110"
+    commit: dd32c956469e0f7debe34dfae343ced516c0f47f
+    recorded_at: 2026-12-16T20:44:25Z

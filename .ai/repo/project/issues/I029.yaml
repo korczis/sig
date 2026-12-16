@@ -18,3 +18,18 @@ validation:
 evidence_required:
   - "acceptance"
 created_at: "2026-12-16"
+started_at: 2026-12-16T20:44:28Z
+started_event: sha256:20764ff127766e0a9306c5c1feb2fe9b49e180bdbd92831fad76a4c2fddd9021
+updated_at: 2026-12-16T20:44:30Z
+verified_at: 2026-12-16T20:44:29Z
+verified_event: sha256:f29a1f9ac5bf83fcc0ac406dd272fffb36697bd3bc4042d733f94436fc30ec0c
+completed_at: 2026-12-16T20:44:30Z
+completed_event: sha256:1bdc739660c7cb45334d81fd03b2cf26329c4036478fabe8d284a8e1049f39a6
+evidence:
+  - covers: "acceptance"
+    type: ci
+    command: "gh run view 49885000434 (CI / Coverage)"
+    result: "PR #37 merged; CI / Coverage holds sig-cli's floor (95.1) green on 44ae6ad, run 49885000434"
+    artifact: "https://github.com/korczis/sig/actions/runs/49885000434"
+    commit: cfa4589c5cb6f7237a9545d579c075c27d1b1756
+    recorded_at: 2026-12-16T20:44:30Z

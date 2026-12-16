@@ -20,3 +20,18 @@ validation:
 evidence_required:
   - "acceptance"
 created_at: "2026-12-16"
+started_at: 2026-12-16T20:44:15Z
+started_event: sha256:2553ded783a44c03c8000ec2d0e85d396023649eb8b9a287e80c00613bc15c36
+updated_at: 2026-12-16T20:44:17Z
+verified_at: 2026-12-16T20:44:16Z
+verified_event: sha256:110d4b3cd7049e81fef985939c975314b66ac6399931dce37a4a95c6b98db7e0
+completed_at: 2026-12-16T20:44:17Z
+completed_event: sha256:dba9ca6ea228ce80661cbe5989a50cfa9115623e3e2b11e591daf946922dbf14
+evidence:
+  - covers: "acceptance"
+    type: ci
+    command: "gh api repos/korczis/sig/actions/runners"
+    result: "PR #31 merged; the arm64 Mac instances (labels sig-ci, ARM64, sig-ci-deploy, gitleaks) ran every CI job of Pages run 49885000434 (44ae6ad) green, Deploy and Verify production included"
+    artifact: "https://github.com/korczis/sig/actions/runs/49885000434"
+    commit: eb8987ca966affecfee7e5642e0fd73b546a0943
+    recorded_at: 2026-12-16T20:44:17Z

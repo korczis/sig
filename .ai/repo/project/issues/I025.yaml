@@ -20,3 +20,16 @@ validation:
 evidence_required:
   - "acceptance"
 created_at: "2026-12-16"
+started_at: 2026-12-16T20:44:18Z
+started_event: sha256:d785b8dd55b5e8d793c25bfe154e367aa8e9822117542aea361496e1883769d3
+updated_at: 2026-12-16T20:44:20Z
+verified_at: 2026-12-16T20:44:19Z
+verified_event: sha256:f762b9df8bc5df48a358c97717d38da54aebf8baf864609739debe5a9cb03101
+evidence:
+  - covers: "acceptance"
+    type: ci
+    command: "gh run view 49802625193 --log"
+    result: "PR #36 merged; on the image with gitleaks Privacy logged 'the runner's gitleaks 8.30.1, nothing to download' (run 49813982453); production 44ae6ad serves it"
+    artifact: "https://github.com/korczis/sig/actions/runs/49802625193"
+    commit: 1d73760fe2b6f35d656ddb3be2f7da265574f6ce
+    recorded_at: 2026-12-16T20:44:20Z

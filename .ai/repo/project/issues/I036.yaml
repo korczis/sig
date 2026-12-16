@@ -19,3 +19,16 @@ validation:
 evidence_required:
   - "acceptance"
 created_at: "2026-12-16"
+started_at: 2026-12-16T20:44:45Z
+started_event: sha256:28bba45728d1139a0b42651de75add1983199f8fe0d4b7df211efc9bf4a40127
+updated_at: 2026-12-16T20:44:47Z
+verified_at: 2026-12-16T20:44:45Z
+verified_event: sha256:1b883c6566810d69f5098aa75fdc7a9b2649df3d1b6b902c4e781df06f077d93
+evidence:
+  - covers: "acceptance"
+    type: ci
+    command: "gh run view 49813982453 --log"
+    result: "PR #40 merged; Privacy ran on the ARM64 Mac runner by its gitleaks label (run 49813982453) and on every deploy since; production 44ae6ad"
+    artifact: "https://github.com/korczis/sig/actions/runs/49813982453"
+    commit: dd32c956469e0f7debe34dfae343ced516c0f47f
+    recorded_at: 2026-12-16T20:44:46Z

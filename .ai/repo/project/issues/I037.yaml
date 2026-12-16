@@ -21,3 +21,18 @@ validation:
 evidence_required:
   - "acceptance"
 created_at: "2026-12-16"
+started_at: 2026-12-16T20:55:16Z
+started_event: sha256:57ab1ebc1f69e9c7f73b0496b368eff88eb097e01a7056560013a0d1cfcccc17
+updated_at: 2026-12-16T20:55:18Z
+verified_at: 2026-12-16T20:55:16Z
+verified_event: sha256:a56822fc753514089b797dc798fa2cf05ae29a91e10e43c33ac2c04708846d8f
+completed_at: 2026-12-16T20:55:18Z
+completed_event: sha256:2553675458e5cf9621ff0d4947d849665e08d36def3e47b4981886b974121d97
+evidence:
+  - covers: "acceptance"
+    type: ci
+    command: "gh run view 49894223038 (pull-request CI)"
+    result: "PR #43 merged; pull-request CI's Gates and Site jobs ran the site-audit and Markdown gates (run 49894223038); scripts/ci.test.mjs refuses a deploy gate PR CI does not run; production 7fd1809, Pages run 49894275171 green with Verify production"
+    artifact: "https://github.com/korczis/sig/actions/runs/49894275171"
+    commit: 7fd1809788ad93865025dc9530ad96d3d4bf28ec
+    recorded_at: 2026-12-16T20:55:17Z

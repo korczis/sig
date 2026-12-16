@@ -19,3 +19,16 @@ validation:
 evidence_required:
   - "acceptance"
 created_at: "2026-12-16"
+started_at: 2026-12-16T20:44:36Z
+started_event: sha256:225cb07193ebacb41522f9876405ba35b3411517fdda2a269d1ac9d452f360a1
+updated_at: 2026-12-16T20:44:38Z
+verified_at: 2026-12-16T20:44:37Z
+verified_event: sha256:f452ac2aaf64e5c0da00a91f9d1ee084e43b42749d6a9623ed09569f7e1c04ee
+evidence:
+  - covers: "acceptance"
+    type: ci
+    command: "node check.mjs (sitemap walk)"
+    result: "PR #39 merged; production 44ae6ad serves one page per project rule, linked from the sitemap; 189 sitemap pages 200, 0 console errors"
+    artifact: "https://korczis.github.io/sig/sitemap.xml"
+    commit: 9fdf3fb4f9f9db677925f8ece09613b0965a73de
+    recorded_at: 2026-12-16T20:44:37Z

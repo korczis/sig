@@ -10,7 +10,7 @@ scope:
   - ".gitignore"
   - "scripts/readme.test.mjs"
   - ".ai/repo/project/issues/I040.yaml"
-depends_on: ["I022"]
+depends_on: []
 acceptance_criteria:
   - "scripts/readme.test.mjs plants a target link in a temporary repository with this repository's .gitignore and finds tree() lists only .gitignore and README.md; the test fails against /target/"
   - "CI / Site passes on a runner whose target links into its host cache"
@@ -20,3 +20,18 @@ validation:
 evidence_required:
   - "acceptance"
 created_at: "2026-12-16"
+updated_at: 2026-12-16T20:45:14Z
+started_at: 2026-12-16T20:45:13Z
+started_event: sha256:e1de9a11f6e5d57d7c0afd02684cf9898799912e14bfb3d82a116a6fdb187721
+verified_at: 2026-12-16T20:45:13Z
+verified_event: sha256:842a09977ffd5b044980daa653588c6716c5d8ad7458191aa4822a08dda0cb42
+completed_at: 2026-12-16T20:45:14Z
+completed_event: sha256:0d5edbf52d14e401fe0a44bc6fb63fddbe526e8d41585679add0f8cf6c1c2f4a
+evidence:
+  - covers: "acceptance"
+    type: ci
+    command: "gh run view 49885000434 (CI / Site)"
+    result: "PR #46 merged; CI / Site passed on runners whose target links into the host cache (Pages run 49885000434 and every run after); the test fails against /target/"
+    artifact: "https://github.com/korczis/sig/actions/runs/49885000434"
+    commit: 44ae6adcb648d60be64df224d34b08b2efe7df33
+    recorded_at: 2026-12-16T20:44:51Z
