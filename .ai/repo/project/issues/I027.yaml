@@ -1,0 +1,21 @@
+id: "I027"
+milestone: "M005"
+title: "A deploy's jobs go ahead of pull-request CI on the self-hosted runner"
+slug: "a-deploys-jobs-go-ahead-of-pull-request-ci"
+priority: "p2"
+profile: "implementation"
+objective: "Give the Pages deploy its own runner label or a reserved slot so Build, Deploy and Verify production never wait behind pull-request jobs on the self-hosted runner, and record the choice in ADR 0007's consequences."
+why: "On 2026-12-16 the deploy of 4534551 waited 30 minutes for the only runner while it ran PR #31's jobs."
+scope:
+  - ".github/workflows"
+  - "scripts/runner.sh"
+  - ".ai/repo/adrs"
+depends_on: []
+acceptance_criteria:
+  - "With pull-request jobs queued, a deploy's Build the site starts within 5 minutes of its CI finishing"
+  - "scripts/runner.sh --self-test proves the label or slot"
+validation:
+  - "bash scripts/runner.sh --self-test"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-16"

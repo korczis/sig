@@ -1,0 +1,21 @@
+id: "I026"
+milestone: "M005"
+title: "The runner image carries the pinned Node, so a job sets up no Node on the runner"
+slug: "the-runner-image-carries-the-pinned-node"
+priority: "p2"
+profile: "implementation"
+objective: "The image already installs the Node of .node-version; let every job that needs Node skip actions/setup-node on the self-hosted runner when the image's node matches .node-version, and fail the step 'Node is the pinned version' otherwise."
+why: "setup-node took 4 to 5 minutes per job on the loaded runner host on 2026-12-16 (run 49711957800), for a Node the image already holds."
+scope:
+  - ".github/workflows"
+  - "ci/runner"
+  - "scripts/runner.sh"
+depends_on: []
+acceptance_criteria:
+  - "No job on the self-hosted runner downloads Node, and each still proves node --version equals .node-version"
+  - "A hosted runner sets up Node from .node-version as before"
+validation:
+  - "bash scripts/runner.sh --self-test"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-16"

@@ -1,0 +1,22 @@
+id: "I025"
+milestone: "M005"
+title: "The runner image carries gitleaks, so Privacy needs no download at job time"
+slug: "the-runner-image-carries-gitleaks"
+priority: "p2"
+profile: "implementation"
+objective: "Bake gitleaks at the pinned version and checksum (one per architecture) into ci/runner/Dockerfile and let the privacy job use it when present, downloading it only on a hosted runner; the image's build-time tool check names gitleaks."
+why: "On 2026-12-16 Privacy of PR #32 failed when curl could not resolve the release host (exit 6) on the loaded runner host; a tool the image carries cannot fail that way."
+scope:
+  - "ci/runner"
+  - ".github/workflows"
+  - "scripts/runner.sh"
+depends_on: []
+acceptance_criteria:
+  - "The privacy job on the self-hosted runner downloads nothing and runs the image's gitleaks at the pinned version"
+  - "On a hosted runner it still downloads and verifies the pinned archive"
+  - "The image build refuses a gitleaks that is missing or reports another version"
+validation:
+  - "bash scripts/runner.sh --self-test"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-16"
