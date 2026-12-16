@@ -101,12 +101,16 @@ export function pngSize(bytes) {
   return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
 }
 
-/** Writes og/<name>.png for every page into `dir`, rendering with `bin`; returns the names. */
-export function writeCards(pages, commit, dir, bin = 'rsvg-convert') {
+/**
+ * Writes og/<name>.png for every page into `dir`, rendering with `bin`; returns the names.
+ * `spawn` runs the renderer (node:child_process spawnSync's contract), so a test can stand in a
+ * renderer that exits before it reads its input, which a real one does too rarely to test.
+ */
+export function writeCards(pages, commit, dir, bin = 'rsvg-convert', spawn = spawnSync) {
   return pages.map((p) => {
     const name = ogName(p.route);
     const file = join(dir, `${name}.png`);
-    const r = spawnSync(bin, ['-w', String(WIDTH), '-h', String(HEIGHT), '-f', 'png', '-o', file], {
+    const r = spawn(bin, ['-w', String(WIDTH), '-h', String(HEIGHT), '-f', 'png', '-o', file], {
       input: card(p, commit),
     });
     // A renderer that never started has no status; one that exited before reading its input

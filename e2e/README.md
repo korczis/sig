@@ -10,6 +10,10 @@ Playwright checks of the site `scripts/site.sh` builds, at 1280 px and 390 px in
   catalogue's Alpine filter), WCAG 2.2 AA, no sideways scroll and no console error. It also
   requires the routes to be `sitemap.xml` and `robots.txt` to name it, one title and description
   per page, an entity page's mentions and neighbours linked, and `404.html` to link home.
+- `tests/tap.spec.ts` walks every page of `sitemap.xml` at 390 px, in shards, and refuses a
+  visible link, button or input under 44x44 CSS px, but a link inside running prose (the
+  site-audit's `responsive.tap-targets`, measured by `tests/tap.ts`); it first proves the check
+  refuses a planted 17 px table link and spares a link in a sentence.
 - `tests/ci.spec.ts` loads the page of every gate, project rule, workflow and job of
   `api/ci.json` (its h1, facts, rules and jobs), follows the landing to the CI gates catalogue
   and a gate's page, its job, its self-test, a job's reason to run on the self-hosted runner and

@@ -89,7 +89,8 @@ test('the landing leads to a gate page, and a gate links its job, its rule and b
   await expect(page).toHaveURL(/\/gates\/delivery-self-test\/$/);
   // A job on the self-hosted runner says why it runs there, and links the decision that says so.
   await page.goto('./jobs/ci-privacy/');
-  await expect(page.locator('[data-component="facts"]')).toContainText('X64');
+  // Privacy asks for the gitleaks capability, not an architecture (I036).
+  await expect(page.locator('[data-component="facts"]')).toContainText('gitleaks');
   const why = section(page, 'Why it runs there');
   await why.getByRole('link', { name: 'ADR 0008' }).click();
   await expect(page).toHaveURL(/\/decisions\/adr-0008\/$/);
