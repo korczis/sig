@@ -446,11 +446,13 @@ function selfTest(root) {
     g('commit', '-q', '-m', 'base');
     return g('rev-parse', 'HEAD').trim();
   };
+  // The planted term is built here, never written out: this file is a test of the self-test
+  // runner, so a literal term would be its own evidence.
+  const term = ['planted', 'term', 'nothing', 'names'].join('-');
   const planted = (dir) =>
     fs.writeFileSync(
       path.join(dir, FEATURES, 'planted.md'),
-      '---\nschema: feature/v1\nid: planted\n---\n\n' +
-        '## Existence\n\n- Terms: `planted-term-nothing-names`\n',
+      `---\nschema: feature/v1\nid: planted\n---\n\n## Existence\n\n- Terms: \`${term}\`\n`,
     );
   const { rows } = evaluate(root);
   const documented = rows.find((r) => r.cells.documented.state === 'ok');
@@ -507,12 +509,12 @@ function selfTest(root) {
       fs.writeFileSync(
         path.join(dir, FEATURES, 'planted.md'),
         '---\nschema: feature/v1\nid: planted\n---\n\n## Existence\n\n' +
-          '- Terms: `planted-term-nothing-names`\n- mcp: not applicable, planted\n',
+          `- Terms: \`${term}\`\n- mcp: not applicable, planted\n`,
       );
       fs.mkdirSync(path.join(dir, 'planted'), { recursive: true });
       fs.writeFileSync(
         path.join(dir, 'planted', 'webmcp.json'),
-        '{"tools": [{"name": "planted", "description": "planted-term-nothing-names"}]}\n',
+        `{"tools": [{"name": "planted", "description": "${term}"}]}\n`,
       );
     },
     'planted/mcp: declared not applicable, but planted/webmcp.json:1 is evidence',
