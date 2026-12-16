@@ -24,13 +24,19 @@ env:
   LANG: C.UTF-8
   LC_ALL: C.UTF-8
 
+# Every job runs where `runs-on` routes it (ADR 0007): on sig's self-hosted runner when the
+# repository variable SIG_RUNNER names its label, except a pull request from a fork, which
+# stays on GitHub-hosted runners with every job when the variable is unset.
 jobs:
   # The Rust workspace (crates/sig-core, crates/sig-cli). The end-to-end tests in
   # crates/sig-cli/tests/e2e.rs need the majordomus CLI and an AlgoGlyph install, which a hosted
   # runner has neither of; they skip with the reason printed.
   rust:
     name: Rust (fmt, clippy, tests)
-    runs-on: ubuntu-latest
+    runs-on: >-
+      ${{ (vars.SIG_RUNNER && (github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.full_name == github.repository))
+      && vars.SIG_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -62,7 +68,10 @@ jobs:
   # tests (scripts/wasm.sh, scripts/wasm-check.mjs).
   wasm:
     name: wasm32 module
-    runs-on: ubuntu-latest
+    runs-on: >-
+      ${{ (vars.SIG_RUNNER && (github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.full_name == github.repository))
+      && vars.SIG_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
@@ -94,7 +103,10 @@ jobs:
   # tests skip here as in the rust job, so the floors are what a hosted runner measures.
   coverage:
     name: Coverage (cargo llvm-cov, a floor per crate)
-    runs-on: ubuntu-latest
+    runs-on: >-
+      ${{ (vars.SIG_RUNNER && (github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.full_name == github.repository))
+      && vars.SIG_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -146,8 +158,13 @@ jobs:
   # delivery gate (rule project.landed-work-names-its-issue), which asks the pinned majordomus.
   gates:
     name: Gates (existence, docs, delivery, self-tests)
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    runs-on: >-
+      ${{ (vars.SIG_RUNNER && (github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.full_name == github.repository))
+      && vars.SIG_RUNNER || 'ubuntu-latest' }}
+    # 20, not 10: on the shared self-hosted host its checkout of the full history and the Node
+    # setup alone took 6 minutes while another repository linked Rust beside it (ADR 0007).
+    timeout-minutes: 20
     env:
       MAJORDOMUS_VERSION: v1.5.0
     steps:
@@ -178,6 +195,8 @@ jobs:
         run: bash scripts/gates/coverage.sh --self-test
       - name: Publication gate answers 10, 0 and 12 (local origin, production and gh)
         run: bash scripts/gates/published.test.sh
+      - name: Every job routes through the runner choice (ADR 0007), and the runner's self-test
+        run: bash scripts/runner.sh --self-test
       - name: Install majordomus (pinned; the installer verifies the SHA-256 of the release)
         run: |
           curl -fsSL https://majordomus.dev/install.sh | sh -s -- --version "$MAJORDOMUS_VERSION"
@@ -208,7 +227,10 @@ jobs:
   # (heatmap, filters, dark mode) and the WebMCP tools, with V8 coverage of every page script.
   site:
     name: Site (build, API, Playwright)
-    runs-on: ubuntu-latest
+    runs-on: >-
+      ${{ (vars.SIG_RUNNER && (github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.full_name == github.repository))
+      && vars.SIG_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -241,7 +263,11 @@ jobs:
         run: yarn --cwd site install --frozen-lockfile --non-interactive
       # scripts/og.mjs renders every page's Open Graph card with rsvg-convert (librsvg).
       - name: rsvg-convert for the Open Graph cards
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq librsvg2-bin && rsvg-convert --version
+        # The self-hosted image carries it (ADR 0007); a hosted runner installs it.
+        run: |
+          command -v rsvg-convert >/dev/null \
+            || { sudo apt-get update -qq && sudo apt-get install -y -qq librsvg2-bin; }
+          rsvg-convert --version
       # api/projects.json reads the GitHub API (scripts/projects.mjs); the job's token lifts the
       # anonymous rate limit, and any failure of the API fails the build.
       - name: Build the page
@@ -266,7 +292,12 @@ jobs:
         run: |
           yarn install --frozen-lockfile --non-interactive
           yarn typecheck
-          npx playwright install --with-deps chromium
+          # The self-hosted image carries Chromium's system libraries (ADR 0007): no apt there.
+          if [ "$RUNNER_ENVIRONMENT" = github-hosted ]; then
+            npx playwright install --with-deps chromium
+          else
+            npx playwright install chromium
+          fi
       - name: The page in a real browser
         working-directory: e2e
         env:
@@ -295,7 +326,10 @@ jobs:
   # a leak at HEAD and an unrelated history.
   privacy:
     name: Privacy (gitleaks, full history)
-    runs-on: ubuntu-latest
+    runs-on: >-
+      ${{ (vars.SIG_RUNNER && (github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.full_name == github.repository))
+      && vars.SIG_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 10
     env:
       GITLEAKS_VERSION: 8.30.1
