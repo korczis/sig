@@ -11,6 +11,7 @@
 #   scripts/runner.sh install [instance]    a systemd user unit that keeps `serve` running
 #   scripts/runner.sh status [instance]     the unit, the containers and the runners GitHub lists
 #   scripts/runner.sh uninstall [instance]  stop and remove the unit
+#   scripts/runner.sh cache <kind>          in a job: use the host's cargo cache, if it has one
 #   scripts/runner.sh --self-test
 #
 # An instance (`default` when none is named) is one runner loop with its own unit
@@ -18,7 +19,18 @@
 # container and runner names (sig-ci-<instance>-<time>). It reads the optional env file
 # ~/.config/sig-ci-runner/<instance>.env, which wins over the environment: the env file names the
 # Docker host (DOCKER_HOST, and DOCKER_API_VERSION for an older daemon) and may set
-# SIG_RUNNER_CPUS and SIG_RUNNER_MEMORY. No file of this repository names a host.
+# SIG_RUNNER_CPUS, SIG_RUNNER_MEMORY, SIG_RUNNER_CACHE_GB and SIG_RUNNER_PARALLEL. No file of
+# this repository names a host.
+#
+# The cargo cache lives on the Docker host (I022): every container of a slot mounts the slot's
+# named volume `<label>-<instance>-cache` (`...-cache-<n>` for slot n > 1) at /var/cache/sig-ci and
+# gets SIG_RUNNER_CACHE pointing at it. A Rust job's `scripts/runner.sh cache <kind>` step links
+# ~/.cargo/registry, ~/.cargo/git and the workspace's `target` (one directory per job kind and
+# toolchain) into it, so the job restores nothing from GitHub; where SIG_RUNNER_CACHE is unset (a
+# hosted runner) the step does nothing and actions/cache restores as before. A slot runs one
+# container at a time, so no two cargo processes ever share a volume. SIG_RUNNER_CACHE_GB (default
+# 20) caps it: a job that finds it larger clears its build output first; 0 mounts no volume.
+# SIG_RUNNER_PARALLEL (1, the default, or 2) runs that many slots, the host's caps split between.
 #
 # Labels (ADR 0007): every runner carries `<label>-deploy`, which the jobs of main (a deploy, a
 # scheduled production check) ask for; a pull request's jobs ask for `<label>`, which an instance
@@ -36,6 +48,10 @@ here="$(cd "$(dirname "$0")/.." && pwd)"
 INSTANCE=default
 ARCH=
 GITLEAKS=
+PARALLEL=1
+# Where a job's container mounts its slot's cache volume: not under ~/.cache, which Docker would
+# create root-owned for the mount and Playwright then could not write.
+CACHE_DIR=/var/cache/sig-ci
 
 die() { echo "runner: $*" >&2; exit 1; }
 
@@ -63,6 +79,14 @@ select_instance() {
     any | deploy) ;;
     *) die "SIG_RUNNER_ROLE is any (pull requests and deploys) or deploy (deploys only), not '$ROLE'" ;;
   esac
+  CACHE_GB="${SIG_RUNNER_CACHE_GB:-20}"
+  [[ "$CACHE_GB" =~ ^(0|[1-9][0-9]{0,3})$ ]] \
+    || die "SIG_RUNNER_CACHE_GB is whole GiB of cargo cache on the host (0: none), not '$CACHE_GB'"
+  PARALLEL="${SIG_RUNNER_PARALLEL:-1}"
+  case "$PARALLEL" in
+    1 | 2) ;;
+    *) die "SIG_RUNNER_PARALLEL is 1 or 2 (a host runs at most two heavy jobs), not '$PARALLEL'" ;;
+  esac
 }
 
 unit() {
@@ -70,6 +94,10 @@ unit() {
   else echo "sig-ci-runner-$INSTANCE.service"; fi
 }
 prefix() { echo "$LABEL-$INSTANCE"; }
+# A slot's cache volume on the Docker host: slot 1 keeps the instance's plain name.
+volume() {
+  if [ "${1:-1}" = 1 ]; then echo "$(prefix)-cache"; else echo "$(prefix)-cache-$1"; fi
+}
 
 # GitHub's label for an architecture `docker info` reports.
 arch_label() {
@@ -81,11 +109,13 @@ arch_label() {
 }
 
 # The caps of a job's container on a host with $1 CPUs and $2 bytes of memory: 3 CPUs and 6 GiB,
-# or the host's CPUs and three quarters of its memory when that is less.
+# or the host's CPUs and three quarters of its memory when that is less, split between the
+# PARALLEL containers of the instance (at least one CPU each).
 caps() {
-  local cpus=3 mib
-  [ "$1" -ge 1 ] && [ "$1" -lt 3 ] && cpus="$1"
-  mib=$(($2 * 3 / 4 / 1048576))
+  local cpus=3 mib n=$(($1 / PARALLEL))
+  [ "$n" -ge 1 ] || n=1
+  [ "$n" -lt 3 ] && cpus="$n"
+  mib=$(($2 * 3 / 4 / PARALLEL / 1048576))
   [ "$mib" -gt 6144 ] && mib=6144
   echo "$cpus ${mib}m"
 }
@@ -159,12 +189,29 @@ build() {
     --build-arg "YARN_VERSION=$yarn" "${gl[@]}" "$here/ci/runner"
 }
 
-# One job: register a one-time runner, run it in a fresh container, then remove its
+# What a slot's container mounts for the host's cargo cache, and the env that tells a job so;
+# nothing when SIG_RUNNER_CACHE_GB is 0.
+cache_args() {
+  [ "$CACHE_GB" = 0 ] && return 0
+  printf '%s\n' -v "$(volume "$1"):$CACHE_DIR" -e "SIG_RUNNER_CACHE=$CACHE_DIR" \
+    -e "SIG_RUNNER_CACHE_GB=$CACHE_GB"
+}
+
+# Docker creates a new volume owned by root; the job runs as the image's runner user.
+prepare_cache() {
+  [ "$CACHE_GB" = 0 ] && return 0
+  docker run --rm --user root --entrypoint chown -v "$(volume "$1"):$CACHE_DIR" "$(image)" \
+    runner:runner "$CACHE_DIR"
+}
+
+# One job of slot $1: register a one-time runner, run it in a fresh container, then remove its
 # registration (a no-op when the runner already removed itself after its job).
 one() {
-  local name out id env
+  local slot="${1:-1}" name out id env
   name="$(prefix)-$(date -u +%Y%m%d%H%M%S)"
+  [ "$slot" = 1 ] || name="$name-$slot"
   mapfile -t args < <(jit_args "$name")
+  mapfile -t mounts < <(cache_args "$slot")
   out="$(gh api -X POST "repos/$REPO/actions/runners/generate-jitconfig" "${args[@]}")" \
     || { echo "runner: could not mint a JIT config" >&2; return 1; }
   id="$(jq -r .runner.id <<<"$out")"
@@ -173,20 +220,70 @@ one() {
   # CLI reads the file here, also for a remote Docker host.
   printf 'ACTIONS_RUNNER_INPUT_JITCONFIG=%s\n' "$(jq -r .encoded_jit_config <<<"$out")" >"$env"
   docker run --rm --name "$name" --hostname "$LABEL" --cpus "$CPUS" --memory "$MEMORY" \
-    --env-file "$env" "$(image)" ./run.sh || true
+    "${mounts[@]}" --env-file "$env" "$(image)" ./run.sh || true
   rm -f "$env"
   gh api -X DELETE "repos/$REPO/actions/runners/$id" >/dev/null 2>&1 || true
 }
 
+slot() {
+  local delay=5
+  prepare_cache "$1"
+  while :; do
+    if one "$1"; then delay=5; else delay=$((delay < 300 ? delay * 2 : 300)); fi
+    sleep "$delay"
+  done
+}
+
+# One slot runs in the foreground; with SIG_RUNNER_PARALLEL=2 each slot is a child, and a TERM or
+# INT stops both by pid while a running job's container finishes (systemd stops the whole unit).
 serve() {
   resolve_host
   docker image inspect "$(image)" >/dev/null 2>&1 || build
   probe_gitleaks
-  local delay=5
-  while :; do
-    if one; then delay=5; else delay=$((delay < 300 ? delay * 2 : 300)); fi
-    sleep "$delay"
+  [ "$PARALLEL" = 1 ] && { slot 1; return; }
+  local n pids=()
+  for n in $(seq 1 "$PARALLEL"); do slot "$n" & pids+=($!); done
+  trap 'kill "${pids[@]}" 2>/dev/null; exit 143' TERM INT
+  wait
+}
+
+# In a job's container: when the runner mounted the host's cache (SIG_RUNNER_CACHE), link the cargo
+# registry and git checkouts and the workspace's `target` into it and answer host=true in
+# GITHUB_OUTPUT, so the workflow skips actions/cache; elsewhere answer host=false and touch nothing.
+# `target` is one directory per job kind (rust, wasm, coverage, site: the actions/cache keys'
+# split) and toolchain; an older toolchain's directory of the kind is removed, and a cache over
+# SIG_RUNNER_CACHE_GB loses its build output (the registry stays) before the job builds.
+cache() {
+  local kind="${1:-}" root="${SIG_RUNNER_CACHE:-}" out="${GITHUB_OUTPUT:-/dev/stdout}"
+  local rust used max cargo d
+  [[ "$kind" =~ ^[a-z][a-z0-9]{0,15}$ ]] \
+    || die "a cache kind is lowercase letters and digits, not '$kind'"
+  if [ -z "$root" ]; then
+    echo "runner: no cache on this runner's host: actions/cache restores from GitHub" >&2
+    echo "host=false" >>"$out"; return 0
+  fi
+  [ -d "$root" ] && [ -w "$root" ] || die "SIG_RUNNER_CACHE=$root is not a writable directory"
+  rust="$(rust_version)"; [ -n "$rust" ] || die ".tool-versions pins no rust"
+  max="${SIG_RUNNER_CACHE_GB:-20}"
+  [[ "$max" =~ ^[1-9][0-9]{0,3}$ ]] || die "SIG_RUNNER_CACHE_GB is whole GiB, not '$max'"
+  used="$(du -sm "$root" | cut -f1)"
+  if [ "$used" -gt $((max * 1024)) ]; then
+    echo "runner: the host cache holds $used MiB, over $max GiB: its build output is cleared" >&2
+    rm -rf "$root/target"
+  fi
+  for d in "$root/target/$kind-"[0-9]*; do
+    [ "$d" = "$root/target/$kind-$rust" ] || rm -rf "$d"
   done
+  mkdir -p "$root/cargo/registry" "$root/cargo/git" "$root/target/$kind-$rust"
+  cargo="${CARGO_HOME:-$HOME/.cargo}"; mkdir -p "$cargo"
+  for d in registry git; do
+    [ -L "$cargo/$d" ] || rm -rf "${cargo:?}/$d"
+    ln -sfn "$root/cargo/$d" "$cargo/$d"
+  done
+  [ -L "$here/target" ] || rm -rf "${here:?}/target"
+  ln -sfn "$root/target/$kind-$rust" "$here/target"
+  echo "runner: cargo cache on this runner's host: $kind-$rust, $used MiB in all" >&2
+  echo "host=true" >>"$out"
 }
 
 install() {
@@ -205,7 +302,7 @@ After=network-online.target docker.service
 
 [Service]
 Environment=SIG_REPO=$REPO SIG_RUNNER_LABEL=$LABEL SIG_RUNNER_CPUS=$CPUS SIG_RUNNER_MEMORY=$MEMORY
-Environment=SIG_RUNNER_ROLE=$ROLE
+Environment=SIG_RUNNER_ROLE=$ROLE SIG_RUNNER_CACHE_GB=$CACHE_GB SIG_RUNNER_PARALLEL=$PARALLEL
 ExecStart=$here/scripts/runner.sh serve $INSTANCE
 Restart=always
 RestartSec=10
@@ -221,6 +318,7 @@ EOF
 status() {
   systemctl --user --no-pager status "$(unit)" 2>/dev/null | head -5 || true
   docker ps --filter "name=^$(prefix)-" --format '{{.Names}}\t{{.Status}}'
+  docker volume ls --filter "name=^$(prefix)-cache" --format '{{.Name}}'
   gh api "repos/$REPO/actions/runners" -q '.runners[]|[.name,.status,.busy]|@tsv'
 }
 
@@ -246,7 +344,25 @@ routing() {
   ' "$1"/*.yml
 }
 
+# Each workflow restores its cargo cache from GitHub only where the host-cache step answers
+# host=false: every actions/cache sits right below the `if:` on its answer, and as many
+# `scripts/runner.sh cache <kind>` steps as caches give one.
+cache_steps() {
+  awk '
+    FNR == 1 { if (prev_file != "") done(); prev_file = FILENAME; caches = 0; steps = 0; last = "" }
+    /uses: actions\/cache@/ {
+      caches++
+      if (last !~ /if: steps\.hostcache\.outputs\.host != .true./) { print "cache: " FILENAME ":" FNR; bad++ }
+    }
+    /run: bash scripts\/runner\.sh cache [a-z][a-z0-9]*$/ { steps++ }
+    { last = $0 }
+    function done() { if (caches != steps) { print "cache: " prev_file " has " caches " caches, " steps " steps"; bad++ } }
+    END { if (prev_file != "") done(); exit bad > 0 }
+  ' "$1"/*.yml
+}
+
 self_test() {
+  unset SIG_RUNNER_CACHE SIG_RUNNER_CACHE_GB SIG_RUNNER_PARALLEL
   local fail=0 t
   t="$(mktemp -d)"; trap 'rm -rf "$t"' RETURN
   ok() { echo "ok    $*"; }
@@ -357,6 +473,91 @@ self_test() {
       *) [ -z "$want" ] || bad "no gitleaks label after '${probe%|*}'" ;; esac
   done
   ok "the gitleaks label follows what the image's gitleaks answers on the Docker host"
+  # The host's cargo cache (I022). Its knobs are refused when malformed.
+  local v
+  for v in x -1 01 12345; do
+    (SIG_RUNNER_CACHE_GB="$v"; select_instance default) 2>/dev/null \
+      && bad "SIG_RUNNER_CACHE_GB=$v was accepted" || true
+  done
+  for v in 0 3 x; do
+    (SIG_RUNNER_PARALLEL="$v"; select_instance default) 2>/dev/null \
+      && bad "SIG_RUNNER_PARALLEL=$v was accepted" || true
+  done
+  ok "a malformed SIG_RUNNER_CACHE_GB or a SIG_RUNNER_PARALLEL other than 1 or 2 is refused"
+  # Two slots split the host's caps.
+  got="$(docker() { echo 'x86_64|8|16719253504'; }; SIG_RUNNER_PARALLEL=2
+    select_instance default; resolve_host; echo "$CPUS/$MEMORY")" || true
+  [ "$got" = 3/5979m ] && ok "two slots split the host's memory ($got each)" \
+    || bad "two slots on an 8-CPU, 16 GB host gave $got"
+  got="$(docker() { echo 'aarch64|2|4000000000'; }; SIG_RUNNER_PARALLEL=2
+    select_instance default; resolve_host; echo "$CPUS/$MEMORY")" || true
+  [ "$got" = 1/1430m ] && ok "two slots on a 2-CPU host get a CPU each" \
+    || bad "two slots on a 2-CPU, 4 GB host gave $got"
+  # A job's container mounts its slot's volume and is told where; SIG_RUNNER_CACHE_GB=0 mounts none.
+  local gh_stub='case "$*" in *POST*) echo "{\"runner\":{\"id\":7},\"encoded_jit_config\":\"e30=\"}" ;; esac'
+  local mount='-v sig-ci-default-cache:/var/cache/sig-ci -e SIG_RUNNER_CACHE=/var/cache/sig-ci'
+  got="$(gh() { eval "$gh_stub"; }; docker() { echo "docker $*"; }
+    select_instance default; ARCH=X64 CPUS=3 MEMORY=6g; one 1)" || true
+  case "$got" in *"--memory 6g $mount -e SIG_RUNNER_CACHE_GB=20 --env-file "*) ;;
+    *) bad "slot 1's container does not mount its cache: $got" ;; esac
+  case "$got" in *"--name sig-ci-default-"[0-9]*" --hostname"*) ;;
+    *) bad "slot 1's container is not named sig-ci-default-<time>: $got" ;; esac
+  got="$(gh() { eval "$gh_stub"; }; docker() { echo "docker $*"; }
+    SIG_RUNNER_PARALLEL=2 SIG_RUNNER_CACHE_GB=8
+    select_instance default; ARCH=X64 CPUS=3 MEMORY=6g; one 2)" || true
+  case "$got" in *"-v sig-ci-default-cache-2:/var/cache/sig-ci "*"SIG_RUNNER_CACHE_GB=8 "*) ;;
+    *) bad "slot 2's container does not mount its own cache: $got" ;; esac
+  case "$got" in *"--name sig-ci-default-"[0-9]*"-2 --hostname"*) ;;
+    *) bad "slot 2's container is not named sig-ci-default-<time>-2: $got" ;; esac
+  got="$(gh() { eval "$gh_stub"; }; docker() { echo "docker $*"; }; SIG_RUNNER_CACHE_GB=0
+    select_instance default; ARCH=X64 CPUS=3 MEMORY=6g; one 1; prepare_cache 1)" || true
+  case "$got" in *SIG_RUNNER_CACHE*|*" -v "*|*chown*) bad "SIG_RUNNER_CACHE_GB=0 still mounts: $got" ;;
+    *) ;; esac
+  got="$(docker() { echo "docker $*"; }; select_instance default; ARCH=X64; prepare_cache 2)" || true
+  case "$got" in
+    *"--user root --entrypoint chown -v sig-ci-default-cache-2:/var/cache/sig-ci "*" runner:runner /var/cache/sig-ci") ;;
+    *) bad "prepare_cache does not hand the volume to the runner user: $got" ;; esac
+  ok "a job's container mounts its slot's cache volume, and SIG_RUNNER_CACHE_GB=0 mounts none"
+  # In the job: off the runner nothing is linked and actions/cache runs; on it, registry, git and
+  # target link into the volume, an older toolchain of the kind goes and an over-cap cache loses
+  # its build output but keeps the registry.
+  local hc="$t/hc" ch="$t/cargo-home"
+  printf 'rust 1.2.3\n' >"$t/.tool-versions"
+  mkdir -p "$hc/target/rust-1.0.0" "$hc/target/wasm-1.2.3" "$ch/registry" "$t/target"
+  got="$(SIG_RUNNER_CACHE='' GITHUB_OUTPUT="$t/out" CARGO_HOME="$ch"; cache rust 2>/dev/null
+    cat "$t/out"; [ -L "$t/target" ] || [ -L "$ch/registry" ] && echo linked)" || true
+  [ "$got" = host=false ] && ok "off the runner the cache step answers host=false and links nothing" \
+    || bad "off the runner the cache step gave '$got'"
+  : >"$t/out"
+  got="$(SIG_RUNNER_CACHE="$hc" SIG_RUNNER_CACHE_GB=20 GITHUB_OUTPUT="$t/out" CARGO_HOME="$ch"
+    cache rust 2>/dev/null && cache rust 2>/dev/null; cat "$t/out"
+    readlink "$t/target" "$ch/registry" "$ch/git"; ls "$hc/target")" || true
+  [ "$got" = "$(printf '%s\n' host=true host=true "$hc/target/rust-1.2.3" "$hc/cargo/registry" \
+    "$hc/cargo/git" rust-1.2.3 wasm-1.2.3)" ] \
+    && ok "on the runner registry, git and target link into the host cache, twice alike" \
+    || bad "on the runner the cache step gave '$got'"
+  touch "$hc/cargo/registry/kept" "$hc/target/wasm-1.2.3/built"
+  got="$(du() { printf '2048\t%s\n' "$2"; }; SIG_RUNNER_CACHE="$hc" SIG_RUNNER_CACHE_GB=1
+    GITHUB_OUTPUT=/dev/null CARGO_HOME="$ch"; cache wasm 2>/dev/null
+    { ls "$hc/cargo/registry"; ls "$hc/target/wasm-1.2.3"; ls "$hc/target"; } | tr '\n' ' ')" \
+    || true
+  [ "$got" = "kept wasm-1.2.3 " ] \
+    && ok "a cache over SIG_RUNNER_CACHE_GB loses its build output and keeps the registry" \
+    || bad "an over-cap cache gave '$got'"
+  for v in Rust ../x '' rust-1; do
+    (SIG_RUNNER_CACHE="$hc" GITHUB_OUTPUT=/dev/null CARGO_HOME="$ch"; cache "$v") 2>/dev/null \
+      && bad "cache kind '$v' was taken" || true
+  done
+  (SIG_RUNNER_CACHE="$t/none" GITHUB_OUTPUT=/dev/null CARGO_HOME="$ch"; cache rust) 2>/dev/null \
+    && bad "a missing SIG_RUNNER_CACHE directory was taken" || true
+  ok "a malformed cache kind and a missing cache directory are refused"
+  # Every actions/cache of the workflows waits for the host-cache step's answer.
+  mkdir -p "$t/wfc"
+  printf '      - id: hostcache\n        run: bash scripts/runner.sh cache rust\n      - uses: actions/cache@v6\n' \
+    >"$t/wfc/c.yml"
+  cache_steps "$t/wfc" >/dev/null 2>&1 \
+    && bad "an actions/cache the host-cache answer does not skip passed" \
+    || ok "the cache-step check refuses an actions/cache that runs on the runner too"
   # The routing: every job asks for `<label>-deploy` on main and `<label>` elsewhere, and Privacy
   # asks for the gitleaks capability, not an architecture. A planted job routed the old way fails.
   # shellcheck disable=SC2016 # the ${{ }} is a planted workflow expression, not a shell one
@@ -374,6 +575,9 @@ self_test() {
     fi
   done
   [ $fail -eq 0 ] && ok "no workflow job bypasses the runner choice"
+  if cache_steps "$here/.github/workflows"; then
+    ok "every actions/cache of the workflows is skipped where the runner's host has the cache"
+  else bad "a workflow restores a GitHub cache on the runner too"; fi
   # setup-node's `cache: yarn` needs yarn before Node is installed; the image has none (hosted
   # runners do), so a job asking for it fails here (Verify production, 2026-12-16).
   local yarn_cache=0; for wf in "$here"/.github/workflows/*.yml; do
@@ -393,6 +597,7 @@ case "${1:-}" in
   install) select_instance "${2:-}"; install ;;
   status) select_instance "${2:-}"; status ;;
   uninstall) select_instance "${2:-}"; uninstall ;;
+  cache) cache "${2:-}" ;;
   --self-test) self_test ;;
   *) usage; exit 2 ;;
 esac
