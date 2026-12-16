@@ -1,0 +1,20 @@
+id: "I031"
+milestone: "M005"
+title: "sig makes its first public release, and the release check reads sig's own history"
+slug: "sig-makes-its-first-public-release"
+priority: "p2"
+profile: "implementation"
+objective: "majordomus doctor warns that 160 landed commits wait past v0.2.4-intelligent-agents, but that tag is a local one from the archived pre-import history: it is not in main's history and GitHub holds no tag of sig at all. Make sig's first public release from main (one tag pushed by name, never --tags, with notes derived from the merged pull requests), so the release check judges sig's own history, and report to Majordomus that the check reads a tag outside the trunk's history."
+why: "majordomus doctor, 2026-12-16: WARN clone release; git merge-base --is-ancestor shows the tag outside origin/main, and git ls-remote --tags origin lists none."
+scope:
+  - ".ai/repo"
+depends_on: []
+acceptance_criteria:
+  - "A tag of sig on main exists on GitHub with a release whose notes name every merged pull request"
+  - "majordomus doctor judges the release against that tag and reports no warning"
+  - "The check reading a tag outside the trunk is reported to Majordomus with its evidence"
+validation:
+  - "majordomus doctor"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-16"

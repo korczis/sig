@@ -1,0 +1,19 @@
+id: "I030"
+milestone: "M005"
+title: "The Open Graph renderer's early-exit path has a deterministic test"
+slug: "the-og-renderers-early-exit-path-has-a-deterministic-test"
+priority: "p3"
+profile: "implementation"
+objective: "PR #24 made scripts/og.mjs treat a renderer that exits before reading its input (EPIPE) by its exit status; the path ran in 0 of 300 local attempts. Inject the spawn so a test drives a renderer that exits early, refusing and accepting, and keep og.mjs at 100 percent."
+why: "A line no test runs is not covered code (owner order 2026-11-22); the branch was proven only on the loaded runner."
+scope:
+  - "scripts"
+depends_on: []
+acceptance_criteria:
+  - "A unit test drives the early-exit path with exit 0 and with a non-zero exit"
+  - "scripts/og.mjs stays at 100 percent line coverage"
+validation:
+  - "just site-check"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-16"

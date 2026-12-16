@@ -1,0 +1,21 @@
+id: "I034"
+milestone: "M004"
+title: "Every CI workflow and job has its own page"
+slug: "every-ci-workflow-and-job-has-its-own-page"
+priority: "p2"
+profile: "implementation"
+objective: "ci.yml, pages.yml and verify.yml and their jobs have no page: derive one per workflow with its triggers, jobs, needs, runs-on rule and timeouts, so the deploy chain (CI, Build, Deploy, Verify production) reads on the site."
+why: "Owner law (2026-12-14): every action has its own page; the deploy chain is the product's delivery and is explained nowhere on the page."
+scope:
+  - "site"
+  - "scripts"
+  - "e2e"
+depends_on: []
+acceptance_criteria:
+  - "One page per workflow listing its jobs, derived from .github/workflows"
+  - "Playwright loads every workflow page"
+validation:
+  - "just site-check"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-16"
