@@ -675,7 +675,9 @@ negative controls (a missing page, a broken link, a wrong canonical are refused)
 `site/src/webmcp.js` and `site/src/search.js`; CI requires every line and branch of each to run.
 In a real browser, `e2e/tests/routes.spec.ts` loads every route of `api/search.json` and
 requires its components mounted, its canonical address, JSON-LD and breadcrumb, WCAG 2.2 AA and
-no sideways scroll, at 1280 and 390 px and in the dark; `site.spec.ts`, `app.spec.ts`,
+no sideways scroll, at 1280 and 390 px and in the dark; `tap.spec.ts` refuses a link, button or
+input under 44x44 CSS px at 390 px on any page of the sitemap, but a link inside prose;
+`site.spec.ts`, `app.spec.ts`,
 `ask.spec.ts`, `landing.spec.ts`, `webmcp.spec.ts` and `api.spec.ts` check the shell and its
 menu, the Alpine theme, filters, search and tabs, the derived grid, cards and heatmap (a cell
 opens its feature's page), dark mode, the WebMCP tools registered with a fake
