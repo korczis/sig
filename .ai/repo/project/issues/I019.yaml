@@ -20,3 +20,18 @@ validation:
 evidence_required:
   - "acceptance"
 created_at: "2026-12-15"
+started_at: 2026-12-15T23:39:12Z
+started_event: sha256:b5b8e540ba274e00f0a4b586448bde8d0ee5d3c4f15388fd44848085c6a326b9
+updated_at: 2026-12-15T23:39:16Z
+verified_at: 2026-12-15T23:39:13Z
+verified_event: sha256:0581e26869a7b47122c31e903ab1a95f0ac816f713a2ac6416f36e3fd69eb3c2
+completed_at: 2026-12-15T23:39:16Z
+completed_event: sha256:91d6b6f031227f976cef278b6f6f5f05008db8e47ce97af3e1784519c260c57d
+evidence:
+  - covers: "acceptance"
+    type: ci
+    command: "curl https://korczis.github.io/sig/revision.txt; Pages run 49631104092"
+    result: "production serves d810923, which contains merge 1a6ad15ad1d8ea89e79832db9e4b9db245e7991f (PR #23); Pages run 49631104092 CI, build, deploy and Verify production green"
+    artifact: "https://korczis.github.io/sig/"
+    commit: 1a6ad15ad1d8ea89e79832db9e4b9db245e7991f
+    recorded_at: 2026-12-15T23:39:15Z
