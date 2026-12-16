@@ -239,6 +239,21 @@ export function entityCard(ctx, key, headingLevel = 'h3', withKind = true) {
   );
 }
 
+/**
+ * Rendered prose with every inline code span that names a project rule (`project.x`) linked to
+ * the rule's page, but on that page itself and inside a link already.
+ */
+export function linkRules(html, ctx) {
+  return html.replace(
+    /(?<!<a [^>]*>)<code class="[^"]*">(project\.[a-z0-9-]+)<\/code>/g,
+    (span, id) => {
+      const key = `rule:${id}`;
+      if (!ctx.site.entities.has(key) || ctx.site.entities.get(key).route === ctx.from) return span;
+      return el('a', { class: C.link, href: ctx.link(key) }, span);
+    },
+  );
+}
+
 const sectionTitle = (title, id) =>
   el('h2', { id, class: 'mb-4 text-2xl font-bold tracking-tight text-heading' }, esc(title));
 
@@ -263,7 +278,8 @@ export function section(ctx, spec, n) {
           class: `${C.lead} rounded-base border border-default border-s-4 border-s-brand ` +
             'bg-neutral-primary-soft p-5 shadow-xs',
         },
-        esc(spec.text),
+        // A lead that names entities (a rule id, an ADR) carries them as linked mentions.
+        spec.nodes ? rich(spec.nodes, ctx) : esc(spec.text),
       ),
     );
   }
@@ -272,7 +288,7 @@ export function section(ctx, spec, n) {
       el(
         'div',
         { class: 'max-w-none' },
-        markdown(spec.markdown, { href: (t) => ctx.resolve(t, spec.base) }),
+        linkRules(markdown(spec.markdown, { href: (t) => ctx.resolve(t, spec.base) }), ctx),
       ),
       'The record',
     );

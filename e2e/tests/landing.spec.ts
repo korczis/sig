@@ -221,8 +221,10 @@ test('dark mode toggles, is remembered, and redraws the heatmap', async ({ page 
 // What a reader's first visit downloads before any interaction: the page, its stylesheet, font
 // and scripts; never ECharts (1 MB), sig_core.wasm (850 kB) or the records, which load on use.
 // The bound is measured: about 520 kB uncompressed for the fixture's projects, about 560 kB with
-// the owner's live ones (GitHub Pages then compresses it further).
-const FIRST_LOAD_BYTES = 600_000;
+// the owner's live ones, and about 600 kB once the CI gates, rules, workflows and jobs got their
+// catalogues and the self-hosted runner its feature card (2026-12-16; GitHub Pages then
+// compresses it further).
+const FIRST_LOAD_BYTES = 625_000;
 
 test('the first load stays light; the heavy parts load when they are used', async ({ page }) => {
   const errors = consoleErrors(page);

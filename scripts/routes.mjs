@@ -2,11 +2,14 @@
 // else (rule project.every-entity-has-a-page, fleet.every-entity-has-a-page, issue I017). The
 // build (scripts/page.mjs) gives this module the data it already derived: api/features.json,
 // api/knowledge.json (this repository's public .ai layer at the commit), api/projects.json, the
-// intents of share/intents and the front matter of the records' files. It yields the landing, a
+// intents of share/intents, the front matter of the records' files and the CI model
+// (scripts/ci.mjs: the gates of .ai/repo/ci/gates.yaml and the workflows of .github/workflows,
+// each with its jobs; issues I032-I034). It yields the landing, a
 // catalogue per kind, a page per entity, and for each page its route, breadcrumbs, previous and
 // next, its sections as data-driven component specs (scripts/components.mjs renders them), its
 // search entry and its schema.org type (scripts/seo.mjs). A record of the knowledge layer that is
-// also a feature, a decision, a milestone or an issue is that entity's page, never a second one.
+// also a feature, a decision, a milestone, an issue or a project rule is that entity's page,
+// never a second one.
 //
 // One link function, link(from, to), writes every internal address: `to` is an entity key
 // (`issue:I017`), a route (`features/`, `` for the landing, with an optional #fragment) or an
@@ -90,6 +93,50 @@ export const KINDS = [
       '2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2',
   },
   {
+    kind: 'rule',
+    dir: 'rules',
+    label: 'Rule',
+    plural: 'Rules',
+    schema: 'TechArticle',
+    lead:
+      'The rules this repository writes for itself: what each requires, how severe a breach ' +
+      'is, what it depends on, and the gates that enforce it.',
+    icon: 'M12 4v16m-7 0h14M5 8h14M7 8l-3 7h6L7 8zm10 0-3 7h6l-3-7z',
+  },
+  {
+    kind: 'gate',
+    dir: 'gates',
+    label: 'Gate',
+    plural: 'CI gates',
+    schema: 'TechArticle',
+    lead:
+      'The checks a change must pass: what each refuses, the command that runs it, the job ' +
+      'that runs it and the rules it enforces, read from .ai/repo/ci/gates.yaml.',
+    icon: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z',
+  },
+  {
+    kind: 'workflow',
+    dir: 'workflows',
+    label: 'Workflow',
+    plural: 'CI workflows',
+    schema: 'TechArticle',
+    lead:
+      'The GitHub Actions workflows that test, build, deploy and verify SIG: what starts each ' +
+      'one and its jobs in the order they run.',
+    icon: 'M5 5h4v4H5zm10 0h4v4h-4zm-5 10h4v4h-4zM9 7h6M7 9v4h10V9m-5 4v2',
+  },
+  {
+    kind: 'job',
+    dir: 'jobs',
+    label: 'Job',
+    plural: 'CI jobs',
+    schema: 'TechArticle',
+    lead:
+      'Every job of every workflow: what it needs, where runs-on routes it (the self-hosted ' +
+      'runner or GitHub-hosted), its timeout, its steps and the gates it runs.',
+    icon: 'M6 4l14 8-14 8V4z',
+  },
+  {
     kind: 'record',
     dir: 'records',
     label: 'Record',
@@ -164,13 +211,18 @@ export function relative(from, to) {
   return hash === undefined ? target : `${target}#${hash}`;
 }
 
-/** Plain text with the plan's ids (I017, M004, ADR 0006) as entity mentions. */
+/** Plain text with the plan's ids (I017, M004, ADR 0006) and rule ids as entity mentions. */
 export function mentions(text, has) {
   const nodes = [];
-  const re = /\b(I\d{3}|M\d{3}|ADR (\d{4}))\b/g;
+  const re = /\b(I\d{3}|M\d{3}|ADR (\d{4})|(project\.[a-z0-9]+(?:-[a-z0-9]+)*))\b/g;
   let at = 0;
+  const kindOf = { I: 'issue', M: 'milestone' };
   for (const m of String(text).matchAll(re)) {
-    const key = m[2] ? `adr:adr-${m[2]}` : `${m[1][0] === 'I' ? 'issue' : 'milestone'}:${m[1]}`;
+    const key = m[2]
+      ? `adr:adr-${m[2]}`
+      : m[3]
+        ? `rule:${m[3]}`
+        : `${kindOf[m[1][0]]}:${m[1]}`;
     if (!has(key)) continue;
     if (m.index > at) nodes.push({ text: text.slice(at, m.index) });
     nodes.push({ key, text: m[0] });
@@ -205,9 +257,18 @@ export function evidence(m) {
 }
 const sourceUrl = (path, commit) => `${SOURCE}/blob/${commit}/${path}`;
 
+/** Whether `text` names the id `id` as a whole word (`project.a` is not `project.ab`). */
+export function names(text, id) {
+  const quoted = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(^|[^\\w.-])${quoted}(?![\\w-])`).test(String(text));
+}
+
+const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+
 /** The pages of the site, the entity index and the one link function. */
 export function site(data) {
   const { features, knowledge, projects, intents = [], fronts = {} } = data;
+  const ci = data.ci ?? { source: '', gates: [], classes: [], workflows: [] };
   const commit = knowledge.commit;
   const entities = new Map();
   const add = (e) => {
@@ -313,6 +374,78 @@ export function site(data) {
     });
   }
 
+  // Project rules: the rule records of the public layer, each keyed by its id without version.
+  for (const r of records.filter((x) => x.kind === 'rule')) {
+    const [id, version] = r.id.split('@');
+    const front = fronts[r.path] ?? {};
+    add({
+      kind: 'rule',
+      id,
+      title: r.title,
+      short: id,
+      source: r.path,
+      description: describe(r.summary || r.title, `A project rule ${OF_SIG}`),
+      text: `${id} ${r.title} ${front.statement ?? ''}`,
+      badges: [
+        ...(front.class ? [{ badge: front.class, tone: 'brand' }] : []),
+        ...(front.status ? [{ badge: front.status, tone: 'gray' }] : []),
+      ],
+      rule: { id, version: version ?? null },
+      record: r,
+      front,
+    });
+  }
+
+  // The CI model: a page per gate, per workflow and per job of each workflow.
+  for (const g of ci.gates) {
+    add({
+      kind: 'gate',
+      id: g.id,
+      title: `The ${g.id} gate`,
+      short: g.id,
+      source: `${ci.source}#L${g.line}`,
+      description: describe(capital(g.summary), `A CI gate ${OF_SIG}`),
+      text: `${g.id} ${g.runs} ${g.summary} ${g.note}`,
+      badges: [
+        { badge: g.at_finish ? 'at finish' : `job: ${g.job}`, tone: 'brand' },
+        ...(g.network ? [{ badge: 'network', tone: 'gray' }] : []),
+      ],
+      gate: g,
+    });
+  }
+  for (const wf of ci.workflows) {
+    const file = wf.file.split('/').at(-1);
+    add({
+      kind: 'workflow',
+      id: wf.id,
+      title: `The ${wf.name} workflow`,
+      short: file,
+      source: wf.file,
+      description: describe(wf.about, `The ${wf.name} workflow (${file}) ${OF_SIG}`),
+      text: `${file} ${wf.name} ${wf.about} ${wf.triggers.map((t) => t.event).join(' ')}`,
+      badges: wf.triggers.map((t) => ({ badge: t.event, tone: 'gray' })),
+      workflow: wf,
+    });
+    for (const j of wf.jobs) {
+      add({
+        kind: 'job',
+        id: `${wf.id}.${j.id}`,
+        title: `${j.name}: the ${j.id} job of ${file}`,
+        short: j.id,
+        source: `${wf.file}#L${j.line}`,
+        description: describe(j.about, `The ${j.id} job (${j.name}) of ${file} ${OF_SIG}`),
+        text: `${j.id} ${j.name} ${j.about} ${j.steps.join(' ')}`,
+        badges: [
+          ...(j.runner ? [{ badge: j.runner.kind, tone: 'brand' }] : []),
+          ...(j.uses ? [{ badge: 'calls a workflow', tone: 'brand' }] : []),
+          ...(j.timeout_minutes ? [{ badge: `${j.timeout_minutes} min`, tone: 'gray' }] : []),
+        ],
+        job: j,
+        workflow: wf,
+      });
+    }
+  }
+
   // Every other record of the public layer: its own page.
   for (const r of records) {
     if ([...entities.values()].some((e) => e.source === r.path)) continue;
@@ -362,12 +495,22 @@ export function site(data) {
   // What each kind's page says, now that every entity exists and can be linked.
   const all = [...entities.values()];
   const ofKind = (kind) => all.filter((e) => e.kind === kind);
-  const ruleKey = (name) => {
-    const rule = all.find(
-      (e) => e.kind === 'record' && e.record.kind === 'rule' && e.record.id.split('@')[0] === name,
-    );
-    return rule ? { key: rule.key } : { code: name };
+  // A CI file's prose marks code with backticks: each span is code, the rest is mentions.
+  const spans = (text) => {
+    const parts = text.split('`');
+    if (parts.length % 2 === 0) return mentions(text, has);
+    return parts.flatMap((p, i) => (i % 2 ? [{ code: p }] : mentions(p, has)));
   };
+  const lead = (text) => ({ component: 'lead', text, nodes: spans(text) });
+  const ruleKey = (name) => (has(`rule:${name}`) ? { key: `rule:${name}` } : { code: name });
+  // The workflow whose jobs gates.yaml names: the one a pull request starts.
+  const ciFlow = ci.workflows.find((w) => w.triggers.some((t) => t.event === 'pull_request'));
+  const jobOf = (g) => (ciFlow && g.job ? `job:${ciFlow.id}.${g.job}` : null);
+  // A gate enforces a rule that its summary or the comment above it names, or that names it.
+  const enforces = (g, rule) =>
+    names(`${g.summary} ${g.note}`, rule.id) || rule.record.text.includes(`gate \`${g.id}\``);
+  const workflowOf = (uses) =>
+    ci.workflows.find((w) => uses && uses.replace(/^\.\//, '') === w.file) ?? null;
   const refs = (kind, ids) =>
     list(ids).map((id) => (has(`${kind}:${id}`) ? { key: `${kind}:${id}` } : { code: id }));
   const entityList = (title, keys) => ({ component: 'entities', title, keys });
@@ -489,6 +632,204 @@ export function site(data) {
             .map((f) => f.key),
         ),
       );
+    } else if (e.kind === 'rule') {
+      const { rule, front, record: r } = e;
+      const xm = front['x-majordomus'];
+      const deps = list(front.depends_on).map((d) => ruleKey(String(d).split('@')[0]));
+      e.facts = [
+        { label: 'Id', value: [{ code: rule.version ? `${rule.id}@${rule.version}` : rule.id }] },
+        { label: 'Class', value: stated(front.class, { badge: front.class, tone: 'brand' }) },
+        { label: 'Status', value: stated(front.status, { badge: front.status, tone: 'gray' }) },
+        {
+          label: 'Validator',
+          value: xm
+            ? [{ code: String(xm.validator ?? 'x-majordomus') }]
+            : [{ text: 'none: its gates and its reviewers enforce it' }],
+        },
+        { label: 'Depends on', value: or(deps) },
+        { label: 'Record', value: [{ url: sourceUrl(r.path, commit), text: r.path }] },
+      ];
+      e.sections = [
+        ...(front.statement ? [{ component: 'lead', text: front.statement }] : []),
+        entityList(
+          'Gates that enforce it',
+          ofKind('gate')
+            .filter((g) => enforces(g.gate, e))
+            .map((g) => g.key),
+        ),
+        entityList(
+          'Rules that depend on it',
+          ofKind('rule')
+            .filter((x) => list(x.front.depends_on).some((d) => String(d).split('@')[0] === e.id))
+            .map((x) => x.key),
+        ),
+        entityList(
+          'Features that rest on it',
+          ofKind('feature')
+            .filter((f) => list(f.front.rules).includes(e.id))
+            .map((f) => f.key),
+        ),
+        { component: 'prose', markdown: r.text, base: r.path },
+      ];
+    } else if (e.kind === 'gate') {
+      const g = e.gate;
+      const job = jobOf(g);
+      const tested = g.id.replace(/-self-test$/, '');
+      const tests = tested === g.id ? null : `gate:${tested}`;
+      const selfTest = `gate:${g.id}-self-test`;
+      e.facts = [
+        {
+          label: 'Runs in',
+          value: g.at_finish
+            ? [{ code: 'majordomus finish --outcome completed' }]
+            : job && has(job)
+              ? [{ key: job }]
+              : [{ code: String(g.job) }],
+        },
+        { label: 'Command', value: [{ code: g.runs }] },
+        ...(tests && has(tests) ? [{ label: 'Tests the gate', value: [{ key: tests }] }] : []),
+        ...(has(selfTest) ? [{ label: 'Its self-test', value: [{ key: selfTest }] }] : []),
+        { label: 'Selected by', value: or(code(g.classes)) },
+        ...(g.network ? [{ label: 'Network', value: [{ text: 'reads production' }] }] : []),
+        {
+          label: 'Record',
+          value: [{ url: sourceUrl(e.source, commit), text: `${ci.source}, line ${g.line}` }],
+        },
+      ];
+      e.sections = [
+        lead(`What must hold: ${g.summary}`),
+        ...(g.note ? [{ component: 'list', title: 'Why', items: [spans(g.note)] }] : []),
+        entityList(
+          'Rules it enforces',
+          ofKind('rule')
+            .filter((r) => enforces(g, r))
+            .map((r) => r.key),
+        ),
+        entityList(
+          'Features it holds on every surface',
+          ofKind('feature')
+            .filter((f) =>
+              Object.values(f.feature.cells).some((c) =>
+                String(c.evidence ?? '').startsWith(`${ci.source}:${g.line}`),
+              ),
+            )
+            .map((f) => f.key),
+        ),
+      ];
+    } else if (e.kind === 'workflow') {
+      const wf = e.workflow;
+      const jobKey = (id) => `job:${wf.id}.${id}`;
+      const callers = ofKind('job').filter((j) => workflowOf(j.job.uses) === wf);
+      e.facts = [
+        { label: 'File', value: [{ url: sourceUrl(wf.file, commit), text: wf.file }] },
+        { label: 'Started by', value: or(code(wf.triggers.map((t) => t.event))) },
+        { label: 'Jobs', value: [{ text: String(wf.jobs.length) }] },
+        { label: 'Called by', value: or(callers.map((j) => ({ key: j.key }))) },
+      ];
+      e.sections = [
+        ...(wf.about ? [lead(wf.about)] : []),
+        {
+          component: 'list',
+          title: 'What starts it',
+          items: wf.triggers.map((t) => [
+            { code: t.event },
+            ...(t.detail.length ? [{ text: ': ' }, ...code(t.detail)] : []),
+          ]),
+        },
+        {
+          component: 'list',
+          title: 'Its jobs, in the order their needs give',
+          items: wf.jobs.map((j) => [
+            { key: jobKey(j.id), text: j.name },
+            ...(j.needs.length
+              ? [
+                  { text: ' runs after ' },
+                  ...j.needs.flatMap((n, i) => [
+                    ...(i ? [{ text: ' and ' }] : []),
+                    { key: jobKey(n), text: wf.jobs.find((x) => x.id === n).name },
+                  ]),
+                ]
+              : [{ text: ' runs first' }]),
+          ]),
+        },
+        ...(wf.jobs_note
+          ? [
+              {
+                component: 'list',
+                title: 'Where its jobs run',
+                items: [spans(wf.jobs_note)],
+              },
+            ]
+          : []),
+        entityList(
+          'Its jobs',
+          wf.jobs.map((j) => jobKey(j.id)),
+        ),
+      ];
+    } else if (e.kind === 'job') {
+      const { job: j, workflow: wf } = e;
+      const calls = workflowOf(j.uses);
+      const minutes = j.timeout_minutes;
+      e.facts = [
+        { label: 'Workflow', value: [{ key: `workflow:${wf.id}` }] },
+        { label: 'Needs', value: or(j.needs.map((n) => ({ key: `job:${wf.id}.${n}` }))) },
+        {
+          label: 'Runs on',
+          value: j.runner
+            ? [{ badge: j.runner.kind, tone: 'brand' }, ...code(j.runner.labels)]
+            : [{ text: 'where the jobs of the workflow it calls run' }],
+        },
+        {
+          label: 'Timeout',
+          value: [{ text: minutes ? `${minutes} minutes` : "GitHub's default, 360 minutes" }],
+        },
+        ...(j.uses
+          ? [
+              {
+                label: 'Calls',
+                value: [calls ? { key: `workflow:${calls.id}` } : { code: j.uses }],
+              },
+            ]
+          : []),
+        { label: 'Steps', value: [{ text: String(j.steps.length) }] },
+      ];
+      const why = (key, title) =>
+        j.notes[key] ? [{ component: 'list', title, items: [spans(j.notes[key])] }] : [];
+      e.sections = [
+        ...(j.about ? [lead(j.about)] : []),
+        ...(j.runner
+          ? [
+              {
+                component: 'list',
+                title: 'Where it runs',
+                items: [mentions(j.runner.text, has), [{ code: j.runs_on }]],
+              },
+            ]
+          : []),
+        ...why('runs-on', 'Why it runs there'),
+        ...why('timeout-minutes', 'Why its timeout'),
+        entityList(
+          'Gates it runs',
+          ciFlow === wf
+            ? ofKind('gate')
+                .filter((g) => !g.gate.at_finish && g.gate.job === j.id)
+                .map((g) => g.key)
+            : [],
+        ),
+        entityList(
+          'Jobs that need it',
+          wf.jobs.filter((x) => x.needs.includes(j.id)).map((x) => `job:${wf.id}.${x.id}`),
+        ),
+        // A job that calls a workflow has no steps of its own: the called workflow's jobs run.
+        calls
+          ? entityList(
+              'The jobs it runs',
+              calls.jobs.map((x) => `job:${calls.id}.${x.id}`),
+            )
+          : j.uses
+            ? { component: 'list', title: 'The workflow it calls', items: [[{ code: j.uses }]] }
+            : { component: 'list', title: 'Its steps', items: j.steps.map((st) => [{ text: st }]) },
+      ];
     } else if (e.kind === 'record') {
       const { record: r, front } = e;
       e.facts = [
@@ -524,6 +865,8 @@ export function site(data) {
     milestone: (a, b) => a.order - b.order,
     feature: () => 0,
     project: () => 0,
+    gate: () => 0,
+    job: () => 0,
   };
   const pages = [];
   const landing = {
@@ -647,4 +990,45 @@ export function sitemap(s) {
 /** robots.txt: everything may be crawled; the sitemap says what there is. */
 export function robots() {
   return `User-agent: *\nAllow: /\n\nSitemap: ${SITE}sitemap.xml\n`;
+}
+
+/**
+ * api/ci.json: the CI model as the pages show it (issues I032-I034): every gate, project rule,
+ * workflow and job, each with the address of its page and the relations the pages derive.
+ */
+export function ciIndex(s) {
+  const of = (kind) => [...s.entities.values()].filter((e) => e.kind === kind);
+  const page = (e) => `${SITE}${e.route}`;
+  const ids = (e, title) =>
+    e.sections.find((x) => x.title === title).keys.map((k) => s.entities.get(k).id);
+  return {
+    schema: 'sig/ci/v1',
+    commit: s.commit,
+    gates: of('gate').map((e) => {
+      const { line, ...g } = e.gate;
+      return { ...g, rules: ids(e, 'Rules it enforces'), page: page(e) };
+    }),
+    rules: of('rule').map((e) => ({
+      id: e.id,
+      version: e.rule.version,
+      title: e.title,
+      class: e.front.class ?? null,
+      statement: e.front.statement ?? null,
+      depends_on: (e.front.depends_on ?? []).map(String),
+      gates: ids(e, 'Gates that enforce it'),
+      page: page(e),
+    })),
+    workflows: of('workflow').map((e) => {
+      const { jobs_note: note, jobs, ...wf } = e.workflow;
+      return {
+        ...wf,
+        runs_on: note,
+        page: page(e),
+        jobs: jobs.map(({ line, notes, ...j }) => ({
+          ...j,
+          page: page(s.entities.get(`job:${wf.id}.${j.id}`)),
+        })),
+      };
+    }),
+  };
 }

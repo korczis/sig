@@ -46,7 +46,7 @@ const edit = (dir, file, change) =>
 const addLink = (href) => (html) => html.replace('</main>', `<a href="${href}">planted</a></main>`);
 
 test('the built site passes: one page per route, every internal link resolves', () => {
-  assert.deepEqual(check(BUILT), { pages: 25, findings: [] });
+  assert.deepEqual(check(BUILT), { pages: 41, findings: [] });
   assert.equal(routeOf('issues/i001/index.html'), 'issues/i001/');
   assert.equal(routeOf('index.html'), '');
   assert.equal(routeOf('404.html'), '404.html');
@@ -82,6 +82,38 @@ test('a missing page, a page in no route, and an orphan are refused', () => {
   });
   assert.ok(stray.includes('stray/index.html: a page in no route of api/search.json'));
   assert.ok(stray.includes('stray/index.html: no other page links to it'));
+});
+
+test('a gate, rule, workflow or job without its page is refused (I032-I034)', () => {
+  const pageless = defect((dir) => {
+    for (const r of ['gates/lonely', 'rules/project-beta', 'workflows/pages', 'jobs/ci-hosted'])
+      rmSync(join(dir, r), { recursive: true });
+  });
+  for (const f of [
+    'api/ci.json: the gate lonely has no page',
+    'api/ci.json: the rule project.beta has no page',
+    'api/ci.json: the workflow pages has no page',
+    'api/ci.json: the job hosted has no page',
+    'api/knowledge.json: the rule project.beta has no page',
+  ])
+    assert.ok(pageless.includes(f), `${f}\n${pageless.join('\n')}`);
+  // An entry whose page is off the site, and a rule record the CI model left out.
+  const foreign = defect((dir) => {
+    edit(dir, 'api/ci.json', (text) => {
+      const ci = JSON.parse(text);
+      ci.gates[0].page = 'https://example.com/gates/checks/';
+      return JSON.stringify(ci);
+    });
+    edit(dir, 'api/knowledge.json', (text) => {
+      const k = JSON.parse(text);
+      k.records.push({ ...k.records.find((r) => r.kind === 'rule'), id: 'project.extra@1' });
+      return JSON.stringify(k);
+    });
+  });
+  assert.deepEqual(foreign.sort(), [
+    'api/ci.json: the gate checks has no page',
+    'api/knowledge.json: the rule project.extra@1 has no page',
+  ]);
 });
 
 test('a broken link, a missing fragment, or one out of the site is refused', () => {
@@ -172,7 +204,7 @@ test('the command line passes, lists every finding, or says how to use it', () =
   let out = sink();
   let err = sink();
   assert.equal(main([BUILT], out, err), 0);
-  assert.equal(out.text, 'links: 25 pages, one per route, every internal link resolves\n');
+  assert.equal(out.text, 'links: 41 pages, one per route, every internal link resolves\n');
   const dir = join(mkdtempSync(join(tmpdir(), 'sig-links-')), '_site');
   cpSync(BUILT, dir, { recursive: true });
   rmSync(join(dir, 'assets', 'app.js'));
@@ -180,7 +212,7 @@ test('the command line passes, lists every finding, or says how to use it', () =
   assert.equal(main([dir], sink(), err), 1);
   assert.match(
     err.text,
-    /^links: 25 finding\(s\) over 25 pages:\n  404.html: assets\/app.js names nothing\n/,
+    /^links: 41 finding\(s\) over 41 pages:\n  404.html: assets\/app.js names nothing\n/,
   );
   err = sink();
   assert.equal(main([], sink(), err), 2);

@@ -5,7 +5,8 @@
 // writes every page scripts/routes.mjs derives: the landing (site/landing.html), a catalogue per
 // kind and a page per entity, each inside the one shell site/layout.html (the Pro marketing
 // navbar and footer) with its head from scripts/seo.mjs, plus 404.html, og/<name>.png for every
-// page (scripts/og.mjs), sitemap.xml, robots.txt, llms.txt and api/search.json, all from the same
+// page (scripts/og.mjs), sitemap.xml, robots.txt, llms.txt, api/search.json and api/ci.json (the
+// CI model of scripts/ci.mjs: gates, project rules, workflows and jobs), all from the same
 // routes. Static markup carries every fact; site/src/*.js only adds behaviour. Every value is
 // escaped, and a link is kept only when it is https. A placeholder a template names and this file
 // does not fill, or the reverse, is refused. Node only, no dependency.
@@ -24,14 +25,18 @@ import {
   icon,
   navLinks,
   notFoundPage,
+  rich,
 } from './components.mjs';
 import { esc, inline } from './markdown.mjs';
+import { readCi } from './ci.mjs';
 import { writeCards } from './og.mjs';
 import {
   KINDS,
   SITE,
   SOURCE,
+  ciIndex,
   fileOf,
+  mentions,
   relative,
   robots,
   searchIndex,
@@ -173,6 +178,7 @@ function featureCard(ctx, f, columns, commit) {
   });
   const tags = f.tags.map((t) => el('span', { class: C.muted }, esc(`#${t}`)));
   const record = `${SOURCE}/blob/${commit}/${f.path}`;
+  const has = (key) => ctx.site.entities.has(key);
   const article = [
     el(
       'div',
@@ -184,7 +190,8 @@ function featureCard(ctx, f, columns, commit) {
       { id: `${id}-title`, class: C.h3 },
       el('a', { class: HEADING_LINK, href: ctx.link(`feature:${f.id}`) }, esc(f.short_title)),
     ),
-    el('p', { class: `mb-4 ${C.body}` }, esc(f.headline)),
+    // A decision, issue or rule its headline names links to its page.
+    el('p', { class: `mb-4 ${C.body}` }, rich(mentions(f.headline, has), ctx)),
     el(
       'ul',
       {
@@ -406,6 +413,7 @@ export function data(siteDir, root = HERE) {
       file: `share/intents/${f}`,
       data: parse(fs.readFileSync(path.join(dir, f), 'utf8'), `share/intents/${f}`),
     }));
+  d.ci = readCi(root);
   d.fronts = {};
   const paths = [
     ...d.knowledge.records.map((r) => r.path),
@@ -617,6 +625,8 @@ export function build(siteDir, commit, root = HERE, renderer = 'rsvg-convert') {
   fs.writeFileSync(path.join(siteDir, 'llms.txt'), llms(d, s));
   const index = { schema: 'sig/search/v1', commit, pages: searchIndex(s) };
   fs.writeFileSync(path.join(siteDir, 'api', 'search.json'), `${JSON.stringify(index, null, 2)}\n`);
+  const ci = `${JSON.stringify(ciIndex(s), null, 2)}\n`;
+  fs.writeFileSync(path.join(siteDir, 'api', 'ci.json'), ci);
   return s;
 }
 
@@ -633,7 +643,7 @@ export function main(argv, err = process.stderr, renderer = undefined) {
     const s = build(args[0], args[1], root, renderer);
     err.write(
       `page: ${s.pages.length} pages (${s.entities.size} entities), their cards, ` +
-        'sitemap.xml, robots.txt, llms.txt and api/search.json\n',
+        'sitemap.xml, robots.txt, llms.txt, api/search.json and api/ci.json\n',
     );
     return 0;
   } catch (e) {

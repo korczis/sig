@@ -80,6 +80,15 @@ test('data reads the api/ files, the intents and the fronts that exist', () => {
     [['share/intents/alpha.beta.yaml', 'alpha.beta']],
   );
   assert.equal(read.fronts['.ai/repo/adrs/0001-a.md'].status, 'accepted');
+  // The CI model: the gates and the workflows of the planted root, not its README.
+  assert.deepEqual(
+    read.ci.gates.map((g) => g.id),
+    ['checks', 'checks-self-test', 'lonely', 'shipped'],
+  );
+  assert.deepEqual(
+    read.ci.workflows.map((w) => w.file),
+    ['.github/workflows/ci.yml', '.github/workflows/pages.yml'],
+  );
   assert.equal(
     '.ai/repo/adrs/0002-b.md' in read.fronts,
     false,
@@ -119,7 +128,12 @@ test("the landing's values: every card, bar, option, row and question from the d
   const v = landingValues(d, s, context(s, page(''), d));
   assert.deepEqual(
     [v.record_count, v.feature_count, v.page_count, v.surface_count, v.gap_count],
-    ['12', '2', String(s.pages.length - 1), '3', '3'],
+    ['13', '2', String(s.pages.length - 1), '3', '3'],
+  );
+  // A feature card's headline links the decision and the issue it names.
+  assert.match(
+    v.features,
+    /owed as <a class="[^"]*" href="issues\/i001\/">I001<\/a> decides \(<a [^>]*>ADR 0001<\/a>\)<\/p>/,
   );
   assert.equal(v.matrix_height, String(2 * 32 + 110));
   assert.match(v.surface_bars, /tested<\/span><span class="text-body">1 of 2<\/span>.*width: 50%/s);
@@ -206,7 +220,8 @@ test('build writes every page, card and derived file; main reports and refuses b
   const { root, dir } = plant();
   let err = sink();
   assert.equal(main([dir, COMMIT, '--root', root], err), 0, err.text);
-  assert.match(err.text, /^page: 25 pages \(16 entities\), their cards, sitemap.xml/);
+  assert.match(err.text, /^page: 41 pages \(28 entities\), their cards, sitemap.xml/);
+  assert.match(err.text, /api\/search.json and api\/ci.json\n$/);
   for (const f of [
     'index.html',
     'issues/i001/index.html',
@@ -217,12 +232,23 @@ test('build writes every page, card and derived file; main reports and refuses b
     'robots.txt',
     'llms.txt',
     'api/search.json',
+    'api/ci.json',
+    'gates/checks/index.html',
+    'rules/project-alpha/index.html',
+    'workflows/ci/index.html',
+    'jobs/ci-build/index.html',
   ]) {
     assert.ok(existsSync(join(dir, f)), f);
   }
+  const ci = JSON.parse(readFileSync(join(dir, 'api', 'ci.json'), 'utf8'));
+  assert.equal(ci.schema, 'sig/ci/v1');
+  assert.deepEqual(
+    ci.workflows.map((w) => w.jobs.length),
+    [2, 3],
+  );
   const index = JSON.parse(readFileSync(join(dir, 'api', 'search.json'), 'utf8'));
   assert.equal(index.schema, 'sig/search/v1');
-  assert.equal(index.pages.length, 24);
+  assert.equal(index.pages.length, 40);
   assert.doesNotMatch(readFileSync(join(dir, 'index.html'), 'utf8'), /\{\{[a-z_]+\}\}/);
   err = sink();
   assert.equal(main([dir, 'HEAD', '--root', root], err), 1);

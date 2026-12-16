@@ -40,6 +40,12 @@
       "title": "Name the commit the page was built from",
       "path": "/api/health.json",
       "inputSchema": { "$ref": "openapi.json#/components/schemas/NoInput" }
+    },
+    {
+      "name": "get_ci",
+      "title": "Read SIG's CI model: its gates, project rules, workflows and jobs, and the self-hosted runner each job runs on",
+      "path": "/api/ci.json",
+      "inputSchema": { "$ref": "openapi.json#/components/schemas/NoInput" }
     }
   ]
 }

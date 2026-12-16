@@ -7,11 +7,14 @@
 //   - an internal href or src of any page names a file that does not exist, or a #fragment
 //     (but #top) that the target page has no id for;
 //   - a page has no canonical address, or not its own, or its og:image is not a 1200x630 PNG of
-//     the site, or its JSON-LD does not parse.
+//     the site, or its JSON-LD does not parse;
+//   - a gate, project rule, workflow or job of api/ci.json, or a rule record of
+//     api/knowledge.json, has no page (issues I032-I034).
 // Node only, no dependency.
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { anchor } from './markdown.mjs';
 import { pngSize } from './og.mjs';
 import { SITE } from './routes.mjs';
 
@@ -98,6 +101,24 @@ export function check(dir) {
   for (const file of html.keys()) {
     if (file !== 'index.html' && file !== '404.html' && !linked.has(file))
       findings.push(`${file}: no other page links to it`);
+  }
+
+  // Every entity of the CI model, and every rule of the knowledge layer, has its page.
+  const read = (f) => JSON.parse(fs.readFileSync(path.join(dir, 'api', f), 'utf8'));
+  const ci = read('ci.json');
+  const entries = [
+    ...ci.gates.map((g) => ['gate', g]),
+    ...ci.rules.map((r) => ['rule', r]),
+    ...ci.workflows.flatMap((w) => [['workflow', w], ...w.jobs.map((j) => ['job', j])]),
+  ];
+  for (const [kind, e] of entries) {
+    const route = e.page.startsWith(SITE) ? e.page.slice(SITE.length) : null;
+    if (route === null || !html.has(pageOf(route)))
+      findings.push(`api/ci.json: the ${kind} ${e.id} has no page`);
+  }
+  for (const r of read('knowledge.json').records.filter((x) => x.kind === 'rule')) {
+    const route = `rules/${anchor(r.id.split('@')[0])}/`;
+    if (!html.has(pageOf(route))) findings.push(`api/knowledge.json: the rule ${r.id} has no page`);
   }
   return { pages: files.length, findings };
 }

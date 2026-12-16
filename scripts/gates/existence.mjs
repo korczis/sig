@@ -141,10 +141,19 @@ function runners(t) {
     .map((m) => m[1])
     .filter((f) => t.has(f));
   const e2e = t.files.filter((f) => /^e2e\/tests\/.+\.ts$/.test(f));
+  // A gate that runs `<script> --self-test` runs the script's own tests (scripts/runner.sh).
+  const selfTests = (g) =>
+    [...g.text.matchAll(/(scripts\/\S+)\s+--self-test/g)].map((m) => m[1]).filter(t.has);
   return [
     { id: 'cargo', when: /cargo (test|llvm-cov)/, files: [...rustTests, ...rustUnits] },
     { id: 'wasm', when: /scripts\/wasm\.sh/, files: wasmChecks },
     { id: 'playwright', when: /site-check|yarn test|playwright/, files: e2e },
+    {
+      id: 'self-test',
+      when: /--self-test/,
+      files: [...new Set(gates(t).flatMap(selfTests))],
+      of: selfTests,
+    },
   ];
 }
 
@@ -182,7 +191,8 @@ function gates(t) {
 }
 
 export const JUDGES = {
-  // A test that a runner runs names the feature (an argument list "<sub>" counts for `sig <sub>`).
+  // A test that a runner runs names the feature (an argument list "<sub>" counts for `sig <sub>`);
+  // a gate's `--self-test` of a script is a runner of that script.
   tested: (t, f) =>
     testEvidence(
       t,
@@ -201,7 +211,7 @@ export const JUDGES = {
       if (f.terms.some((x) => g.text.toLowerCase().includes(x.toLowerCase())))
         return `${GATES}:${g.line}`;
       for (const r of all.filter((x) => x.when.test(g.text))) {
-        const hit = testEvidence(t, r.files, f.terms);
+        const hit = testEvidence(t, r.of ? r.of(g) : r.files, f.terms);
         if (hit) return `${GATES}:${g.line} (gate ${g.id} runs ${hit})`;
       }
     }

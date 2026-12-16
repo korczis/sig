@@ -10,6 +10,11 @@ Playwright checks of the site `scripts/site.sh` builds, at 1280 px and 390 px in
   catalogue's Alpine filter), WCAG 2.2 AA, no sideways scroll and no console error. It also
   requires the routes to be `sitemap.xml` and `robots.txt` to name it, one title and description
   per page, an entity page's mentions and neighbours linked, and `404.html` to link home.
+- `tests/ci.spec.ts` loads the page of every gate, project rule, workflow and job of
+  `api/ci.json` (its h1, facts, rules and jobs), follows the landing to the CI gates catalogue
+  and a gate's page, its job, its self-test, a job's reason to run on the self-hosted runner and
+  the decision behind it, a workflow's jobs in needs order, a rule id in a record to its rule's
+  page, and the landing's self-hosted runner card to ADR 0007.
 - `tests/site.spec.ts`: the commit it names (`revision.txt`, `api/health.json`, the footer link),
   the landing's sections, the Pro marketing navbar collapsing under `lg` into Flowbite's collapse
   and opening and closing again at 390 px, the Explore dropdown, the sitemap footer, the
