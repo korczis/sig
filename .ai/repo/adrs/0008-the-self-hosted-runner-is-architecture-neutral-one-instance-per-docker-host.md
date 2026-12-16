@@ -47,7 +47,11 @@ arm64 job would have restored x86_64 build output.
 - A container is capped at 3 CPUs and 6 GiB, or at the Docker host's CPUs and three quarters of
   its memory when that is less; `SIG_RUNNER_CPUS` and `SIG_RUNNER_MEMORY` win.
 - `ci/runner/Dockerfile` builds for the architecture of the daemon that builds it: the base
-  image is multi-arch, and rustup and the Node.js download follow `uname -m`.
+  image is multi-arch, and rustup and the Node.js download follow `uname -m`. It carries the
+  Node of `.node-version`, the one yarn the workflows install and the privacy job's gitleaks at its
+  pinned version and per-architecture checksum (I025, I026): a job on the runner sets up no Node
+  and downloads nothing, and a hosted runner still runs `actions/setup-node` and fetches gitleaks.
+  `scripts/runner.sh build` reads those pins from the repository and tags the image with them.
 - Every cargo cache key names `runner.arch`. The privacy job pins one gitleaks SHA-256 per
   architecture, from the release's checksums file, and picks it by `RUNNER_ARCH`.
 - Both runners carry the label `sig-ci`, so every job may run on either; a job that must run
