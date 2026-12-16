@@ -43,6 +43,12 @@ const CLASS = {
   th: 'px-4 py-3 text-start font-medium text-heading',
   td: 'px-4 py-3 align-top',
   a: 'font-medium text-fg-brand underline-offset-2 hover:underline',
+  // A link in a table cell is the cell's whole target, not a word of prose: 44x44 CSS px at
+  // every width (issue I028). Its padding reaches into the cell's and its negative margin gives
+  // it back, so the row keeps the height of its text.
+  cellA:
+    'inline-flex min-h-11 min-w-11 items-center -my-3 py-3 font-medium text-fg-brand ' +
+    'underline-offset-2 hover:underline',
   hr: 'my-8 border-default',
 };
 
@@ -59,7 +65,7 @@ function spans(text) {
 }
 
 /** Inline Markdown: links (whose label may hold code) first, then code spans and emphasis. */
-export function inline(text, href = () => null) {
+export function inline(text, href = () => null, a = CLASS.a) {
   let out = '';
   let rest = String(text);
   const link = /\[([^\]]+)\]\(([^)\s]+)\)/;
@@ -67,7 +73,7 @@ export function inline(text, href = () => null) {
     out += spans(rest.slice(0, m.index));
     const target = href(m[2]);
     const label = spans(m[1]);
-    out += target ? `<a class="${CLASS.a}" href="${esc(target)}">${label}</a>` : label;
+    out += target ? `<a class="${a}" href="${esc(target)}">${label}</a>` : label;
     rest = rest.slice(m.index + m[0].length);
   }
   return out + spans(rest);
@@ -112,9 +118,10 @@ const cells = (row) =>
 
 function table(lines, href) {
   const [head, , ...rows] = lines;
-  const th = cells(head).map((c) => `<th scope="col" class="${CLASS.th}">${inline(c, href)}</th>`);
+  const cell = (c) => inline(c, href, CLASS.cellA);
+  const th = cells(head).map((c) => `<th scope="col" class="${CLASS.th}">${cell(c)}</th>`);
   const body = rows.map((r) => {
-    const td = cells(r).map((c) => `<td class="${CLASS.td}">${inline(c, href)}</td>`);
+    const td = cells(r).map((c) => `<td class="${CLASS.td}">${cell(c)}</td>`);
     return `<tr class="border-b border-default">${td.join('')}</tr>`;
   });
   return (

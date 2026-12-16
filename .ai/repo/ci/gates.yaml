@@ -34,7 +34,7 @@ gates:
   - id: runner-self-test
     job: gates
     runs: bash scripts/runner.sh --self-test
-    summary: the runner image is tagged by its pins and its Docker host's architecture, a JIT request names every label a job asks for (X64 or ARM64 from docker info), an unknown architecture and an unreachable daemon are refused, an instance reads its env file and has its own unit and names, a missing Rust pin is refused, and no workflow job is pinned past the runs-on expression
+    summary: the runner image is tagged by its pins and its Docker host's architecture, a JIT request names every label a job asks for (X64 or ARM64 from docker info, sig-ci-deploy on every runner, sig-ci off the deploy role, gitleaks only where the image's gitleaks answers the pin), an unknown role is refused, every self-hosted job routes main to the deploy label, an unknown architecture and an unreachable daemon are refused, an instance reads its env file and has its own unit and names, build hands docker the Rust, Playwright, Node, yarn and gitleaks pins and refuses a missing Rust, Node or gitleaks pin and two yarn versions, no workflow job is pinned past the runs-on expression, and none asks setup-node for a yarn cache
   - id: delivery-self-test
     job: gates
     runs: bash scripts/gates/delivery.sh --self-test

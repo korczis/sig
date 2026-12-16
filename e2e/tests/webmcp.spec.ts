@@ -212,6 +212,7 @@ test('every line of assets/tools.js and assets/webmcp.js runs', async ({ page },
       ['list_projects', { text: 'zzqxv', supervised: true, pages: false }],
       ['list_projects', { supervised: false, pages: true }],
       ['get_health', undefined],
+      ['get_ci', {}],
       ['search_site', { query: 'issue', kind: 'Issue', limit: 2 }],
       ['search_site', { query: 'zzqxv' }],
       ['search_site', { query: '' }],
@@ -226,16 +227,20 @@ test('every line of assets/tools.js and assets/webmcp.js runs', async ({ page },
       calls,
     );
     expect(results.map((r: Result) => Boolean(r.isError))).toEqual([
-      ...Array(10).fill(false),
+      ...Array(11).fill(false),
       ...Array(6).fill(true),
     ]);
-    const found = results[8].structuredContent;
+    // get_ci serves api/ci.json: the gates, rules, workflows and jobs with their pages.
+    const ci = results[8].structuredContent;
+    expect(ci.schema).toBe('sig/ci/v1');
+    expect(ci.gates.map((g: { id: string }) => g.id)).toContain('runner-self-test');
+    const found = results[9].structuredContent;
     expect(found.pages.length).toBe(2);
     for (const p of found.pages) {
       expect(p.kind).toBe('Issue');
       expect(p.url).toBe(new URL(p.path, page.url()).href);
     }
-    expect(results[9].structuredContent.pages).toEqual([]);
+    expect(results[10].structuredContent.pages).toEqual([]);
     const listed = await page.evaluate(() => (window as any).sigTools.list());
     expect(listed.map((t: { name: string }) => t.name)).toEqual(
       catalogue.tools.map((t: { name: string }) => t.name),

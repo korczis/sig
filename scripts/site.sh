@@ -16,9 +16,14 @@
 #   api/mcp.json        the tools of the local MCP server, read from its source
 #                       crates/sig-cli/src/mcp/mod.rs (scripts/mcp.mjs build)
 #   api/search.json     every page of the site (scripts/page.mjs, from scripts/routes.mjs)
+#   api/ci.json         the CI model: gates, project rules, workflows and jobs (scripts/page.mjs,
+#                       from scripts/ci.mjs and scripts/routes.mjs)
 # scripts/page.mjs then renders every page scripts/routes.mjs derives (the landing, a catalogue per
-# kind, a page per public entity, 404.html) in the shell site/layout.html, with og/<name>.png for
-# each (rsvg-convert, scripts/og.mjs), sitemap.xml, robots.txt and llms.txt from the same routes;
+# kind, a page per public entity, 404.html) in the shell site/layout.html, among them a page per CI
+# gate, project rule, workflow and job of the CI model scripts/ci.mjs reads (api/ci.json), each job
+# naming the self-hosted runner or the GitHub-hosted one its runs-on routes it to, with
+# og/<name>.png for each (rsvg-convert, scripts/og.mjs), sitemap.xml, robots.txt and llms.txt from
+# the same routes;
 # scripts/api.mjs refuses a build whose api/ files and documented paths differ, scripts/mcp.mjs
 # one whose api/mcp.json, landing or llms.txt lists other tools than the MCP server's source, and
 # scripts/links.mjs one with a missing page, an orphan, a broken internal link, or a page without

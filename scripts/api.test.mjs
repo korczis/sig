@@ -230,6 +230,7 @@ test('the command line derives api/webmcp.json from this repository', () => {
   const tools = JSON.parse(out.text).tools;
   const names = [
     'know_search', 'know_ask', 'list_features', 'list_projects', 'search_site', 'get_health',
+    'get_ci',
   ];
   assert.deepEqual(tools.map((t) => t.name), names);
   assert.ok(tools.every((t) => !JSON.stringify(t).includes('$ref')), 'every $ref is resolved');

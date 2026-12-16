@@ -65,5 +65,13 @@ pull request's workflow says, so code from a fork must never reach it.
 - `scripts/runner.sh --self-test` proves the image tag, the JIT request's labels, the refusal of
   a missing Rust pin, and that no workflow job is pinned to `ubuntu-latest` past the expression;
   the CI's gates job runs it.
+- A deploy does not wait behind pull-request CI (I027; on 2026-12-16 the deploy of 4534551
+  waited 30 minutes while the only runner ran PR #31's jobs). On main a job asks for
+  `<label>-deploy`, which every runner carries; a pull request's job asks for `<label>`, which an
+  instance with `SIG_RUNNER_ROLE=deploy` does not carry. Such an instance is a slot no pull
+  request can take, and when it is down the other runners still take the deploy. A label rather
+  than a second repository variable: removing the runner still needs only
+  `gh variable delete SIG_RUNNER`. The self-test proves the labels of both roles and refuses a
+  workflow job that does not route main to the deploy label.
 - Removing the runner: `scripts/runner.sh uninstall` on the host, then
   `gh variable delete SIG_RUNNER`.
