@@ -50,7 +50,7 @@ the records, not typed (see [the documents](#the-documents)):
   [Knowledge base](.ai/repo/features/knowledge-base.md),
   [Evidence](.ai/repo/features/evidence-and-record.md),
   [Intent run](.ai/repo/features/slack-proposal-run.md).
-- **22 gates** ([gates.yaml](.ai/repo/ci/gates.yaml)), and the plan: 18 of 23 issues done over 5
+- **22 gates** ([gates.yaml](.ai/repo/ci/gates.yaml)), and the plan: 18 of 24 issues done over 5
   milestones.
 <!-- derived:end glance -->
 
@@ -499,7 +499,7 @@ flowchart LR
 | [`privacy`](scripts/gates/privacy.sh) | CI job `privacy`, `pre-push` hook (`--pre-push`) | `bash scripts/gates/privacy.sh` | no secret in any commit GitHub holds (CI's clone, every ref) or this checkout would add (HEAD and origin's branches); the pre-push hook scans what a push sends (rule project.no-private-data-public) |
 | [`privacy-self-test`](scripts/gates/privacy.sh) | CI job `privacy` | `bash scripts/gates/privacy.sh --self-test` | the privacy gate passes beside a leaking branch never pushed, refuses a leak at HEAD, a push of that branch and a push of unrelated history, in a temporary repository |
 | [`delivery`](scripts/gates/delivery.sh) | CI job `gates` | `bash scripts/gates/delivery.sh` | every plan issue whose status is DONE reads as merged, released or deployed in `majordomus plan delivery --at HEAD`, unless scripts/gates/delivery-baseline.json lists it, which may only shrink |
-| [`runner-self-test`](scripts/runner.sh) | CI job `gates` | `bash scripts/runner.sh --self-test` | the runner image is tagged by its pins, a JIT request names every label a job asks for, a missing Rust pin is refused, and no workflow job is pinned past the runs-on expression |
+| [`runner-self-test`](scripts/runner.sh) | CI job `gates` | `bash scripts/runner.sh --self-test` | the runner image is tagged by its pins and its Docker host's architecture, a JIT request names every label a job asks for (X64 or ARM64 from docker info), an unknown architecture and an unreachable daemon are refused, an instance reads its env file and has its own unit and names, a missing Rust pin is refused, and no workflow job is pinned past the runs-on expression |
 | [`delivery-self-test`](scripts/gates/delivery.sh) | CI job `gates` | `bash scripts/gates/delivery.sh --self-test` | the delivery gate refuses a DONE issue no merge names, a listed issue that is proven, an unknown id and a grown baseline, against a stub majordomus |
 | [`ci-runs-once`](scripts/gates/ci-runs-once.py) | CI job `gates` | `python3 scripts/gates/ci-runs-once.py --worktree .` | no workflow that triggers on pull_request also runs on push to a branch other than main |
 | [`ci-runs-once-self-test`](scripts/gates/ci-runs-once.py) | CI job `gates` | `python3 scripts/gates/ci-runs-once.py --self-test` | the check refuses branches-ignore, an unfiltered push and feature patterns, and admits trunk, tags and an exempt line |
@@ -717,7 +717,7 @@ from [`.ai/repo/project/`](.ai/repo/project/):
 
 <!-- derived:begin plan -->
 <!-- Derived by scripts/readme.mjs from .ai/repo/project/milestones, .ai/repo/project/issues; edit the data, then run `just readme`. -->
-23 issues over 5 milestones: 18 done, 0 active, 5 ready, 0 blocked; the next ready issue is I019, An
+24 issues over 5 milestones: 18 done, 0 active, 6 ready, 0 blocked; the next ready issue is I019, An
 evidence line names the domain of every repository it names.
 
 | Milestone | Outcome | Progress | Status |
@@ -726,7 +726,7 @@ evidence line names the domain of every repository it names.
 | [M002](.ai/repo/project/milestones/M002.yaml) | The .ai layers become SIG's knowledge base | `██████████` 3/3 | done |
 | [M003](.ai/repo/project/milestones/M003.yaml) | SIG answers with evidence | `██████████` 3/3 | done |
 | [M004](.ai/repo/project/milestones/M004.yaml) | Every surface: MCP, API and the page | `██████░░░░` 5/8 | active |
-| [M005](.ai/repo/project/milestones/M005.yaml) | Debt converges to zero and stays there | `███████░░░` 4/6 | active |
+| [M005](.ai/repo/project/milestones/M005.yaml) | Debt converges to zero and stays there | `██████░░░░` 4/7 | active |
 
 ```mermaid
 flowchart TB
@@ -762,6 +762,7 @@ flowchart TB
     I016["I016 sig mcp serves dev<br/>federation, evidence and the<br/>intent run"]
     I019["I019 An evidence line names<br/>the domain of every<br/>repository it names"]
     I022["I022 The self-hosted runner<br/>builds Rust from a cache on<br/>its own host"]
+    I024["I024 The self-hosted runner<br/>runs on an arm64 host beside<br/>the x86_64 one"]
   end
   I001 --> I002
   I001 --> I003
@@ -795,7 +796,7 @@ flowchart TB
   classDef blocked fill:#f3f4f6,stroke:#6b7280,color:#374151,stroke-dasharray:4 3
   classDef planned fill:#f3f4f6,stroke:#6b7280,color:#374151
   class I001,I002,I003,I004,I005,I006,I007,I008,I009,I010,I011,I012,I013,I014,I015,I016,I017,I018 done
-  class I019,I020,I021,I022,I023 ready
+  class I019,I020,I021,I022,I023,I024 ready
 ```
 
 <details><summary>Every issue, its status and what it waits for</summary>
@@ -825,6 +826,7 @@ flowchart TB
 | [I021](.ai/repo/project/issues/I021.yaml) | M004 | The SIG page and Markdown stay modern under a site-audit and a Markdown gate | ready | I017 |
 | [I022](.ai/repo/project/issues/I022.yaml) | M005 | The self-hosted runner builds Rust from a cache on its own host | ready | none |
 | [I023](.ai/repo/project/issues/I023.yaml) | M004 | The landing and the API name every MCP tool sig mcp serves | ready | none |
+| [I024](.ai/repo/project/issues/I024.yaml) | M005 | The self-hosted runner runs on an arm64 host beside the x86_64 one | ready | none |
 
 </details>
 <!-- derived:end plan -->

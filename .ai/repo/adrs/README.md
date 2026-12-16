@@ -32,4 +32,5 @@ the index when a decision is added or its status changes):
 | [0003](0003-sig-moves-to-github-with-a-fresh-history-and-github-pages.md) | SIG moves to GitHub with a fresh history; GitHub Pages is the deploy target; GitLab is made private and archived | accepted | 2026-12-11 |
 | [0006](0006-sig-is-the-owner-s-receptionist-answering-from-the-ai-layers.md) | SIG is the owner's receptionist, answering from the .ai layers; the OSINT application moves to its own repository | accepted | 2026-12-11 |
 | [0007](0007-trusted-ci-and-deploys-run-on-a-self-hosted-runner-one-container-per-job.md) | Trusted CI and deploys run on a self-hosted runner, one fresh container per job | accepted | 2026-12-15 |
+| [0008](0008-the-self-hosted-runner-is-architecture-neutral-one-instance-per-docker-host.md) | The self-hosted runner is architecture-neutral, one instance per Docker host | accepted | 2026-12-15 |
 <!-- derived:end adrs -->
