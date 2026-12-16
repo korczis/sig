@@ -196,6 +196,46 @@ fn setup_creates_the_home_once_and_check_reads_every_capability() {
         ]
     );
     assert_eq!(out["domains"], json!(["client", "personal", "public"]));
+    // ADR 0009: the example's authority holds, its Delegation is live, and no host function acts
+    let auth = &out["authority"];
+    assert_eq!(auth["persona"], "Owner Name");
+    assert_eq!(auth["capabilities"], 3);
+    assert_eq!(
+        auth["delegations"],
+        json!([{"id": "example.slack-post", "capability": "slack.post", "state": "live"}])
+    );
+    let effects: Vec<&str> = auth["host_functions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|f| f["effect"].as_str().unwrap())
+        .collect();
+    assert_eq!(effects.len(), 8);
+    assert!(
+        effects.iter().all(|e| *e == "read" || *e == "draft"),
+        "{effects:?}"
+    );
+    // a Delegation without an expiry, or towards a domain its facts may not reach, is refused
+    // by name before anything else is checked
+    h.edit_config("max_per_day: 3, expires: \"2099-12-31\"", "max_per_day: 3");
+    let (code, _, err) = h.sig(&["check"], &[]);
+    assert_eq!(code, 2);
+    assert!(
+        err.contains("authority_refused: delegation \"example.slack-post\": expires_missing"),
+        "{err}"
+    );
+    h.edit_config("max_per_day: 3", "max_per_day: 3, expires: \"2099-12-31\"");
+    h.edit_config(
+        "slack.post, domain: client,",
+        "slack.post, domain: personal,",
+    );
+    let (code, _, err) = h.sig(&["check"], &[]);
+    assert_eq!(code, 2);
+    assert!(err.contains("flow_widened"), "{err}");
+    h.edit_config(
+        "slack.post, domain: personal,",
+        "slack.post, domain: client,",
+    );
 
     // a tampered server is refused before it could run
     std::fs::write(&h.fakes.algoglyph, "#!/bin/sh\nexit 0\n").unwrap();

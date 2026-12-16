@@ -23,6 +23,10 @@ pub struct Config {
     /// The knowledge base (`sig know`): which roots to read and each repository's domain.
     #[serde(default)]
     pub knowledge: Knowledge,
+    /// The owner's authority (ADR 0009): the Persona, the Capabilities, the Delegations, the
+    /// revocation list and the counterpart rules, judged by `sig check`.
+    #[serde(default)]
+    pub authority: sig_core::authority::Authority,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]

@@ -13,6 +13,7 @@ scope:
   - "scripts/wasm-check.mjs"
   - ".ai/repo/features"
   - "README.md"
+  - "site/landing.html"
 depends_on: []
 acceptance_criteria:
   - "Unit tests refuse a Delegation without an expiry or id, one naming an unknown Capability, one whose scope widens a domain flow, one used as an output of the owner audience, and an unknown key; an unknown counterpart resolves to public"
