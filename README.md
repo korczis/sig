@@ -51,7 +51,7 @@ the records, not typed (see [the documents](#the-documents)):
   [Self-hosted runner](.ai/repo/features/self-hosted-runner.md),
   [Evidence](.ai/repo/features/evidence-and-record.md),
   [Intent run](.ai/repo/features/slack-proposal-run.md).
-- **28 gates** ([gates.yaml](.ai/repo/ci/gates.yaml)), and the plan: 20 of 26 issues done over 5
+- **28 gates** ([gates.yaml](.ai/repo/ci/gates.yaml)), and the plan: 20 of 37 issues done over 5
   milestones.
 <!-- derived:end glance -->
 
@@ -781,7 +781,7 @@ from [`.ai/repo/project/`](.ai/repo/project/):
 
 <!-- derived:begin plan -->
 <!-- Derived by scripts/readme.mjs from .ai/repo/project/milestones, .ai/repo/project/issues; edit the data, then run `just readme`. -->
-26 issues over 5 milestones: 20 done, 0 active, 6 ready, 0 blocked; the next ready issue is I020,
+37 issues over 5 milestones: 20 done, 0 active, 17 ready, 0 blocked; the next ready issue is I020,
 The SIG page enforces its information architecture at build time.
 
 | Milestone | Outcome | Progress | Status |
@@ -789,8 +789,8 @@ The SIG page enforces its information architecture at build time.
 | [M001](.ai/repo/project/milestones/M001.yaml) | SIG alone is on the trunk, deployed and verified | `██████████` 3/3 | done |
 | [M002](.ai/repo/project/milestones/M002.yaml) | The .ai layers become SIG's knowledge base | `██████████` 3/3 | done |
 | [M003](.ai/repo/project/milestones/M003.yaml) | SIG answers with evidence | `██████████` 3/3 | done |
-| [M004](.ai/repo/project/milestones/M004.yaml) | Every surface: MCP, API and the page | `███████░░░` 6/9 | active |
-| [M005](.ai/repo/project/milestones/M005.yaml) | Debt converges to zero and stays there | `██████░░░░` 5/8 | active |
+| [M004](.ai/repo/project/milestones/M004.yaml) | Every surface: MCP, API and the page | `████░░░░░░` 6/14 | active |
+| [M005](.ai/repo/project/milestones/M005.yaml) | Debt converges to zero and stays there | `████░░░░░░` 5/14 | active |
 
 ```mermaid
 flowchart TB
@@ -818,6 +818,11 @@ flowchart TB
     I020["I020 The SIG page enforces<br/>its information architecture<br/>at build time"]
     I021["I021 The SIG page and<br/>Markdown stay modern under a<br/>site-audit and a Markdown<br/>gate"]
     I023["I023 The landing and the API<br/>name every MCP tool sig mcp<br/>serves"]
+    I028["I028 Every link on the<br/>record pages is a 44 px tap<br/>target at 390 px"]
+    I032["I032 Every CI gate has its<br/>own page"]
+    I033["I033 Every project rule has<br/>its own page"]
+    I034["I034 Every CI workflow and<br/>job has its own page"]
+    I035["I035 The self-hosted runner<br/>is a feature on the page and<br/>in the existence matrix"]
     I037["I037 Pull-request CI runs<br/>the site-audit and Markdown<br/>gates the deploy runs"]
   end
   subgraph M005["M005 Debt converges to zero and stays<br/>there"]
@@ -828,6 +833,12 @@ flowchart TB
     I019["I019 An evidence line names<br/>the domain of every<br/>repository it names"]
     I022["I022 The self-hosted runner<br/>builds Rust from a cache on<br/>its own host"]
     I024["I024 The self-hosted runner<br/>runs on an arm64 host beside<br/>the x86_64 one"]
+    I025["I025 The runner image<br/>carries gitleaks, so Privacy<br/>needs no download at job<br/>time"]
+    I026["I026 The runner image<br/>carries the pinned Node, so<br/>a job sets up no Node on the<br/>runner"]
+    I027["I027 A deploy's jobs go<br/>ahead of pull-request CI on<br/>the self-hosted runner"]
+    I029["I029 sig-cli's coverage<br/>floor rises to 75 percent"]
+    I030["I030 The Open Graph<br/>renderer's early-exit path<br/>has a deterministic test"]
+    I031["I031 sig makes its first<br/>public release, and the<br/>release check reads sig's<br/>own history"]
     I036["I036 Privacy runs on any<br/>runner where gitleaks runs,<br/>not only on x86_64"]
   end
   I001 --> I002
@@ -862,7 +873,7 @@ flowchart TB
   classDef blocked fill:#f3f4f6,stroke:#6b7280,color:#374151,stroke-dasharray:4 3
   classDef planned fill:#f3f4f6,stroke:#6b7280,color:#374151
   class I001,I002,I003,I004,I005,I006,I007,I008,I009,I010,I011,I012,I013,I014,I015,I016,I017,I018,I019,I023 done
-  class I020,I021,I022,I024,I036,I037 ready
+  class I020,I021,I022,I024,I025,I026,I027,I028,I029,I030,I031,I032,I033,I034,I035,I036,I037 ready
 ```
 
 <details><summary>Every issue, its status and what it waits for</summary>
@@ -893,6 +904,17 @@ flowchart TB
 | [I022](.ai/repo/project/issues/I022.yaml) | M005 | The self-hosted runner builds Rust from a cache on its own host | ready | none |
 | [I023](.ai/repo/project/issues/I023.yaml) | M004 | The landing and the API name every MCP tool sig mcp serves | done | none |
 | [I024](.ai/repo/project/issues/I024.yaml) | M005 | The self-hosted runner runs on an arm64 host beside the x86_64 one | ready | none |
+| [I025](.ai/repo/project/issues/I025.yaml) | M005 | The runner image carries gitleaks, so Privacy needs no download at job time | ready | none |
+| [I026](.ai/repo/project/issues/I026.yaml) | M005 | The runner image carries the pinned Node, so a job sets up no Node on the runner | ready | none |
+| [I027](.ai/repo/project/issues/I027.yaml) | M005 | A deploy's jobs go ahead of pull-request CI on the self-hosted runner | ready | none |
+| [I028](.ai/repo/project/issues/I028.yaml) | M004 | Every link on the record pages is a 44 px tap target at 390 px | ready | none |
+| [I029](.ai/repo/project/issues/I029.yaml) | M005 | sig-cli's coverage floor rises to 75 percent | ready | none |
+| [I030](.ai/repo/project/issues/I030.yaml) | M005 | The Open Graph renderer's early-exit path has a deterministic test | ready | none |
+| [I031](.ai/repo/project/issues/I031.yaml) | M005 | sig makes its first public release, and the release check reads sig's own history | ready | none |
+| [I032](.ai/repo/project/issues/I032.yaml) | M004 | Every CI gate has its own page | ready | none |
+| [I033](.ai/repo/project/issues/I033.yaml) | M004 | Every project rule has its own page | ready | none |
+| [I034](.ai/repo/project/issues/I034.yaml) | M004 | Every CI workflow and job has its own page | ready | none |
+| [I035](.ai/repo/project/issues/I035.yaml) | M004 | The self-hosted runner is a feature on the page and in the existence matrix | ready | none |
 | [I036](.ai/repo/project/issues/I036.yaml) | M005 | Privacy runs on any runner where gitleaks runs, not only on x86_64 | ready | none |
 | [I037](.ai/repo/project/issues/I037.yaml) | M004 | Pull-request CI runs the site-audit and Markdown gates the deploy runs | ready | none |
 

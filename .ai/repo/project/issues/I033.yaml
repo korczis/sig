@@ -1,0 +1,21 @@
+id: "I033"
+milestone: "M004"
+title: "Every project rule has its own page"
+slug: "every-project-rule-has-its-own-page"
+priority: "p2"
+profile: "implementation"
+objective: "The rules under .ai/repo/rules/project/ have no page: give each one a route derived from its file (statement, severity, validator, dependencies, the gates that enforce it), linked wherever a rule id is mentioned."
+why: "Owner law (2026-12-14): every entity a product's data holds has its own derived, linked page."
+scope:
+  - "site"
+  - "scripts"
+  - "e2e"
+depends_on: []
+acceptance_criteria:
+  - "One page per project rule, derived from the rule file, and a mention of a rule id links to it"
+  - "Playwright loads every rule page"
+validation:
+  - "just site-check"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-16"

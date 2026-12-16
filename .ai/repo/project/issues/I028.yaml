@@ -1,0 +1,21 @@
+id: "I028"
+milestone: "M004"
+title: "Every link on the record pages is a 44 px tap target at 390 px"
+slug: "every-link-on-the-record-pages-is-a-44-px-tap-target"
+priority: "p1"
+profile: "implementation"
+objective: "The site-audit of production on 2026-12-16 failed responsive.tap-targets: the ADR numbers on /records/adrs-readme/ are 33-36 x 17 px links. Give table links in rendered records a 44 px target, and add a Playwright check that walks every page at 390 px and refuses a non-inline link under 44 px."
+why: "Owner bar (2026-12-15): mobile first with 44 px tap targets; the audit's only failure on production."
+scope:
+  - "site"
+  - "scripts"
+  - "e2e"
+depends_on: []
+acceptance_criteria:
+  - "The site-audit of production passes responsive.tap-targets"
+  - "A Playwright test refuses a planted 17 px table link and passes the build"
+validation:
+  - "just site-check"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-16"

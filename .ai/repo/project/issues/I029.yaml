@@ -1,0 +1,20 @@
+id: "I029"
+milestone: "M005"
+title: "sig-cli's coverage floor rises to 75 percent"
+slug: "sig-clis-coverage-floor-rises-to-75-percent"
+priority: "p2"
+profile: "implementation"
+objective: "sig-cli's floor in scripts/gates/coverage-baseline.json is 59.9 percent on a hosted runner, where the end-to-end runs skip. Cover the modules that only the end-to-end tests reach with unit tests and raise the floor to at least 75."
+why: "Owner order (fix pre-existing problems to zero): a quarter of sig-cli's lines run in no CI test."
+scope:
+  - "crates/sig-cli"
+  - "scripts/gates/coverage-baseline.json"
+depends_on: []
+acceptance_criteria:
+  - "The coverage job measures sig-cli at 75 percent or more on a hosted runner and the floor records it"
+  - "No test is skipped to reach it"
+validation:
+  - "just verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-16"
