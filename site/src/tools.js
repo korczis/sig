@@ -3,10 +3,11 @@
 // registers them with the browser's agent and publishes them on window.sigTools. A tool the
 // catalogue names and this file does not implement, or the reverse, is refused (webmcp.js check),
 // so the two cannot drift. Every tool only reads what the page already computes in the browser:
-// the knowledge records through sig_core.wasm (core.js), the static API files and the site's
-// routes (api/search.json, ranked by search.js as the navbar's search ranks them). Every page
-// of the site registers them; on the landing, the status line #webmcp-status says whether this
-// browser has WebMCP. Every line runs in e2e/tests/webmcp.spec.ts.
+// the knowledge records through sig_core.wasm (core.js), the static API files (the CI model of
+// api/ci.json among them) and the site's routes (api/search.json, ranked by search.js as the
+// navbar's search ranks them). Every page of the site registers them; on the landing, the status
+// line #webmcp-status says whether this browser has WebMCP. Every line runs in
+// e2e/tests/webmcp.spec.ts.
 import { answer, at, core, fetched, search } from './core.js';
 import { rank } from './search.js';
 import { provideTools } from './webmcp.js';
@@ -57,6 +58,9 @@ export const IMPLEMENTATIONS = {
   },
   get_health() {
     return json('api/health.json');
+  },
+  get_ci() {
+    return json('api/ci.json');
   },
 };
 

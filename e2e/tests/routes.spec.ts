@@ -101,7 +101,8 @@ test('the routes are the sitemap, and robots.txt names it', async ({ page }) => 
   expect(new Set(all.map((p) => p.description)).size).toBe(all.length);
   // Every kind of entity has pages, and each entity page has its own card.
   const kinds = new Set(all.map((p) => p.kind));
-  for (const kind of ['Feature', 'Intent', 'Decision', 'Milestone', 'Issue', 'Record', 'Project']) {
+  const every = ['Feature', 'Intent', 'Decision', 'Milestone', 'Issue', 'Rule', 'Gate', 'Workflow'];
+  for (const kind of [...every, 'Job', 'Record', 'Project']) {
     expect(kinds.has(kind), kind).toBe(true);
   }
   const card = await page.request.get('og/features.png');

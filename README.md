@@ -32,13 +32,13 @@ the records, not typed (see [the documents](#the-documents)):
   message proposing a small SIG experiment).
 - **7 MCP tools** of `sig mcp` ([mcp/mod.rs](crates/sig-cli/src/mcp/mod.rs)): `know_search`,
   `know_ask`, `know_layers`, `dev_registry`, `evidence_read`, `intent_steps`, `intent_drafts`.
-- **6 WebMCP tools** of [the page](https://korczis.github.io/sig/)
+- **7 WebMCP tools** of [the page](https://korczis.github.io/sig/)
   ([webmcp.json](site/api/webmcp.json)): `know_search`, `know_ask`, `list_features`,
-  `list_projects`, `search_site`, `get_health`.
-- **8 static API files** ([openapi.json](site/api/openapi.json)): `api/health.json`,
+  `list_projects`, `search_site`, `get_health`, `get_ci`.
+- **9 static API files** ([openapi.json](site/api/openapi.json)): `api/health.json`,
   `api/knowledge.json`, `api/features.json`, `api/projects.json`, `api/webmcp.json`, `api/mcp.json`,
-  `api/search.json`, `api/openapi.json`.
-- **15 features** ([.ai/repo/features](.ai/repo/features)):
+  `api/search.json`, `api/ci.json`, `api/openapi.json`.
+- **16 features** ([.ai/repo/features](.ai/repo/features)):
   [A page per entity](.ai/repo/features/entity-pages.md),
   [WebMCP tools](.ai/repo/features/webmcp-tools.md), [Ask SIG](.ai/repo/features/ask-sig-page.md),
   [Static API](.ai/repo/features/static-api.md), [The page](.ai/repo/features/sig-page.md),
@@ -48,6 +48,7 @@ the records, not typed (see [the documents](#the-documents)):
   [Ask](.ai/repo/features/receptionist-ask.md), [Search](.ai/repo/features/knowledge-search.md),
   [Dev Federation](.ai/repo/features/dev-federation.md),
   [Knowledge base](.ai/repo/features/knowledge-base.md),
+  [Self-hosted runner](.ai/repo/features/self-hosted-runner.md),
   [Evidence](.ai/repo/features/evidence-and-record.md),
   [Intent run](.ai/repo/features/slack-proposal-run.md).
 - **22 gates** ([gates.yaml](.ai/repo/ci/gates.yaml)), and the plan: 20 of 25 issues done over 5
@@ -105,8 +106,8 @@ flowchart TB
   mcp["MCP tools over stdio:<br/>know_search know_ask<br/>know_layers dev_registry<br/>evidence_read intent_steps<br/>intent_drafts"]
   subgraph page["korczis.github.io/sig: static, public records only"]
     wasm["sig_core.wasm"]
-    api["static API: api/health.json<br/>api/knowledge.json<br/>api/features.json<br/>api/projects.json<br/>api/webmcp.json api/mcp.json<br/>api/search.json<br/>api/openapi.json"]
-    webmcp["WebMCP tools: know_search<br/>know_ask list_features<br/>list_projects search_site<br/>get_health"]
+    api["static API: api/health.json<br/>api/knowledge.json<br/>api/features.json<br/>api/projects.json<br/>api/webmcp.json api/mcp.json<br/>api/search.json api/ci.json<br/>api/openapi.json"]
+    webmcp["WebMCP tools: know_search<br/>know_ask list_features<br/>list_projects search_site<br/>get_health get_ci"]
   end
   people --> host
   people --> page
@@ -426,6 +427,16 @@ fact's file and the personal and client layers refused, and a question only a re
 answers failing the run. A machine without those capabilities skips them and prints why; the
 answering host functions are also unit-tested in `crates/sig-cli/src/run.rs` without them.
 
+`crates/sig-cli/tests/host.rs` runs the same host code on every machine, with the stand-ins of
+`crates/sig-cli/tests/support/` in place of the two capabilities: a `majordomus` script and an
+AlgoGlyph MCP server over stdio whose topological sort is Kahn's algorithm in awk, each told to
+misbehave through the environment. It covers `sig setup`, `check`, both intents, `record`,
+`evidence`, a governed `sig dev scan` and `sig dev verify`, and every refusal on the way: a
+wrong, cyclic or missing order, a tampered install, a refused start, finish or ledger, an
+unreadable source, a denied flow and a malformed intent. `tests/dev.rs` verifies with the
+stand-in server (and a stand-in `asdf`) where the real ones are absent, so a hosted runner skips
+only the end-to-end runs, and the coverage gate holds sig-cli to the floor that runner measures.
+
 ### CI runner
 
 Every job's `runs-on` is one expression (ADR 0007): while the repository variable
@@ -581,15 +592,21 @@ dropdown, the FAQ accordion). Inter is self-hosted too: nothing loads from a CDN
 
 Nothing on it is typed twice. **A page per entity:** one route module, `scripts/routes.mjs`,
 derives every page from the data the build already holds: the landing (`site/landing.html`), a
-catalogue per kind (`features/`, `intents/`, `decisions/`, `milestones/`, `issues/`,
-`records/`, `projects/`) with a filter and an order kept in the address, and a page per public
-entity: every feature of `.ai/repo/features`, every intent of `share/intents`, every ADR,
-milestone and issue of the plan, every other record of the public knowledge layer
-(`api/knowledge.json`), and every related project. A record that is also a feature, a decision,
-a milestone or an issue is that entity's page. `scripts/components.mjs` renders each page from
-the specs the route module derives (facts, the record rendered from its Markdown by
-`scripts/markdown.mjs`, the surfaces of a feature, the steps of an intent, related entities,
-breadcrumbs, previous and next); every internal address comes from its one link function, which
+catalogue per kind (`features/`, `intents/`, `decisions/`, `milestones/`, `issues/`, `rules/`,
+`gates/`, `workflows/`, `jobs/`, `records/`, `projects/`) with a filter and an order kept in the
+address, and a page per public entity: every feature of `.ai/repo/features`, every intent of
+`share/intents`, every ADR, milestone and issue of the plan, every project rule (its statement,
+class, validator, dependencies and the gates that enforce it), every CI gate of
+`.ai/repo/ci/gates.yaml` (what must hold, its command, its job, its self-test and the rules it
+enforces), every workflow of `.github/workflows` (its triggers and its jobs in the order their
+needs give) and every job (what it needs, where `runs-on` routes it, the self-hosted runner or
+GitHub-hosted, its timeout and why, its steps and the gates it runs), read by `scripts/ci.mjs`,
+every other record of the public knowledge layer (`api/knowledge.json`), and every related
+project. A rule id named in a record's text links to its rule's page. A record that is also a
+feature, a decision, a milestone, an issue or a project rule is that entity's page.
+`scripts/components.mjs` renders each page from the specs the route module derives (facts, the
+record rendered from its Markdown by `scripts/markdown.mjs`, the surfaces of a feature, the steps
+of an intent, related entities, breadcrumbs, previous and next); every internal address comes from its one link function, which
 refuses an unknown entity or route at build time (rule `project.every-entity-has-a-page`). Only
 this repository's public layer reaches the build, so no private or client entity can get a page.
 
@@ -644,6 +661,7 @@ documented paths differ:
 | `api/webmcp.json` | the page's WebMCP tools, with their schemas resolved | `scripts/api.mjs webmcp` |
 | `api/mcp.json` | the tools of the local MCP server `sig mcp`, read from its source | `scripts/mcp.mjs build` |
 | `api/search.json` | every page of the site: its route, kind, title and description, as the search reads it | `scripts/page.mjs` (`scripts/routes.mjs`) |
+| `api/ci.json` | the CI model: every gate, project rule, workflow and job, each with its page, and where each job runs (the self-hosted runner or GitHub-hosted) | `scripts/page.mjs` (`scripts/ci.mjs`) |
 | `api/openapi.json` | the document itself | `site/api/openapi.json` |
 
 `api/knowledge.json` is written by `scripts/knowledge.sh`: `git archive <commit> .ai` into an
@@ -691,6 +709,7 @@ implements exactly those names and refuses any drift:
 | `list_projects` | `api/projects.json`, filtered by words, supervision and Pages |
 | `search_site` | every page of the site (`api/search.json`) that matches a query, ranked as the navbar's search ranks it |
 | `get_health` | `api/health.json`: the commit the page was built from |
+| `get_ci` | `api/ci.json`: the gates, project rules, workflows and jobs, and the self-hosted runner each job runs on |
 
 The Ask SIG form is also a declarative WebMCP tool (`toolname="ask_sig"`, `tooldescription`,
 `toolautosubmit`, `toolparamdescription`): an agent's submit gets the shown answer back through
@@ -703,7 +722,10 @@ negative controls (a missing page, a broken link, a wrong canonical are refused)
 `site/src/webmcp.js` and `site/src/search.js`; CI requires every line and branch of each to run.
 In a real browser, `e2e/tests/routes.spec.ts` loads every route of `api/search.json` and
 requires its components mounted, its canonical address, JSON-LD and breadcrumb, WCAG 2.2 AA and
-no sideways scroll, at 1280 and 390 px and in the dark; `site.spec.ts`, `app.spec.ts`,
+no sideways scroll, at 1280 and 390 px and in the dark; `tap.spec.ts` refuses a link, button or
+input under 44x44 CSS px at 390 px on any page of the sitemap, but a link inside prose;
+`ci.spec.ts` loads the page of every gate, project rule, workflow and job of `api/ci.json` and
+follows the links between them; `site.spec.ts`, `app.spec.ts`,
 `ask.spec.ts`, `landing.spec.ts`, `webmcp.spec.ts` and `api.spec.ts` check the shell and its
 menu, the Alpine theme, filters, search and tabs, the derived grid, cards and heatmap (a cell
 opens its feature's page), dark mode, the WebMCP tools registered with a fake
