@@ -51,7 +51,7 @@ the records, not typed (see [the documents](#the-documents)):
   [Self-hosted runner](.ai/repo/features/self-hosted-runner.md),
   [Evidence](.ai/repo/features/evidence-and-record.md),
   [Intent run](.ai/repo/features/slack-proposal-run.md).
-- **28 gates** ([gates.yaml](.ai/repo/ci/gates.yaml)), and the plan: 20 of 38 issues done over 5
+- **28 gates** ([gates.yaml](.ai/repo/ci/gates.yaml)), and the plan: 20 of 39 issues done over 5
   milestones.
 <!-- derived:end glance -->
 
@@ -784,7 +784,7 @@ from [`.ai/repo/project/`](.ai/repo/project/):
 
 <!-- derived:begin plan -->
 <!-- Derived by scripts/readme.mjs from .ai/repo/project/milestones, .ai/repo/project/issues; edit the data, then run `just readme`. -->
-38 issues over 5 milestones: 20 done, 0 active, 18 ready, 0 blocked; the next ready issue is I020,
+39 issues over 5 milestones: 20 done, 0 active, 18 ready, 1 blocked; the next ready issue is I020,
 The SIG page enforces its information architecture at build time.
 
 | Milestone | Outcome | Progress | Status |
@@ -793,7 +793,7 @@ The SIG page enforces its information architecture at build time.
 | [M002](.ai/repo/project/milestones/M002.yaml) | The .ai layers become SIG's knowledge base | `██████████` 3/3 | done |
 | [M003](.ai/repo/project/milestones/M003.yaml) | SIG answers with evidence | `██████████` 3/3 | done |
 | [M004](.ai/repo/project/milestones/M004.yaml) | Every surface: MCP, API and the page | `█████░░░░░` 6/13 | active |
-| [M005](.ai/repo/project/milestones/M005.yaml) | Debt converges to zero and stays there | `███░░░░░░░` 5/16 | active |
+| [M005](.ai/repo/project/milestones/M005.yaml) | Debt converges to zero and stays there | `███░░░░░░░` 5/17 | active |
 
 ```mermaid
 flowchart TB
@@ -844,6 +844,7 @@ flowchart TB
     I036["I036 Privacy runs on any<br/>runner where gitleaks runs,<br/>not only on x86_64"]
     I038["I038 Record pages render no<br/>HTML comment"]
     I039["I039 The site builds when<br/>the GitHub API refuses for a<br/>rate limit"]
+    I040["I040 The cached target link<br/>is ignored"]
   end
   I001 --> I002
   I001 --> I003
@@ -871,6 +872,7 @@ flowchart TB
   I016 --> I019
   I017 --> I020
   I017 --> I021
+  I022 --> I040
   classDef done fill:#dcfce7,stroke:#15803d,color:#14532d
   classDef active fill:#fef9c3,stroke:#a16207,color:#713f12
   classDef ready fill:#dbeafe,stroke:#1d4ed8,color:#1e3a8a
@@ -878,6 +880,7 @@ flowchart TB
   classDef planned fill:#f3f4f6,stroke:#6b7280,color:#374151
   class I001,I002,I003,I004,I005,I006,I007,I008,I009,I010,I011,I012,I013,I014,I015,I016,I017,I018,I019,I023 done
   class I020,I021,I022,I024,I025,I026,I027,I028,I029,I030,I031,I032,I033,I034,I035,I036,I038,I039 ready
+  class I040 blocked
 ```
 
 <details><summary>Every issue, its status and what it waits for</summary>
@@ -922,6 +925,7 @@ flowchart TB
 | [I036](.ai/repo/project/issues/I036.yaml) | M005 | Privacy runs on any runner where gitleaks runs, not only on x86_64 | ready | none |
 | [I038](.ai/repo/project/issues/I038.yaml) | M005 | Record pages render no HTML comment | ready | none |
 | [I039](.ai/repo/project/issues/I039.yaml) | M005 | The site builds when the GitHub API refuses for a rate limit | ready | none |
+| [I040](.ai/repo/project/issues/I040.yaml) | M005 | The cached target link is ignored | blocked | I022 |
 
 </details>
 <!-- derived:end plan -->
