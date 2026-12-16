@@ -762,7 +762,7 @@ flowchart TB
     I027["I027 A deploy's jobs go<br/>ahead of pull-request CI on<br/>the self-hosted runner"]
     I029["I029 sig-cli's coverage<br/>floor rises to 75 percent"]
     I030["I030 The Open Graph<br/>renderer's early-exit path<br/>has a deterministic test"]
-    I031["I031 sig records a release<br/>for what landed since v0.2.4"]
+    I031["I031 sig makes its first<br/>public release, and the<br/>release check reads sig's<br/>own history"]
   end
   I001 --> I002
   I001 --> I003
@@ -832,7 +832,7 @@ flowchart TB
 | [I028](.ai/repo/project/issues/I028.yaml) | M004 | Every link on the record pages is a 44 px tap target at 390 px | ready | none |
 | [I029](.ai/repo/project/issues/I029.yaml) | M005 | sig-cli's coverage floor rises to 75 percent | ready | none |
 | [I030](.ai/repo/project/issues/I030.yaml) | M005 | The Open Graph renderer's early-exit path has a deterministic test | ready | none |
-| [I031](.ai/repo/project/issues/I031.yaml) | M005 | sig records a release for what landed since v0.2.4 | ready | none |
+| [I031](.ai/repo/project/issues/I031.yaml) | M005 | sig makes its first public release, and the release check reads sig's own history | ready | none |
 | [I032](.ai/repo/project/issues/I032.yaml) | M004 | Every CI gate has its own page | ready | none |
 | [I033](.ai/repo/project/issues/I033.yaml) | M004 | Every project rule has its own page | ready | none |
 | [I034](.ai/repo/project/issues/I034.yaml) | M004 | Every CI workflow and job has its own page | ready | none |
