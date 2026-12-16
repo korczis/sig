@@ -4,15 +4,17 @@ title: "A rule enforces that SIG acts only within a Delegation or an approval"
 slug: "a-rule-enforces-that-sig-acts-only-within-a-delegation-or-an-approval"
 priority: "p1"
 profile: "implementation"
-objective: "Write rule project.sig-acts-only-within-delegation (v1, blocking) and project.sig-private-by-default v2, which replaces the line \"SIG writes drafts only; sending needs the owner's explicit approval outside SIG\" with ADR 0009's authority ladder; both name the tests that prove them, and no host function with effect act exists before this rule is in force."
+objective: "Write rule project.sig-acts-only-within-delegation (v1, blocking) and project.sig-private-by-default v2, which replaces the line \"SIG writes drafts only; sending needs the owner's explicit approval outside SIG\" with ADR 0009's authority ladder; move the rules that depend on version 1 (project.no-private-data-public, project.every-entity-has-a-page) to version 2; update README.md and the receptionist.answer intent where they say SIG never sends. The rule's test lists every registered Rhai host function and fails on an act function that does not call delegation.judge first."
 why: "ADR 0009: SIG is the owner's digital twin, secretary and servant; it speaks as the owner's assistant and acts only within a Delegation the owner wrote."
 scope:
   - ".ai/repo/rules/project"
-  - "crates/sig-cli/tests"
-depends_on: ["I041"]
+  - "crates/sig-cli"
+  - "README.md"
+  - "share/intents"
+depends_on: ["I050"]
 acceptance_criteria:
-  - "majordomus doctor resolves the rule set with both rules"
-  - "A test proves that a host function with effect act refuses without a Delegation or an approval"
+  - "majordomus doctor resolves the rule set with both rules and the moved dependencies"
+  - "The rule's test fails on a planted act function that bypasses the judge and passes on the tree"
 validation:
   - "majordomus doctor"
   - "just verify"

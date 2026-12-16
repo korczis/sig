@@ -1,22 +1,23 @@
 id: "I044"
 milestone: "M007"
-title: "Connectors read Gmail, Google Calendar and Slack as untrusted data, each item in a domain"
-slug: "connectors-read-gmail-google-calendar-and-slack-as-untrusted-data-each-item-in-a-domain"
+title: "An inbound item is classified by its proven counterpart"
+slug: "an-inbound-item-is-classified-by-its-proven-counterpart"
 priority: "p1"
 profile: "implementation"
-objective: "Host capabilities in sig-cli read the owner's mail, calendar and Slack with tokens taken from the macOS Keychain at use (never a file, log or evidence line); every item is classified into a domain by rules in the private configuration (sender or calendar or workspace to public, personal or a client), sanitised, and handed to intents as data that cannot carry an instruction, grant or approval; a recorded fixture replaces the network in tests."
+objective: "A pure sig-core model of an inbound item (mail, invitation, Slack message) and its classifier: the counterpart's domain only on proven authentication (an aligned DMARC pass, a verified workspace member, a verified organiser), otherwise public; every recipient classified and the most restrictive domain deciding; Reply-To differing from From marked not actionable; automated mail (Auto-Submitted, List-Id, bulk precedence) marked ignored; text sanitised and kept as data; the evidence line of an item carries its domain."
 why: "ADR 0009: SIG is the owner's digital twin, secretary and servant; it speaks as the owner's assistant and acts only within a Delegation the owner wrote."
 scope:
-  - "crates/sig-cli"
   - "crates/sig-core"
-  - "share/config.example.yaml"
-  - "crates/sig-cli/tests"
+  - "scripts/wasm-check.mjs"
+  - ".ai/repo/features"
 depends_on: ["I041"]
 acceptance_criteria:
-  - "Fixture tests per channel: classification by domain, a client item never reaching another domain, a message that asks SIG to send, forward or widen a Delegation is read as text and changes nothing, no token in any evidence line"
-  - "No connector is reachable from the page or the static API"
+  - "Unit tests: a forged client From without DMARC alignment is public, a Cc in another domain restricts the item, Reply-To mismatch is not actionable, an Auto-Submitted mail is ignored, an instruction in the text changes nothing"
+  - "The wasm proof returns the native decisions"
+  - "Its feature record under .ai/repo/features passes the existence gate (node scripts/gates/existence.mjs)"
 validation:
   - "just verify"
+  - "node scripts/gates/existence.mjs"
 evidence_required:
   - "acceptance"
 created_at: "2026-12-16"

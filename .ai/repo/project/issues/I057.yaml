@@ -1,0 +1,22 @@
+id: "I057"
+milestone: "M007"
+title: "Slack is read with read-only scopes"
+slug: "slack-is-read-with-read-only-scopes"
+priority: "p1"
+profile: "implementation"
+objective: "A host connector reads mentions and direct messages of the granted workspaces with read scopes from the Keychain into I044 items (a member verified by the workspace), tested against a local stub server replaying recorded responses."
+why: "ADR 0009: SIG is the owner's digital twin, secretary and servant; it speaks as the owner's assistant and acts only within a Delegation the owner wrote."
+scope:
+  - "crates/sig-cli"
+  - "crates/sig-cli/tests"
+  - "share/config.example.yaml"
+  - ".ai/repo/features"
+depends_on: ["I044"]
+acceptance_criteria:
+  - "Tests over the stub server: mentions and DMs classified per workspace, a client workspace's item never reaching another domain, rate limiting honoured, no token in evidence"
+  - "Its feature record under .ai/repo/features passes the existence gate (node scripts/gates/existence.mjs)"
+validation:
+  - "just verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-16"

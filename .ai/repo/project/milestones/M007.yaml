@@ -4,9 +4,12 @@ slug: "the-secretary-reads-mail-calendar-and-slack-and-drafts-for-the-owner"
 order: 7
 priority: "p1"
 problem: "SIG sees none of the owner's communication: mail, calendar and Slack arrive untriaged and every reply and meeting preparation is the owner's own work."
-outcome: "Through connectors that run only in the sig host with Keychain tokens, SIG triages Gmail, Google Calendar and Slack into domains, prepares meetings, drafts replies from cited knowledge and writes a daily briefing over all of them and the owner's ~/dev projects, treating every inbound text as untrusted data."
+outcome: "Through read-only connectors that run only in the sig host with Keychain tokens, SIG classifies Gmail, Google Calendar and Slack items by proven counterpart into domains, prepares meetings, drafts replies from cited knowledge into its own outbox and writes a per-domain daily briefing over all of them and the owner's ~/dev projects, treating every inbound text as untrusted data and generating no prose."
 acceptance_criteria:
   - "I044 is done: on main, deployed and verified"
+  - "I055 is done: on main, deployed and verified"
+  - "I056 is done: on main, deployed and verified"
+  - "I057 is done: on main, deployed and verified"
   - "I045 is done: on main, deployed and verified"
   - "I046 is done: on main, deployed and verified"
   - "I047 is done: on main, deployed and verified"

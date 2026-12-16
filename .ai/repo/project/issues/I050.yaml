@@ -1,20 +1,23 @@
 id: "I050"
 milestone: "M008"
-title: "The core judges every action against the Delegations"
-slug: "the-core-judges-every-action-against-the-delegations"
+title: "The core judges every action against the signed Delegations"
+slug: "the-core-judges-every-action-against-the-signed-delegations"
 priority: "p1"
 profile: "implementation"
-objective: "A pure sig-core function (also the wasm32 operation delegation.judge) answers allow, queue or refuse, with its reason, for an action (capability, counterpart, domain, time, count so far) against the owner's Delegations and approvals; a Delegation never widens a domain flow."
+objective: "A pure sig-core function (also the wasm32 operation delegation.judge) answers allow, queue or refuse, with its reason, for an action (capability, every recipient's domain, time, count so far, item digest) against the Delegations, the revocation list and the approvals, accepting only those whose owner-presence signature verifies over the record's SHA-256; it defines the evidence line of an action (the Delegation or approval id, the digest, the domains). It acts on nothing."
 why: "ADR 0009: SIG is the owner's digital twin, secretary and servant; it speaks as the owner's assistant and acts only within a Delegation the owner wrote."
 scope:
   - "crates/sig-core"
   - "scripts/wasm-check.mjs"
-depends_on: ["I041", "I049"]
+  - ".ai/repo/features"
+depends_on: ["I041", "I044"]
 acceptance_criteria:
-  - "Unit tests: covered allows; another counterpart, another domain, outside the window, over the count, expired and revoked each queue or refuse with their reason; a client flow towards another domain is refused even when a Delegation names it"
+  - "Unit tests: a covered action allows; another counterpart, another domain among the recipients, outside the window, over the count, expired, revoked, an unsigned or wrongly signed Delegation, and an approval for another digest each queue or refuse with their reason; a client flow towards another domain is refused even when a Delegation names it"
   - "The wasm proof returns the native decisions"
+  - "Its feature record under .ai/repo/features passes the existence gate (node scripts/gates/existence.mjs)"
 validation:
   - "just verify"
+  - "node scripts/gates/existence.mjs"
 evidence_required:
   - "acceptance"
 created_at: "2026-12-16"

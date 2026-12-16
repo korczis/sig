@@ -1,10 +1,10 @@
 id: "I048"
 milestone: "M007"
-title: "A daily briefing over mail, calendar, Slack and the owner's projects"
-slug: "a-daily-briefing-over-mail-calendar-slack-and-the-owner-s-projects"
+title: "A daily briefing over mail, calendar, Slack and the owner's projects, one artifact per domain"
+slug: "a-daily-briefing-over-mail-calendar-slack-and-the-owner-s-projects-one-artifact-per-domain"
 priority: "p1"
 profile: "implementation"
-objective: "An intent secretary.briefing composes, in the personal domain only, the day's agenda, the threads and messages that wait for the owner, the drafts waiting in the outbox, and the state of the owner's supervised ~/dev projects read through the majordomus CLI (plan status, open pull requests and production currency), every line citing its source."
+objective: "An intent secretary.briefing composes for the owner audience the day's agenda, the items that wait for the owner, the drafts waiting in the outbox and the state of the owner's supervised ~/dev projects read through the majordomus CLI (plan status, open pull requests, production currency), every line citing its source, written as one artifact per domain so that no artifact mixes a client's items with another domain's."
 why: "ADR 0009: SIG is the owner's digital twin, secretary and servant; it speaks as the owner's assistant and acts only within a Delegation the owner wrote."
 scope:
   - "share/intents"
@@ -13,8 +13,8 @@ scope:
   - ".ai/repo/features"
 depends_on: ["I045", "I046", "I047"]
 acceptance_criteria:
-  - "An end-to-end test composes a briefing from recorded channels and fixture repositories, every line names its source, and a client item appears only by class"
-  - "Its feature record passes the existence gate"
+  - "An end-to-end test composes the briefing from the stubs and fixture repositories: every line names its source, each domain's items land only in that domain's artifact"
+  - "Its feature record under .ai/repo/features passes the existence gate (node scripts/gates/existence.mjs)"
 validation:
   - "just verify"
   - "node scripts/gates/existence.mjs"

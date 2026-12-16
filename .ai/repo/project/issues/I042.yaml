@@ -11,10 +11,12 @@ scope:
   - "crates/sig-cli/src/know"
   - "crates/sig-cli/tests/know.rs"
   - "site/api/openapi.json"
+  - ".ai/repo/features"
 depends_on: []
 acceptance_criteria:
   - "Fixture tests: a record's as-of commit and date come from git, a superseded ADR and a proposed ADR are reported with their standing, a rescan of an unchanged tree writes nothing"
   - "api/knowledge.json and its OpenAPI schema carry the new fields and api.spec validates them in CI and on production"
+  - "Its feature record under .ai/repo/features passes the existence gate (node scripts/gates/existence.mjs)"
 validation:
   - "just verify"
   - "just site-check"

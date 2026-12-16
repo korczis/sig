@@ -4,17 +4,17 @@ title: "The secretary prepares the calendar and proposes slots"
 slug: "the-secretary-prepares-the-calendar-and-proposes-slots"
 priority: "p1"
 profile: "implementation"
-objective: "An intent secretary.calendar reads Google Calendar, reports the agenda and conflicts, prepares each meeting with what the knowledge base and the related mail say about its counterparts (bounded by their domain), and proposes free slots as drafts; nothing is accepted or booked."
+objective: "An intent secretary.calendar reports the agenda and conflicts, prepares each meeting with what the knowledge base and the related mail say about its counterparts (bounded by their domain), and proposes free slots as drafts in the outbox; nothing is accepted or booked."
 why: "ADR 0009: SIG is the owner's digital twin, secretary and servant; it speaks as the owner's assistant and acts only within a Delegation the owner wrote."
 scope:
   - "share/intents"
   - "share/templates"
   - "crates/sig-cli"
   - ".ai/repo/features"
-depends_on: ["I043", "I044"]
+depends_on: ["I043", "I056"]
 acceptance_criteria:
-  - "An end-to-end test on a recorded calendar reports a conflict, prepares a meeting with cited facts and proposes slots, and a client meeting's preparation reads only that client's domain"
-  - "Its feature record passes the existence gate"
+  - "An end-to-end test over the Calendar stub reports a conflict, prepares a meeting with cited facts and proposes slots, and a client meeting's preparation reads only that client's domain"
+  - "Its feature record under .ai/repo/features passes the existence gate (node scripts/gates/existence.mjs)"
 validation:
   - "just verify"
   - "node scripts/gates/existence.mjs"

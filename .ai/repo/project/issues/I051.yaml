@@ -1,19 +1,21 @@
 id: "I051"
 milestone: "M008"
-title: "The owner approves or rejects queued actions"
-slug: "the-owner-approves-or-rejects-queued-actions"
+title: "The owner approves, rejects, lists and pauses, with their presence proved"
+slug: "the-owner-approves-rejects-lists-and-pauses-with-their-presence-proved"
 priority: "p1"
 profile: "implementation"
-objective: "sig outbox lists the queued actions and drafts with their domain, counterpart and expiry; sig approve <item> runs one under a Majordomus task with a verification command and an evidence line naming the approval; sig reject <item> drops it; an expired item is refused; README.md names every new command."
+objective: "sig outbox lists the queued actions and drafts with their domain, recipients and expiry; sig approve <item> refuses a non-interactive standard input, signs the item's digest, recipients and expiry with a Keychain key behind a user-presence check, and the approved item then runs once under a Majordomus task (idempotency key) with an evidence line naming the approval; sig reject drops an item; sig delegations lists the Delegations and the revocation list; sig pause and sig resume set the kill switch every action checks first; README.md names every new command."
 why: "ADR 0009: SIG is the owner's digital twin, secretary and servant; it speaks as the owner's assistant and acts only within a Delegation the owner wrote."
 scope:
   - "crates/sig-cli"
+  - "crates/sig-core"
   - "README.md"
   - ".ai/repo/features"
-depends_on: ["I050"]
+depends_on: ["I049"]
 acceptance_criteria:
-  - "End-to-end tests: approve runs the item once under a Majordomus task, reject and expiry run nothing, every outcome is an evidence line"
+  - "End-to-end tests with a test signing key: approve runs the item once, a second run is refused by its idempotency key, an item edited after approval is refused, reject and expiry run nothing, a non-interactive approve is refused, pause stops every action"
   - "The docs gate passes with the new commands"
+  - "Its feature record under .ai/repo/features passes the existence gate (node scripts/gates/existence.mjs)"
 validation:
   - "just verify"
   - "bash scripts/gates/docs.sh"

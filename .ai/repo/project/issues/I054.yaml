@@ -14,7 +14,7 @@ scope:
 depends_on: ["I042", "I043", "I053"]
 acceptance_criteria:
   - "An end-to-end test on fixture layers drafts an assessment whose every claim cites its file or is marked an estimate, whose score is reproduced by the same workflow, and which reads no personal or client record"
-  - "Its feature record passes the existence gate"
+  - "Its feature record under .ai/repo/features passes the existence gate (node scripts/gates/existence.mjs)"
 validation:
   - "just verify"
   - "node scripts/gates/existence.mjs"

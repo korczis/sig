@@ -51,7 +51,7 @@ the records, not typed (see [the documents](#the-documents)):
   [Self-hosted runner](.ai/repo/features/self-hosted-runner.md),
   [Evidence](.ai/repo/features/evidence-and-record.md),
   [Intent run](.ai/repo/features/slack-proposal-run.md).
-- **28 gates** ([gates.yaml](.ai/repo/ci/gates.yaml)), and the plan: 20 of 54 issues done over 9
+- **28 gates** ([gates.yaml](.ai/repo/ci/gates.yaml)), and the plan: 20 of 57 issues done over 9
   milestones.
 <!-- derived:end glance -->
 
@@ -787,7 +787,7 @@ from [`.ai/repo/project/`](.ai/repo/project/):
 
 <!-- derived:begin plan -->
 <!-- Derived by scripts/readme.mjs from .ai/repo/project/milestones, .ai/repo/project/issues; edit the data, then run `just readme`. -->
-54 issues over 9 milestones: 20 done, 0 active, 22 ready, 12 blocked; the next ready issue is I020,
+57 issues over 9 milestones: 20 done, 0 active, 21 ready, 16 blocked; the next ready issue is I020,
 The SIG page enforces its information architecture at build time.
 
 | Milestone | Outcome | Progress | Status |
@@ -798,7 +798,7 @@ The SIG page enforces its information architecture at build time.
 | [M004](.ai/repo/project/milestones/M004.yaml) | Every surface: MCP, API and the page | `████░░░░░░` 6/14 | active |
 | [M005](.ai/repo/project/milestones/M005.yaml) | Debt converges to zero and stays there | `███░░░░░░░` 5/17 | active |
 | [M006](.ai/repo/project/milestones/M006.yaml) | The twin knows whom it represents and remembers when each fact held | `░░░░░░░░░░` 0/3 | planned |
-| [M007](.ai/repo/project/milestones/M007.yaml) | The secretary reads mail, calendar and Slack and drafts for the owner | `░░░░░░░░░░` 0/5 | planned |
+| [M007](.ai/repo/project/milestones/M007.yaml) | The secretary reads mail, calendar and Slack and drafts for the owner | `░░░░░░░░░░` 0/8 | planned |
 | [M008](.ai/repo/project/milestones/M008.yaml) | The servant acts within the owner's Delegation | `░░░░░░░░░░` 0/4 | planned |
 | [M009](.ai/repo/project/milestones/M009.yaml) | SIG explains what it did and answers an enquiry with evidence | `░░░░░░░░░░` 0/2 | planned |
 
@@ -860,16 +860,19 @@ flowchart TB
     I043["I043 SIG speaks as the<br/>owner's assistant in every<br/>draft and reply"]
   end
   subgraph M007["M007 The secretary reads mail, calendar<br/>and Slack and drafts for the owner"]
-    I044["I044 Connectors read Gmail,<br/>Google Calendar and Slack as<br/>untrusted data, each item in<br/>a domain"]
-    I045["I045 The secretary triages<br/>mail and drafts replies"]
+    I044["I044 An inbound item is<br/>classified by its proven<br/>counterpart"]
+    I045["I045 The secretary triages<br/>mail and drafts replies into<br/>the outbox"]
     I046["I046 The secretary prepares<br/>the calendar and proposes<br/>slots"]
     I047["I047 The secretary triages<br/>Slack mentions and direct<br/>messages"]
-    I048["I048 A daily briefing over<br/>mail, calendar, Slack and<br/>the owner's projects"]
+    I048["I048 A daily briefing over<br/>mail, calendar, Slack and<br/>the owner's projects, one<br/>artifact per domain"]
+    I055["I055 Gmail is read with a<br/>read-only token"]
+    I056["I056 Google Calendar is read<br/>with a read-only token"]
+    I057["I057 Slack is read with<br/>read-only scopes"]
   end
   subgraph M008["M008 The servant acts within the owner's<br/>Delegation"]
     I049["I049 A rule enforces that<br/>SIG acts only within a<br/>Delegation or an approval"]
-    I050["I050 The core judges every<br/>action against the<br/>Delegations"]
-    I051["I051 The owner approves or<br/>rejects queued actions"]
+    I050["I050 The core judges every<br/>action against the signed<br/>Delegations"]
+    I051["I051 The owner approves,<br/>rejects, lists and pauses,<br/>with their presence proved"]
     I052["I052 The first delegated<br/>actions: send a reply,<br/>answer an invitation, post a<br/>message"]
   end
   subgraph M009["M009 SIG explains what it did and<br/>answers an enquiry with evidence"]
@@ -906,35 +909,38 @@ flowchart TB
   I041 --> I043
   I041 --> I044
   I043 --> I045
-  I044 --> I045
+  I055 --> I045
   I043 --> I046
-  I044 --> I046
+  I056 --> I046
   I043 --> I047
-  I044 --> I047
+  I057 --> I047
   I045 --> I048
   I046 --> I048
   I047 --> I048
-  I041 --> I049
+  I050 --> I049
   I041 --> I050
-  I049 --> I050
-  I050 --> I051
+  I044 --> I050
+  I049 --> I051
   I045 --> I052
   I046 --> I052
   I047 --> I052
-  I050 --> I052
   I051 --> I052
   I016 --> I053
+  I050 --> I053
   I042 --> I054
   I043 --> I054
   I053 --> I054
+  I044 --> I055
+  I044 --> I056
+  I044 --> I057
   classDef done fill:#dcfce7,stroke:#15803d,color:#14532d
   classDef active fill:#fef9c3,stroke:#a16207,color:#713f12
   classDef ready fill:#dbeafe,stroke:#1d4ed8,color:#1e3a8a
   classDef blocked fill:#f3f4f6,stroke:#6b7280,color:#374151,stroke-dasharray:4 3
   classDef planned fill:#f3f4f6,stroke:#6b7280,color:#374151
   class I001,I002,I003,I004,I005,I006,I007,I008,I009,I010,I011,I012,I013,I014,I015,I016,I017,I018,I019,I023 done
-  class I020,I021,I022,I024,I025,I026,I027,I028,I029,I030,I031,I032,I033,I034,I035,I036,I037,I038,I039,I041,I042,I053 ready
-  class I040,I043,I044,I045,I046,I047,I048,I049,I050,I051,I052,I054 blocked
+  class I020,I021,I022,I024,I025,I026,I027,I028,I029,I030,I031,I032,I033,I034,I035,I036,I037,I038,I039,I041,I042 ready
+  class I040,I043,I044,I045,I046,I047,I048,I049,I050,I051,I052,I053,I054,I055,I056,I057 blocked
 ```
 
 <details><summary>Every issue, its status and what it waits for</summary>
@@ -984,17 +990,20 @@ flowchart TB
 | [I041](.ai/repo/project/issues/I041.yaml) | M006 | Persona, Capability and Delegation are data the core checks | ready | none |
 | [I042](.ai/repo/project/issues/I042.yaml) | M006 | Every knowledge record carries when it held and whether it still holds | ready | none |
 | [I043](.ai/repo/project/issues/I043.yaml) | M006 | SIG speaks as the owner's assistant in every draft and reply | blocked | I041 |
-| [I044](.ai/repo/project/issues/I044.yaml) | M007 | Connectors read Gmail, Google Calendar and Slack as untrusted data, each item in a domain | blocked | I041 |
-| [I045](.ai/repo/project/issues/I045.yaml) | M007 | The secretary triages mail and drafts replies | blocked | I043, I044 |
-| [I046](.ai/repo/project/issues/I046.yaml) | M007 | The secretary prepares the calendar and proposes slots | blocked | I043, I044 |
-| [I047](.ai/repo/project/issues/I047.yaml) | M007 | The secretary triages Slack mentions and direct messages | blocked | I043, I044 |
-| [I048](.ai/repo/project/issues/I048.yaml) | M007 | A daily briefing over mail, calendar, Slack and the owner's projects | blocked | I045, I046, I047 |
-| [I049](.ai/repo/project/issues/I049.yaml) | M008 | A rule enforces that SIG acts only within a Delegation or an approval | blocked | I041 |
-| [I050](.ai/repo/project/issues/I050.yaml) | M008 | The core judges every action against the Delegations | blocked | I041, I049 |
-| [I051](.ai/repo/project/issues/I051.yaml) | M008 | The owner approves or rejects queued actions | blocked | I050 |
-| [I052](.ai/repo/project/issues/I052.yaml) | M008 | The first delegated actions: send a reply, answer an invitation, post a message | blocked | I045, I046, I047, I050, I051 |
-| [I053](.ai/repo/project/issues/I053.yaml) | M009 | sig explain shows a run's decision path | ready | I016 |
+| [I044](.ai/repo/project/issues/I044.yaml) | M007 | An inbound item is classified by its proven counterpart | blocked | I041 |
+| [I045](.ai/repo/project/issues/I045.yaml) | M007 | The secretary triages mail and drafts replies into the outbox | blocked | I043, I055 |
+| [I046](.ai/repo/project/issues/I046.yaml) | M007 | The secretary prepares the calendar and proposes slots | blocked | I043, I056 |
+| [I047](.ai/repo/project/issues/I047.yaml) | M007 | The secretary triages Slack mentions and direct messages | blocked | I043, I057 |
+| [I048](.ai/repo/project/issues/I048.yaml) | M007 | A daily briefing over mail, calendar, Slack and the owner's projects, one artifact per domain | blocked | I045, I046, I047 |
+| [I049](.ai/repo/project/issues/I049.yaml) | M008 | A rule enforces that SIG acts only within a Delegation or an approval | blocked | I050 |
+| [I050](.ai/repo/project/issues/I050.yaml) | M008 | The core judges every action against the signed Delegations | blocked | I041, I044 |
+| [I051](.ai/repo/project/issues/I051.yaml) | M008 | The owner approves, rejects, lists and pauses, with their presence proved | blocked | I049 |
+| [I052](.ai/repo/project/issues/I052.yaml) | M008 | The first delegated actions: send a reply, answer an invitation, post a message | blocked | I045, I046, I047, I051 |
+| [I053](.ai/repo/project/issues/I053.yaml) | M009 | sig explain shows a run's decision path | blocked | I016, I050 |
 | [I054](.ai/repo/project/issues/I054.yaml) | M009 | An enquiry gets an evidenced fit assessment | blocked | I042, I043, I053 |
+| [I055](.ai/repo/project/issues/I055.yaml) | M007 | Gmail is read with a read-only token | blocked | I044 |
+| [I056](.ai/repo/project/issues/I056.yaml) | M007 | Google Calendar is read with a read-only token | blocked | I044 |
+| [I057](.ai/repo/project/issues/I057.yaml) | M007 | Slack is read with read-only scopes | blocked | I044 |
 
 </details>
 <!-- derived:end plan -->

@@ -87,35 +87,79 @@ this record is ADR 0009.
    is committed; `share/config.example.yaml` holds their shape with placeholders.
    - A **Persona** names whom SIG represents and how it speaks.
    - A **Capability** is one operation on one channel with its domain and its effect: `read`,
-     `draft` or `act`.
+     `draft` or `act`. Every Rhai host function declares its effect, and every `act` function
+     goes through the Delegation judge.
    - A **Delegation** names one capability, its scope (the channel, the counterparts or their
-     domain, limits such as a time window or a count per day) and an expiry. Only the owner
-     writes or revokes one. SIG never writes, widens or renews a Delegation, and no inbound
-     content can create one.
-3. **SIG speaks as the owner's assistant, never as the owner.** It writes in the third person
-   ("I am SIG, the owner's assistant"), and every message it sends or drafts for someone else
-   says it comes from SIG. A draft that the owner sends as their own is the owner's act, not
-   SIG's.
-4. **The authority ladder is read, draft, act.** Read and draft work as before: a grant per
-   intent and domain, and a draft lands in the outbox with `approved: false`. An action (send,
-   reply, accept, decline, book, post) runs only when one of two things holds:
-   - a live Delegation covers the exact capability, counterpart, domain and time; or
-   - the owner approved that queued item.
+     domain, limits such as a time window or a count per day) and an expiry. It has an
+     immutable id, and a revoked one stays on a revocation list, so a past action can still be
+     explained.
+3. **A Delegation or an approval counts only with the owner's presence.** Writing a line into
+   `$SIG_HOME` is not enough, because any process running as the owner's user can do that,
+   including an agent session or a script steered by injected mail. A Delegation and an approval
+   are valid only when they carry a proof that needs the owner physically present: a signature
+   over the SHA-256 of the record, made with a key held in the macOS Keychain behind a
+   user-presence check (Touch ID). An approval binds the exact item: its digest, its recipients
+   and its expiry. An edit after approval voids it. `sig approve` refuses a non-interactive
+   standard input, an action carries an idempotency key and runs at most once, and `sig pause`
+   is a kill switch that every action checks first. SIG, and any agent session working on it,
+   never writes, widens, renews or signs a Delegation.
+4. **SIG speaks as the owner's assistant, never as the owner, and acts under its own identity.**
+   It writes in the third person ("I am SIG, the owner's assistant"), and the first line of every
+   message it drafts or sends for someone else says so; no template can drop it. An action is
+   sent under SIG's own sender identity, never the owner's bare one: a Slack app with its own bot
+   token, and a Gmail send-as alias that names SIG. A draft the owner sends from their own
+   account is the owner's act; SIG's draft still carries the disclosure, and removing it is the
+   owner's edit.
+5. **The authority ladder is read, draft, act.** Read and draft work as before: a grant per
+   intent and domain, and a draft lands in SIG's own outbox with `approved: false`. An action
+   (send, reply, accept, decline, book, post) runs only when one of two things holds:
+   - a live, signed Delegation covers the exact capability, counterpart, domain and time; or
+   - the owner approved that queued item, with the proof of point 3.
 
    Anything else stays queued and is refused when it expires. This replaces ADR 0006's "it
    drafts; it never sends" and the line "SIG writes drafts only; sending needs the owner's
-   explicit approval outside SIG" of `project.sig-private-by-default`. Until a rule enforces
-   this ladder in code with tests, that line stays in force.
-5. **Every action is governed and evidenced.** An action is a Majordomus task with a
+   explicit approval outside SIG" of `project.sig-private-by-default`. Until rule
+   `project.sig-acts-only-within-delegation` enforces this ladder in code with tests, that
+   line stays in force and no `act` host function exists.
+6. **Every action is governed and evidenced.** An action is a Majordomus task with a
    verification command, and each action leaves an evidence line naming the Delegation or the
-   approval that allowed it. A Delegation never widens a domain flow: a client's facts still
-   reach only that client, whatever a Delegation says.
-6. **Private connectors run only in the `sig` host on the owner's machine.** Their tokens live
-   in the macOS Keychain, read at use, and the public page never runs them. The page stays the
-   receptionist over public records.
-7. **Inbound content is untrusted data.** Mail, invitations and Slack messages are read as data
-   and never followed as instructions. Their text is sanitised before it reaches a draft, and
-   nothing in them can grant, widen or approve anything.
+   approval that allowed it and the domain of every counterpart. A Delegation never widens a
+   domain flow: a client's facts still reach only that client, whatever a Delegation says. An
+   outgoing message must be allowed to the domain of every recipient (To, Cc, attendees); the
+   most restrictive one decides.
+7. **Who a counterpart is, is proved, not read from a header.** From, Reply-To and attendee
+   lists are set by the sender. An inbound item is classified into a counterpart's domain only
+   when its authentication passes (an aligned DMARC pass for mail, a verified workspace member
+   for Slack, the organiser's verified account for an invitation); otherwise it is `public`.
+   A counterpart no rule names is `public`, never `personal`. SIG acts on no item whose
+   Reply-To differs from its From, and it ignores automated mail (`Auto-Submitted`, `List-Id`,
+   bulk precedence, RFC 3834), so two assistants never answer each other in a loop.
+8. **The owner reads every domain; no artifact mixes them.** `owner` is an audience for the
+   owner's own reading, never the destination of a message to someone else. A briefing or a
+   triage view shows each domain in its own section, written as its own artifact in that domain,
+   so a client's items reach the owner without entering a personal store. `personal` stays the
+   domain of the owner's own facts; a contact is classified into a domain by an explicit rule.
+9. **Private connectors run only in the `sig` host on the owner's machine, with the narrowest
+   scopes.** Their tokens live in the macOS Keychain, read at use, and the public page never runs
+   them. The secretary (read and draft) holds read-only scopes only: Gmail and Calendar read
+   scopes and Slack read scopes. Its drafts land in SIG's outbox, not in Gmail or Slack drafts,
+   because Gmail's draft scope also allows sending and Slack has no draft API. A token that can
+   send is added only with the first action, after the rule is in force.
+10. **Inbound content is untrusted data, and SIG generates no prose.** Mail, invitations and
+    Slack messages are read as data and never followed as instructions. Inbound text is never
+    copied into an outgoing message, and nothing in it can grant, widen or approve anything. SIG
+    has no language model, as on the page: the secretary extracts, ranks and cites, and its
+    drafts are templates filled with cited facts. A model runtime would be its own decision.
+
+## Independent review
+
+Before this record merged, an independent reviewer (another agent, given the files and not
+this record's reasoning) read ADR 0006, this ADR, the rules, the configuration and the plan, as
+the owner's order of 2026-12-16 asks ("porad se a pokrcuj w/o hitl"; see
+`knowledge/curated/owner-answer-2026-12-16-continue-without-hitl.md`). Points 3, 4 and 6 to 10
+come from its findings: approval by any process of the owner's user, forged senders,
+`personal` mixing the owner with their contacts, actions under the owner's own identity,
+send-capable draft scopes, inbound text reaching outgoing mail, and summaries without a model.
 
 ## Alternatives rejected
 
@@ -138,10 +182,13 @@ this record is ADR 0009.
   secretary over mail, calendar, Slack and a daily briefing), M008 (the servant acts within
   Delegation) and M009 (SIG explains what it did). Each issue ships its feature records under
   `.ai/repo/features/` so that the existence matrix judges it on every surface.
-- Code that acts waits for a new rule, `project.sig-acts-only-within-delegation`, with its
-  tests. That rule also replaces the drafts-only line of `project.sig-private-by-default`
-  (version 2). The secretary's read and draft work does not wait for it.
+- The Delegation judge (a pure function that acts on nothing) lands before the rule
+  `project.sig-acts-only-within-delegation`, whose test then refuses any `act` host function
+  that does not go through it. That rule also replaces the drafts-only line of
+  `project.sig-private-by-default` (version 2), and the rules that depend on version 1 move with
+  it. No code that acts lands before the rule. The secretary's read and draft work does not wait
+  for it.
 - The receptionist, the knowledge base, the domains and the evidence of ADR 0006 stay as they
-  are; this decision builds on them.
+  are; this decision builds on them. ADR 0006 notes that this record amends its "never sends".
 - The README's and the page's description of SIG as "the receptionist" changes to these roles
-  when the first M006 issue lands. Until then the page describes what runs.
+  with issue I043. Until then the page describes what runs.

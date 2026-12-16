@@ -1,20 +1,20 @@
 id: "I045"
 milestone: "M007"
-title: "The secretary triages mail and drafts replies"
-slug: "the-secretary-triages-mail-and-drafts-replies"
+title: "The secretary triages mail and drafts replies into the outbox"
+slug: "the-secretary-triages-mail-and-drafts-replies-into-the-outbox"
 priority: "p1"
 profile: "implementation"
-objective: "An intent secretary.mail (YAML and Rhai) reads the granted Gmail labels, groups threads by domain and urgency, summarises each with its source, and drafts replies from cited knowledge as Gmail drafts (effect draft) under a Majordomus task with evidence; nothing is sent."
+objective: "An intent secretary.mail (YAML and Rhai) groups the read threads by domain and urgency, extracts each one's subject, counterpart and dates with its source (no generated prose), and drafts replies from cited knowledge into SIG's own outbox under a Majordomus task with evidence; nothing is sent and no Gmail draft is written."
 why: "ADR 0009: SIG is the owner's digital twin, secretary and servant; it speaks as the owner's assistant and acts only within a Delegation the owner wrote."
 scope:
   - "share/intents"
   - "share/templates"
   - "crates/sig-cli"
   - ".ai/repo/features"
-depends_on: ["I043", "I044"]
+depends_on: ["I043", "I055"]
 acceptance_criteria:
-  - "An end-to-end test on recorded mail drafts a reply that carries the disclosure and cites its files, and refuses a client thread's facts in a personal reply"
-  - "Its feature record passes the existence gate"
+  - "An end-to-end test over the Gmail stub drafts a reply that carries the disclosure, cites its files and quotes no inbound text, and refuses a client thread's facts in another domain's reply"
+  - "Its feature record under .ai/repo/features passes the existence gate (node scripts/gates/existence.mjs)"
 validation:
   - "just verify"
   - "node scripts/gates/existence.mjs"

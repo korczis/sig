@@ -1,0 +1,22 @@
+id: "I055"
+milestone: "M007"
+title: "Gmail is read with a read-only token"
+slug: "gmail-is-read-with-a-read-only-token"
+priority: "p1"
+profile: "implementation"
+objective: "A host connector reads the granted Gmail labels with a gmail.readonly token taken from the macOS Keychain at use (never a file, log or evidence line), parses each message's authentication results into the I044 item, and is tested against a local stub server replaying recorded responses through a configurable base URL, so the client code itself runs in CI."
+why: "ADR 0009: SIG is the owner's digital twin, secretary and servant; it speaks as the owner's assistant and acts only within a Delegation the owner wrote."
+scope:
+  - "crates/sig-cli"
+  - "crates/sig-cli/tests"
+  - "share/config.example.yaml"
+  - ".ai/repo/features"
+depends_on: ["I044"]
+acceptance_criteria:
+  - "Tests over the stub server: items classified by I044, pagination, an API error refused with its reason, no token in any evidence line, and a configuration naming a send-capable scope refused"
+  - "Its feature record under .ai/repo/features passes the existence gate (node scripts/gates/existence.mjs)"
+validation:
+  - "just verify"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-16"

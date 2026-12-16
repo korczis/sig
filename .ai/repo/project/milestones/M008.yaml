@@ -4,10 +4,10 @@ slug: "the-servant-acts-within-the-owner-s-delegation"
 order: 8
 priority: "p1"
 problem: "SIG can only draft; the owner sends, accepts and books everything by hand, even what they would gladly delegate."
-outcome: "An action runs only when a live Delegation the owner wrote covers its exact capability, counterpart, domain and time, or the owner approved that queued item; every action is a Majordomus task with an evidence line naming what allowed it, and a rule with tests enforces it."
+outcome: "An action runs only when a live Delegation signed with the owner's presence covers its exact capability, counterpart, domain and time, or the owner approved that exact item with the same proof; every action is a Majordomus task under SIG's own sender identity with an evidence line naming what allowed it, a kill switch stops all of them, and a rule with tests enforces it."
 acceptance_criteria:
-  - "I049 is done: on main, deployed and verified"
   - "I050 is done: on main, deployed and verified"
+  - "I049 is done: on main, deployed and verified"
   - "I051 is done: on main, deployed and verified"
   - "I052 is done: on main, deployed and verified"
 validation:

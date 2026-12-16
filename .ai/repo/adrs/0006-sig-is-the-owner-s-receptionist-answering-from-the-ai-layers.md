@@ -15,6 +15,10 @@ provenance:
 
 # 6. SIG is the owner's receptionist, answering from the .ai layers; the OSINT application moves to its own repository
 
+> **Amended by ADR 0009** (2026-12-16): SIG is also the owner's digital twin, secretary and
+> servant. Its "it drafts; it never sends" gives way to the read, draft, act ladder of ADR 0009,
+> in force once rule `project.sig-acts-only-within-delegation` is; everything else here stands.
+
 ## Context
 
 This repository holds two products under one name. The first is the older Elixir/Phoenix
