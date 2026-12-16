@@ -47,7 +47,10 @@ check. A gate on the model and the mentions catches them; a link-target check al
    the item. Timelines, people and sources are data too, never hand-written sections.
    Each party's section in every export is derived the same way (its decisions, the questions
    it answers and pushes, each with its date and the reply channel); a hand-typed list of ids
-   in a party's brief went stale the moment a decision was added. A prerequisite (who answers
+   in a party's brief went stale the moment a decision was added. An open question whose answer
+   a public source of the answering party holds (its published statement, a register entry)
+   carries that answer as a proposal with its source and date, to be confirmed, not asked
+   blank. A prerequisite (who answers
    for a question) is due before what needs it, and each decision says what does not start
    without an answer, so silence is never read as consent.
 5. **The model is whole.** Every flow is walked by a scenario or says why not; every component
@@ -65,8 +68,13 @@ check. A gate on the model and the mentions catches them; a link-target check al
    party's brief, a citation carrying a private channel id or an internal path, and the page's
    own status ("internal, unsent draft") leaked past the first fix. An item that crosses in
    another form carries its shared form in the data (a public citation, a shared status), and
-   the gate also refuses private identifier patterns in what leaves. A second reader audit
-   runs after the fixes.
+   the gate also refuses private identifier patterns in what leaves. The template's own words
+   are in scope: a footer or meta description that calls the forwarded page internal, a header
+   naming reviewer tools as authorities. Reader audits repeat after the fixes and
+   stop at a round with no blocker (nothing that changes a party's decision or ability to act)
+   or at six rounds; each remaining minor finding is fixed or logged with an owner, because a
+   reader can always find noise. A fact no source holds becomes a numbered question with an
+   owner.
 8. **The output is sound.** No link without a target, no link to a state (query value) the data
    does not hold, no duplicate id, no block element inside a paragraph, no `undefined`, `null`,
    `NaN` or `[object Object]` in the page or the export.
