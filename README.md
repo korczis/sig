@@ -51,7 +51,7 @@ the records, not typed (see [the documents](#the-documents)):
   [Self-hosted runner](.ai/repo/features/self-hosted-runner.md),
   [Evidence](.ai/repo/features/evidence-and-record.md),
   [Intent run](.ai/repo/features/slack-proposal-run.md).
-- **28 gates** ([gates.yaml](.ai/repo/ci/gates.yaml)), and the plan: 20 of 38 issues done over 5
+- **28 gates** ([gates.yaml](.ai/repo/ci/gates.yaml)), and the plan: 20 of 39 issues done over 5
   milestones.
 <!-- derived:end glance -->
 
@@ -696,9 +696,15 @@ CI and on production.
 `api/projects.json` reads `GET /users/korczis/repos` and, with `GITHUB_TOKEN` set (CI passes the
 job's token), one GraphQL query per 100 repositories for `.ai/manifest.yaml`;
 without a token it asks raw.githubusercontent.com. Descriptions, topics and languages are the
-repositories' own, a link is kept only when it is https, and any failure of the API refuses the
-build, so a deploy never ships a partial list. `SIG_PROJECTS_FIXTURE=<file>` reads a recorded
-answer instead (`scripts/fixtures/github.json`, invented repositories, one per rule).
+repositories' own, and a link is kept only when it is https. A gateway error (HTTP 502, 503 or
+504) is asked again once after a pause; when GitHub refuses for a rate limit (HTTP 403 or 429),
+repeats the gateway error or cannot be reached, the build carries the last deployed copy,
+https://korczis.github.io/sig/api/projects.json, with a warning on stderr: its list, `source` and
+`fetched_at` stay as they were read, `fallback` names the copy, the refused address and when it was
+carried, and the page dates the list to its read and says it was carried. Any other failure of the
+API, or a deployed copy that fails too, refuses the build, so a deploy never ships a partial or
+invented list. `SIG_PROJECTS_FIXTURE=<file>` reads a recorded answer instead
+(`scripts/fixtures/github.json`, invented repositories, one per rule).
 
 **Ask SIG** (the page's `#ask` section, `site/src/ask.js` over `site/src/core.js`) answers a
 typed question in the browser: it loads `assets/sig_core.wasm` (sig-core built by
@@ -778,7 +784,7 @@ from [`.ai/repo/project/`](.ai/repo/project/):
 
 <!-- derived:begin plan -->
 <!-- Derived by scripts/readme.mjs from .ai/repo/project/milestones, .ai/repo/project/issues; edit the data, then run `just readme`. -->
-38 issues over 5 milestones: 20 done, 0 active, 17 ready, 1 blocked; the next ready issue is I020,
+39 issues over 5 milestones: 20 done, 0 active, 18 ready, 1 blocked; the next ready issue is I020,
 The SIG page enforces its information architecture at build time.
 
 | Milestone | Outcome | Progress | Status |
@@ -787,7 +793,7 @@ The SIG page enforces its information architecture at build time.
 | [M002](.ai/repo/project/milestones/M002.yaml) | The .ai layers become SIG's knowledge base | `██████████` 3/3 | done |
 | [M003](.ai/repo/project/milestones/M003.yaml) | SIG answers with evidence | `██████████` 3/3 | done |
 | [M004](.ai/repo/project/milestones/M004.yaml) | Every surface: MCP, API and the page | `█████░░░░░` 6/13 | active |
-| [M005](.ai/repo/project/milestones/M005.yaml) | Debt converges to zero and stays there | `███░░░░░░░` 5/16 | active |
+| [M005](.ai/repo/project/milestones/M005.yaml) | Debt converges to zero and stays there | `███░░░░░░░` 5/17 | active |
 
 ```mermaid
 flowchart TB
@@ -837,6 +843,7 @@ flowchart TB
     I031["I031 sig makes its first<br/>public release, and the<br/>release check reads sig's<br/>own history"]
     I036["I036 Privacy runs on any<br/>runner where gitleaks runs,<br/>not only on x86_64"]
     I038["I038 Record pages render no<br/>HTML comment"]
+    I039["I039 The site builds when<br/>the GitHub API refuses for a<br/>rate limit"]
     I040["I040 The cached target link<br/>is ignored"]
   end
   I001 --> I002
@@ -872,7 +879,7 @@ flowchart TB
   classDef blocked fill:#f3f4f6,stroke:#6b7280,color:#374151,stroke-dasharray:4 3
   classDef planned fill:#f3f4f6,stroke:#6b7280,color:#374151
   class I001,I002,I003,I004,I005,I006,I007,I008,I009,I010,I011,I012,I013,I014,I015,I016,I017,I018,I019,I023 done
-  class I020,I021,I022,I024,I025,I026,I027,I028,I029,I030,I031,I032,I033,I034,I035,I036,I038 ready
+  class I020,I021,I022,I024,I025,I026,I027,I028,I029,I030,I031,I032,I033,I034,I035,I036,I038,I039 ready
   class I040 blocked
 ```
 
@@ -917,6 +924,7 @@ flowchart TB
 | [I035](.ai/repo/project/issues/I035.yaml) | M004 | The self-hosted runner is a feature on the page and in the existence matrix | ready | none |
 | [I036](.ai/repo/project/issues/I036.yaml) | M005 | Privacy runs on any runner where gitleaks runs, not only on x86_64 | ready | none |
 | [I038](.ai/repo/project/issues/I038.yaml) | M005 | Record pages render no HTML comment | ready | none |
+| [I039](.ai/repo/project/issues/I039.yaml) | M005 | The site builds when the GitHub API refuses for a rate limit | ready | none |
 | [I040](.ai/repo/project/issues/I040.yaml) | M005 | The cached target link is ignored | blocked | I022 |
 
 </details>

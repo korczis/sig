@@ -52,7 +52,7 @@
       "get": {
         "operationId": "getProjects",
         "summary": "The owner's public projects related to SIG",
-        "description": "Built by scripts/projects.mjs from the GitHub API when the page is built: every public repository of the owner that is neither a fork nor archived and is supervised by Majordomus (.ai/manifest.yaml) or publishes GitHub Pages, with its own description and topics.",
+        "description": "Built by scripts/projects.mjs from the GitHub API when the page is built: every public repository of the owner that is neither a fork nor archived and is supervised by Majordomus (.ai/manifest.yaml) or publishes GitHub Pages, with its own description and topics. When the GitHub API refuses the build for a rate limit or cannot be reached, the build carries the last deployed copy, marked by fallback.",
         "responses": {
           "200": {
             "description": "The related projects, newest push first",
@@ -241,7 +241,18 @@
           "hub": { "const": "https://korczis.github.io/", "description": "The owner's hub" },
           "source": { "type": "string", "format": "uri", "description": "Where the list was read" },
           "fetched_at": { "type": "string", "format": "date-time", "description": "When it was read" },
-          "projects": { "type": "array", "items": { "$ref": "#/components/schemas/Project" } }
+          "projects": { "type": "array", "items": { "$ref": "#/components/schemas/Project" } },
+          "fallback": {
+            "type": "object",
+            "description": "Present only when the GitHub API refused this build for a rate limit or could not be reached: the build carried the last deployed list, whose source and fetched_at stay as they were read",
+            "required": ["from", "reason", "at"],
+            "additionalProperties": false,
+            "properties": {
+              "from": { "type": "string", "format": "uri", "description": "The deployed copy carried" },
+              "reason": { "type": "string", "description": "The address and status GitHub refused with" },
+              "at": { "type": "string", "format": "date-time", "description": "When the build carried it" }
+            }
+          }
         }
       },
       "Project": {

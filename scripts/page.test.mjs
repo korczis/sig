@@ -21,6 +21,7 @@ import {
   landingValues,
   llms,
   main,
+  projectsCarried,
   render,
   words,
 } from './page.mjs';
@@ -174,6 +175,28 @@ test("the landing's values: every card, bar, option, row and question from the d
   const javascript = { ...d.projects.projects[1], url: 'javascript:alert(1)' };
   const bad = { ...d, projects: { ...d.projects, projects: [javascript] } };
   assert.throws(() => landingValues(bad, s, context(s, page(''), d)), /is not an https address/);
+});
+
+test('the landing dates the related projects to their read and names a carried copy', () => {
+  const v = landingValues(d, s, context(s, page(''), d));
+  assert.equal(v.projects_fetched, '2026-12-14');
+  assert.equal(v.projects_carried, '', 'a build that read GitHub itself says nothing more');
+  const fallback = {
+    from: 'https://korczis.github.io/sig/api/projects.json',
+    reason: 'https://api.github.com/users/korczis/repos answered HTTP 403',
+    at: '2026-12-16T17:40:00.000Z',
+  };
+  const carried = { ...d, projects: { ...d.projects, fallback } };
+  const c = landingValues(carried, s, context(s, page(''), carried));
+  assert.equal(c.projects_fetched, '2026-12-14', 'the date of the read, never of this build');
+  assert.equal(
+    c.projects_carried,
+    ' (carried on 2026-12-16 from <a class="font-medium text-fg-brand underline-offset-2 ' +
+      'hover:underline" href="https://korczis.github.io/sig/api/projects.json">the deployed ' +
+      'page</a>, because the GitHub API refused that build)',
+  );
+  assert.equal(projectsCarried(undefined), '');
+  assert.throws(() => projectsCarried({ ...fallback, from: 'javascript:x' }), /https/);
 });
 
 test('fill refuses a placeholder that is unknown or unused, and fills in one pass', () => {

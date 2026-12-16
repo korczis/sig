@@ -1,0 +1,25 @@
+id: "I039"
+milestone: "M005"
+title: "The site builds when the GitHub API refuses for a rate limit"
+slug: "the-site-builds-when-the-github-api-refuses"
+priority: "p1"
+profile: "implementation"
+objective: "When the GitHub API answers HTTP 403 or 429 for a rate limit, answers HTTP 502, 503 or 504 twice (it is asked again once after a pause), or cannot be reached, scripts/projects.mjs carries the last deployed api/projects.json (derived from the site's address) as it was read, marks it with fallback and warns on stderr, so the site builds; the landing dates the list to its read and says it was carried, and any other failure still refuses the build."
+why: "On 2026-12-16 at about 17:40Z the GitHub API answered HTTP 403 (API rate limit exceeded) to scripts/projects.mjs, which exited 1, so scripts/site.sh failed and the pre-push hook (scripts/gates/surfaces.sh) refused two pushes; a CI or deploy build fails the same way, so the build's correctness depended on GitHub's rate limit. The same day the deploy of 18e6b58 (Pages run 49861686267) failed in Build the site because https://api.github.com/graphql answered HTTP 502 Bad Gateway, the same fragility."
+scope:
+  - "scripts/projects.mjs"
+  - "scripts/page.mjs"
+  - "site/landing.html"
+  - "site/api/openapi.json"
+  - ".ai/repo/features/related-projects.md"
+depends_on: []
+acceptance_criteria:
+  - "A 502, 503 or 504 is asked again once after RETRY_MS and the answer of the second ask is used; a 500 is never asked again"
+  - "A 403 or 429 from the GitHub API, a 502, 503 or 504 twice, or a network failure, writes the last deployed api/projects.json with fallback and its original source and fetched_at, warns on stderr and exits 0"
+  - "A deployed copy that fails too, another status or an answer that is not JSON exits 1"
+  - "The landing dates the related projects to their read and names a carried copy"
+validation:
+  - "node --test scripts/projects.test.mjs scripts/page.test.mjs"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-16"

@@ -388,6 +388,20 @@ function surfaceBar(column, ok, total) {
   )}`;
 }
 
+/**
+ * How the related projects reached a build that GitHub refused (api/projects.json `fallback`):
+ * nothing when this build read them itself.
+ */
+export function projectsCarried(fallback) {
+  if (!fallback) return '';
+  const link = 'font-medium text-fg-brand underline-offset-2 hover:underline';
+  return (
+    ` (carried on ${esc(fallback.at.slice(0, 10))} from ` +
+    `<a class="${link}" href="${href(fallback.from)}">the deployed page</a>, ` +
+    'because the GitHub API refused that build)'
+  );
+}
+
 const read = (dir, file) => JSON.parse(fs.readFileSync(path.join(dir, 'api', file), 'utf8'));
 
 /** The data of the site: every file the build derived, the intents and the records' fronts. */
@@ -479,6 +493,7 @@ export function landingValues(d, s, ctx) {
     kinds: KINDS.map((k) => kindCard(ctx, k)).join(''),
     projects: d.projects.projects.map((p) => projectCard(ctx, p)).join(''),
     projects_fetched: esc(d.projects.fetched_at.slice(0, 10)),
+    projects_carried: projectsCarried(d.projects.fallback),
     projects_source: href(d.projects.source),
     hub: href(d.projects.hub),
     tool_count: String(d.webmcp.tools.length),
