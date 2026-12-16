@@ -25,7 +25,10 @@ test('the check refuses a 17 px table link and spares a link inside prose', asyn
   );
   const offenders = await tapOffenders(page);
   expect(offenders).toHaveLength(1);
-  expect(offenders[0]).toMatch(/^a\. "0001" \d+x17$/);
+  // The link's box is the font's content area, not the cell's line height: 17 px on macOS, 15 px
+  // in the Linux runner's fonts (run 49801989754). The check judges the box under 44 px either way.
+  const [, height] = offenders[0].match(/^a\. "0001" \d+x(\d+)$/) ?? [];
+  expect(Number(height)).toBeLessThan(44);
 });
 
 for (let shard = 0; shard < SHARDS; shard++) {

@@ -45,7 +45,8 @@ jobs:
     runs-on: >-
       ${{ (vars.SIG_RUNNER && (github.event_name != 'pull_request'
       || github.event.pull_request.head.repo.full_name == github.repository))
-      && vars.SIG_RUNNER || 'ubuntu-latest' }}
+      && (github.ref == 'refs/heads/main' && format('{0}-deploy', vars.SIG_RUNNER)
+      || vars.SIG_RUNNER) || 'ubuntu-latest' }}
     timeout-minutes: 45
     env:
       EXPECTED_SHA: ${{ inputs.sha }}
@@ -75,11 +76,23 @@ jobs:
           done
           echo "::error::${BASE_URL} does not serve ${EXPECTED_SHA} after 10 minutes"
           exit 1
+      # The self-hosted image carries the Node .node-version pins (I026), so setup-node runs only
+      # where the runner's node is another version (a hosted runner).
+      - name: The runner's Node, when it is the pinned one
+        id: node
+        run: |
+          have=false; [ "$(node --version 2>/dev/null)" = "v$(cat .node-version)" ] && have=true
+          echo "have=$have" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v7
+        if: steps.node.outputs.have != 'true'
         with:
           node-version-file: .node-version
           # No `cache: yarn`: setup-node then needs yarn before it installs Node, and the
           # self-hosted image (ADR 0007) has none; the next step installs it, as ci.yml does.
+      - name: Node is the pinned version
+        run: |
+          test "v$(cat .node-version)" = "$(node --version)" \
+            || { echo "node $(node --version) is not .node-version $(cat .node-version)"; exit 1; }
       - name: yarn install
         working-directory: e2e
         run: |

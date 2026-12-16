@@ -20,6 +20,7 @@ test('every file of api/ matches its schema in api/openapi.json', async ({ reque
   const doc = (await response.json()) as Doc;
   expect(doc.openapi).toMatch(/^3\.1\./);
   expect(Object.keys(doc.paths).sort()).toEqual([
+    '/api/ci.json',
     '/api/features.json',
     '/api/health.json',
     '/api/knowledge.json',

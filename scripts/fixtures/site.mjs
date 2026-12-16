@@ -1,12 +1,13 @@
 // A planted SIG site for the builders' tests (scripts/routes.test.mjs, seo, components, page,
-// links, mcp): one record of every kind and every shape the route module branches on, the files
-// whose front matter it reads, an intent, an MCP server's source, and the real templates
-// site/layout.html and site/landing.html.
+// links, mcp, ci): one record of every kind and every shape the route module branches on, the
+// files whose front matter it reads, an intent, an MCP server's source, a CI model (gates.yaml
+// and two workflows), and the real templates site/layout.html and site/landing.html.
 // Invented data only; nothing here is a real record.
 import { cpSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readGates, readWorkflow } from '../ci.mjs';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const COMMIT = 'c'.repeat(40);
@@ -42,7 +43,7 @@ export const FEATURES = {
       path: '.ai/repo/features/owed.md',
       title: 'Owed',
       short_title: 'Owed',
-      headline: 'Has gaps',
+      headline: 'Has gaps, owed as I001 decides (ADR 0001)',
       summary: 'S',
       status: 'planned',
       weight: 1,
@@ -161,7 +162,15 @@ export const KNOWLEDGE = {
       '.ai/repo/rules/project/alpha.v1.md',
       'Alpha rule',
       '',
-      '# Rationale\n\nBecause.',
+      '# Rationale\n\nBecause `project.alpha` and `project.beta` say so.',
+    ),
+    record(
+      'project.beta',
+      'rule',
+      '.ai/repo/rules/project/beta.md',
+      'Beta rule',
+      'A rule with no version, a validator and a dependency on the alpha rule.',
+      'The gate `checks` enforces it; `project.alpha` and `project.gone` are named here.',
     ),
     record('ai.repo.x', 'context', '.ai/repo/x/README.md', 'Use cases', 'Same words', 'Text of x.'),
     record('ai.repo.y', 'context', '.ai/repo/y/README.md', 'Use cases', 'Same words', 'Text of y.'),
@@ -302,6 +311,121 @@ steps:
   - { id: second, requires: [first] }
 `;
 
+// The CI model: gates.yaml and two workflows, in every shape scripts/ci.mjs reads.
+export const GATES_YAML = `# The planted CI model.
+version: 1
+gates:
+  # Rule project.alpha: the checks hold, as the
+  # comment above the gate says.
+  - id: checks
+    job: build
+    runs: bash scripts/checks.sh
+    summary: everything planted holds
+  - id: checks-self-test
+    job: build
+    runs: bash scripts/checks.sh --self-test
+    summary: the checks refuse a planted defect
+
+  - id: lonely
+    job: nowhere
+    runs: echo lonely
+    summary: a gate whose job no workflow has, which names no rule (\`project.gone\`)
+  - id: shipped
+    job: build
+    at-finish: true
+    network: true
+    runs: bash scripts/shipped.sh
+    summary: the build is served, a lone \` aside
+classes:
+  - id: everything
+    paths: ['**']
+    gates: [checks, checks-self-test, lonely]
+  - id: bare
+`;
+
+export const CI_YML = `name: CI
+
+# The gate in front of a merge (ADR 0001).
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Every job runs where runs-on routes it (ADR 0001).
+jobs:
+  # The build, which runs the checks (project.alpha).
+  build:
+    name: Build
+    # The self-hosted runner, asking for X64.
+    runs-on: >-
+      \${{ vars.SIG_RUNNER
+      && fromJSON(format('["{0}","X64"]', vars.SIG_RUNNER)) || 'ubuntu-latest' }}
+    # Long, for a slow host.
+    timeout-minutes: 30
+    env:
+      A: b
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        name: Node
+        with:
+          node-version: 26
+      - name: Checks
+        run: bash scripts/checks.sh
+      - run: |
+          echo one
+          echo two
+      - run: echo three
+  hosted:
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Plain
+`;
+
+export const PAGES_YML = `name: Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_call:
+    inputs:
+      sha:
+        type: string
+      base_url:
+        type: string
+
+jobs:
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+  deploy:
+    name: Deploy
+    needs: [ci]
+    runs-on: \${{ vars.SIG_RUNNER || 'ubuntu-latest' }}
+    steps:
+      - name: Deploy
+  other:
+    needs: [ci, deploy]
+    uses: someone/else/.github/workflows/x.yml@v1
+`;
+
+/** The CI model as page.mjs data() reads it from the planted root. */
+export function ciData() {
+  const { gates, classes } = readGates(GATES_YAML);
+  return {
+    source: '.ai/repo/ci/gates.yaml',
+    gates,
+    classes,
+    workflows: [
+      readWorkflow('.github/workflows/ci.yml', CI_YML),
+      readWorkflow('.github/workflows/pages.yml', PAGES_YML),
+    ],
+  };
+}
+
 const FRONTS = {
   '.ai/repo/adrs/0001-a.md':
     '---\nid: adr-0001\nstatus: accepted\ndate: 2026-12-10\n---\n\nBody.\n',
@@ -309,6 +433,9 @@ const FRONTS = {
     '---\nid: whole\nadrs: [adr-0001, adr-9999]\nrules: [project.alpha, project.missing]\n---\n\nBody.\n',
   '.ai/repo/rules/project/alpha.v1.md':
     '---\nid: project.alpha\nclass: blocking\nstatement: The planted rule says what it requires.\n---\n',
+  '.ai/repo/rules/project/beta.md':
+    '---\nid: project.beta\nstatus: active\ndepends_on: [project.alpha@1, fleet.other@2]\n' +
+    'x-majordomus:\n  validator: beta.check\n---\n',
 };
 
 /** The data the route module takes, as page.mjs data() reads it from a planted site. */
@@ -347,7 +474,14 @@ export function siteData() {
         class: 'blocking',
         statement: 'The planted rule says what it requires.',
       },
+      '.ai/repo/rules/project/beta.md': {
+        id: 'project.beta',
+        status: 'active',
+        depends_on: ['project.alpha@1', 'fleet.other@2'],
+        'x-majordomus': { validator: 'beta.check' },
+      },
     },
+    ci: ciData(),
   };
 }
 
@@ -362,7 +496,13 @@ export function plant() {
   writeFileSync(join(root, 'share', 'intents', 'alpha.beta.rhai'), '// not yaml\n');
   mkdirSync(join(root, 'crates', 'sig-cli', 'src', 'mcp'), { recursive: true });
   writeFileSync(join(root, 'crates', 'sig-cli', 'src', 'mcp', 'mod.rs'), MCP_SOURCE);
-  for (const [p, text] of Object.entries(FRONTS)) {
+  const ci = {
+    '.ai/repo/ci/gates.yaml': GATES_YAML,
+    '.github/workflows/ci.yml': CI_YML,
+    '.github/workflows/pages.yml': PAGES_YML,
+    '.github/workflows/README.md': 'not a workflow\n',
+  };
+  for (const [p, text] of Object.entries({ ...FRONTS, ...ci })) {
     mkdirSync(dirname(join(root, p)), { recursive: true });
     writeFileSync(join(root, p), text);
   }

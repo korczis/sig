@@ -18,7 +18,7 @@ pure and also wasm32; `crates/sig-cli`, the `sig` host) with behaviour as data p
 - CI is `.github/workflows/ci.yml`; `pages.yml` deploys `main` to https://korczis.github.io/sig/
   and `verify.yml` checks production in a real browser.
 
-<!-- majordomus:begin d28aed811ca5 f2d9a1017395dba3 -->
+<!-- majordomus:begin 32c8a2522746 f2d9a1017395dba3 -->
 # CLAUDE.md
 
 Claude Code bootstrap. The repository's provider-neutral AI context lives under

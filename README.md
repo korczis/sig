@@ -32,13 +32,13 @@ the records, not typed (see [the documents](#the-documents)):
   message proposing a small SIG experiment).
 - **7 MCP tools** of `sig mcp` ([mcp/mod.rs](crates/sig-cli/src/mcp/mod.rs)): `know_search`,
   `know_ask`, `know_layers`, `dev_registry`, `evidence_read`, `intent_steps`, `intent_drafts`.
-- **6 WebMCP tools** of [the page](https://korczis.github.io/sig/)
+- **7 WebMCP tools** of [the page](https://korczis.github.io/sig/)
   ([webmcp.json](site/api/webmcp.json)): `know_search`, `know_ask`, `list_features`,
-  `list_projects`, `search_site`, `get_health`.
-- **8 static API files** ([openapi.json](site/api/openapi.json)): `api/health.json`,
+  `list_projects`, `search_site`, `get_health`, `get_ci`.
+- **9 static API files** ([openapi.json](site/api/openapi.json)): `api/health.json`,
   `api/knowledge.json`, `api/features.json`, `api/projects.json`, `api/webmcp.json`, `api/mcp.json`,
-  `api/search.json`, `api/openapi.json`.
-- **15 features** ([.ai/repo/features](.ai/repo/features)):
+  `api/search.json`, `api/ci.json`, `api/openapi.json`.
+- **16 features** ([.ai/repo/features](.ai/repo/features)):
   [A page per entity](.ai/repo/features/entity-pages.md),
   [WebMCP tools](.ai/repo/features/webmcp-tools.md), [Ask SIG](.ai/repo/features/ask-sig-page.md),
   [Static API](.ai/repo/features/static-api.md), [The page](.ai/repo/features/sig-page.md),
@@ -48,9 +48,10 @@ the records, not typed (see [the documents](#the-documents)):
   [Ask](.ai/repo/features/receptionist-ask.md), [Search](.ai/repo/features/knowledge-search.md),
   [Dev Federation](.ai/repo/features/dev-federation.md),
   [Knowledge base](.ai/repo/features/knowledge-base.md),
+  [Self-hosted runner](.ai/repo/features/self-hosted-runner.md),
   [Evidence](.ai/repo/features/evidence-and-record.md),
   [Intent run](.ai/repo/features/slack-proposal-run.md).
-- **22 gates** ([gates.yaml](.ai/repo/ci/gates.yaml)), and the plan: 20 of 23 issues done over 5
+- **22 gates** ([gates.yaml](.ai/repo/ci/gates.yaml)), and the plan: 20 of 25 issues done over 5
   milestones.
 <!-- derived:end glance -->
 
@@ -105,8 +106,8 @@ flowchart TB
   mcp["MCP tools over stdio:<br/>know_search know_ask<br/>know_layers dev_registry<br/>evidence_read intent_steps<br/>intent_drafts"]
   subgraph page["korczis.github.io/sig: static, public records only"]
     wasm["sig_core.wasm"]
-    api["static API: api/health.json<br/>api/knowledge.json<br/>api/features.json<br/>api/projects.json<br/>api/webmcp.json api/mcp.json<br/>api/search.json<br/>api/openapi.json"]
-    webmcp["WebMCP tools: know_search<br/>know_ask list_features<br/>list_projects search_site<br/>get_health"]
+    api["static API: api/health.json<br/>api/knowledge.json<br/>api/features.json<br/>api/projects.json<br/>api/webmcp.json api/mcp.json<br/>api/search.json api/ci.json<br/>api/openapi.json"]
+    webmcp["WebMCP tools: know_search<br/>know_ask list_features<br/>list_projects search_site<br/>get_health get_ci"]
   end
   people --> host
   people --> page
@@ -426,17 +427,43 @@ fact's file and the personal and client layers refused, and a question only a re
 answers failing the run. A machine without those capabilities skips them and prints why; the
 answering host functions are also unit-tested in `crates/sig-cli/src/run.rs` without them.
 
+`crates/sig-cli/tests/host.rs` runs the same host code on every machine, with the stand-ins of
+`crates/sig-cli/tests/support/` in place of the two capabilities: a `majordomus` script and an
+AlgoGlyph MCP server over stdio whose topological sort is Kahn's algorithm in awk, each told to
+misbehave through the environment. It covers `sig setup`, `check`, both intents, `record`,
+`evidence`, a governed `sig dev scan` and `sig dev verify`, and every refusal on the way: a
+wrong, cyclic or missing order, a tampered install, a refused start, finish or ledger, an
+unreadable source, a denied flow and a malformed intent. `tests/dev.rs` verifies with the
+stand-in server (and a stand-in `asdf`) where the real ones are absent, so a hosted runner skips
+only the end-to-end runs, and the coverage gate holds sig-cli to the floor that runner measures.
+
 ### CI runner
 
 Every job's `runs-on` is one expression (ADR 0007): while the repository variable
 `SIG_RUNNER` names a label (`sig-ci`), CI, the deploy and the production check run on sig's
-self-hosted runner; a pull request from a fork, and every job while the variable is unset, runs
-on GitHub-hosted `ubuntu-latest`. `scripts/runner.sh` runs on the host: `build` makes the image
-(`ci/runner/Dockerfile`: GitHub's runner image, a C toolchain and the Rust of
-`.tool-versions`), `serve` gives each job a one-time JIT runner in a fresh container under the
-host name `sig-ci` (3 CPUs, 6 GB), `install` keeps `serve` running as a systemd user unit, and
-`status` and `uninstall` do what they say. `bash scripts/runner.sh --self-test` runs in the
-`gates` job.
+self-hosted runners; a pull request from a fork, and every job while the variable is unset, runs
+on GitHub-hosted `ubuntu-latest`. `scripts/runner.sh` runs on a machine whose `gh` has admin on
+the repository: `build` makes the image (`ci/runner/Dockerfile`: GitHub's runner image, a C
+toolchain, the Rust of `.tool-versions`, Chromium's libraries, and the Node, yarn and gitleaks
+the workflows pin, so a job on it sets up no Node and downloads no gitleaks, and the image tag
+names every pin so a changed one builds a new image), `serve` gives each job a
+one-time JIT runner in a fresh container under the host name `sig-ci` (3 CPUs and 6 GiB, less on
+a smaller host), `install` keeps `serve` running as a systemd user unit, and `status` and
+`uninstall` do what they say.
+
+The runner is architecture-neutral (ADR 0008): the container runs on the Docker host that
+`DOCKER_HOST` names, x86_64 or arm64, and the image tag and the runner's `X64` or `ARM64` label
+follow that host's `docker info`. Each command takes an instance name (`default` when none is
+given); an instance has its own unit and container names, and an env file outside the
+repository, `~/.config/sig-ci-runner/<instance>.env`, names its Docker host. So one machine
+with `gh` drives a second runner on an arm64 host that has Docker and no `gh`:
+`scripts/runner.sh install arm64`. The cargo caches are keyed by `runner.arch`, and the privacy
+job pins gitleaks per architecture and asks for the label `gitleaks`, which a runner carries only
+where the image's gitleaks runs at the pin. On main a job asks for `sig-ci-deploy`, which every
+runner carries, and a pull request's job for `sig-ci`, which an instance with
+`SIG_RUNNER_ROLE=deploy` in its env file does not: such an instance keeps a slot for deploys, so
+a deploy never waits behind pull-request CI (ADR 0007). `bash scripts/runner.sh --self-test` runs in the `gates`
+job.
 
 ### Gates
 
@@ -489,7 +516,7 @@ flowchart LR
 | [`privacy`](scripts/gates/privacy.sh) | CI job `privacy`, `pre-push` hook (`--pre-push`) | `bash scripts/gates/privacy.sh` | no secret in any commit GitHub holds (CI's clone, every ref) or this checkout would add (HEAD and origin's branches); the pre-push hook scans what a push sends (rule project.no-private-data-public) |
 | [`privacy-self-test`](scripts/gates/privacy.sh) | CI job `privacy` | `bash scripts/gates/privacy.sh --self-test` | the privacy gate passes beside a leaking branch never pushed, refuses a leak at HEAD, a push of that branch and a push of unrelated history, in a temporary repository |
 | [`delivery`](scripts/gates/delivery.sh) | CI job `gates` | `bash scripts/gates/delivery.sh` | every plan issue whose status is DONE reads as merged, released or deployed in `majordomus plan delivery --at HEAD`, unless scripts/gates/delivery-baseline.json lists it, which may only shrink |
-| [`runner-self-test`](scripts/runner.sh) | CI job `gates` | `bash scripts/runner.sh --self-test` | the runner image is tagged by its pins, a JIT request names every label a job asks for, a missing Rust pin is refused, and no workflow job is pinned past the runs-on expression |
+| [`runner-self-test`](scripts/runner.sh) | CI job `gates` | `bash scripts/runner.sh --self-test` | the runner image is tagged by its pins and its Docker host's architecture, a JIT request names every label a job asks for (X64 or ARM64 from docker info, sig-ci-deploy on every runner, sig-ci off the deploy role, gitleaks only where the image's gitleaks answers the pin), an unknown role is refused, every self-hosted job routes main to the deploy label, an unknown architecture and an unreachable daemon are refused, an instance reads its env file and has its own unit and names, build hands docker the Rust, Playwright, Node, yarn and gitleaks pins and refuses a missing Rust, Node or gitleaks pin and two yarn versions, no workflow job is pinned past the runs-on expression, and none asks setup-node for a yarn cache |
 | [`delivery-self-test`](scripts/gates/delivery.sh) | CI job `gates` | `bash scripts/gates/delivery.sh --self-test` | the delivery gate refuses a DONE issue no merge names, a listed issue that is proven, an unknown id and a grown baseline, against a stub majordomus |
 | [`ci-runs-once`](scripts/gates/ci-runs-once.py) | CI job `gates` | `python3 scripts/gates/ci-runs-once.py --worktree .` | no workflow that triggers on pull_request also runs on push to a branch other than main |
 | [`ci-runs-once-self-test`](scripts/gates/ci-runs-once.py) | CI job `gates` | `python3 scripts/gates/ci-runs-once.py --self-test` | the check refuses branches-ignore, an unfiltered push and feature patterns, and admits trunk, tags and an exempt line |
@@ -553,15 +580,21 @@ dropdown, the FAQ accordion). Inter is self-hosted too: nothing loads from a CDN
 
 Nothing on it is typed twice. **A page per entity:** one route module, `scripts/routes.mjs`,
 derives every page from the data the build already holds: the landing (`site/landing.html`), a
-catalogue per kind (`features/`, `intents/`, `decisions/`, `milestones/`, `issues/`,
-`records/`, `projects/`) with a filter and an order kept in the address, and a page per public
-entity: every feature of `.ai/repo/features`, every intent of `share/intents`, every ADR,
-milestone and issue of the plan, every other record of the public knowledge layer
-(`api/knowledge.json`), and every related project. A record that is also a feature, a decision,
-a milestone or an issue is that entity's page. `scripts/components.mjs` renders each page from
-the specs the route module derives (facts, the record rendered from its Markdown by
-`scripts/markdown.mjs`, the surfaces of a feature, the steps of an intent, related entities,
-breadcrumbs, previous and next); every internal address comes from its one link function, which
+catalogue per kind (`features/`, `intents/`, `decisions/`, `milestones/`, `issues/`, `rules/`,
+`gates/`, `workflows/`, `jobs/`, `records/`, `projects/`) with a filter and an order kept in the
+address, and a page per public entity: every feature of `.ai/repo/features`, every intent of
+`share/intents`, every ADR, milestone and issue of the plan, every project rule (its statement,
+class, validator, dependencies and the gates that enforce it), every CI gate of
+`.ai/repo/ci/gates.yaml` (what must hold, its command, its job, its self-test and the rules it
+enforces), every workflow of `.github/workflows` (its triggers and its jobs in the order their
+needs give) and every job (what it needs, where `runs-on` routes it, the self-hosted runner or
+GitHub-hosted, its timeout and why, its steps and the gates it runs), read by `scripts/ci.mjs`,
+every other record of the public knowledge layer (`api/knowledge.json`), and every related
+project. A rule id named in a record's text links to its rule's page. A record that is also a
+feature, a decision, a milestone, an issue or a project rule is that entity's page.
+`scripts/components.mjs` renders each page from the specs the route module derives (facts, the
+record rendered from its Markdown by `scripts/markdown.mjs`, the surfaces of a feature, the steps
+of an intent, related entities, breadcrumbs, previous and next); every internal address comes from its one link function, which
 refuses an unknown entity or route at build time (rule `project.every-entity-has-a-page`). Only
 this repository's public layer reaches the build, so no private or client entity can get a page.
 
@@ -616,6 +649,7 @@ documented paths differ:
 | `api/webmcp.json` | the page's WebMCP tools, with their schemas resolved | `scripts/api.mjs webmcp` |
 | `api/mcp.json` | the tools of the local MCP server `sig mcp`, read from its source | `scripts/mcp.mjs build` |
 | `api/search.json` | every page of the site: its route, kind, title and description, as the search reads it | `scripts/page.mjs` (`scripts/routes.mjs`) |
+| `api/ci.json` | the CI model: every gate, project rule, workflow and job, each with its page, and where each job runs (the self-hosted runner or GitHub-hosted) | `scripts/page.mjs` (`scripts/ci.mjs`) |
 | `api/openapi.json` | the document itself | `site/api/openapi.json` |
 
 `api/knowledge.json` is written by `scripts/knowledge.sh`: `git archive <commit> .ai` into an
@@ -663,6 +697,7 @@ implements exactly those names and refuses any drift:
 | `list_projects` | `api/projects.json`, filtered by words, supervision and Pages |
 | `search_site` | every page of the site (`api/search.json`) that matches a query, ranked as the navbar's search ranks it |
 | `get_health` | `api/health.json`: the commit the page was built from |
+| `get_ci` | `api/ci.json`: the gates, project rules, workflows and jobs, and the self-hosted runner each job runs on |
 
 The Ask SIG form is also a declarative WebMCP tool (`toolname="ask_sig"`, `tooldescription`,
 `toolautosubmit`, `toolparamdescription`): an agent's submit gets the shown answer back through
@@ -677,7 +712,8 @@ In a real browser, `e2e/tests/routes.spec.ts` loads every route of `api/search.j
 requires its components mounted, its canonical address, JSON-LD and breadcrumb, WCAG 2.2 AA and
 no sideways scroll, at 1280 and 390 px and in the dark; `tap.spec.ts` refuses a link, button or
 input under 44x44 CSS px at 390 px on any page of the sitemap, but a link inside prose;
-`site.spec.ts`, `app.spec.ts`,
+`ci.spec.ts` loads the page of every gate, project rule, workflow and job of `api/ci.json` and
+follows the links between them; `site.spec.ts`, `app.spec.ts`,
 `ask.spec.ts`, `landing.spec.ts`, `webmcp.spec.ts` and `api.spec.ts` check the shell and its
 menu, the Alpine theme, filters, search and tabs, the derived grid, cards and heatmap (a cell
 opens its feature's page), dark mode, the WebMCP tools registered with a fake
@@ -709,7 +745,7 @@ from [`.ai/repo/project/`](.ai/repo/project/):
 
 <!-- derived:begin plan -->
 <!-- Derived by scripts/readme.mjs from .ai/repo/project/milestones, .ai/repo/project/issues; edit the data, then run `just readme`. -->
-23 issues over 5 milestones: 20 done, 0 active, 3 ready, 0 blocked; the next ready issue is I020,
+25 issues over 5 milestones: 20 done, 0 active, 5 ready, 0 blocked; the next ready issue is I020,
 The SIG page enforces its information architecture at build time.
 
 | Milestone | Outcome | Progress | Status |
@@ -718,7 +754,7 @@ The SIG page enforces its information architecture at build time.
 | [M002](.ai/repo/project/milestones/M002.yaml) | The .ai layers become SIG's knowledge base | `██████████` 3/3 | done |
 | [M003](.ai/repo/project/milestones/M003.yaml) | SIG answers with evidence | `██████████` 3/3 | done |
 | [M004](.ai/repo/project/milestones/M004.yaml) | Every surface: MCP, API and the page | `████████░░` 6/8 | active |
-| [M005](.ai/repo/project/milestones/M005.yaml) | Debt converges to zero and stays there | `████████░░` 5/6 | active |
+| [M005](.ai/repo/project/milestones/M005.yaml) | Debt converges to zero and stays there | `██████░░░░` 5/8 | active |
 
 ```mermaid
 flowchart TB
@@ -754,6 +790,8 @@ flowchart TB
     I016["I016 sig mcp serves dev<br/>federation, evidence and the<br/>intent run"]
     I019["I019 An evidence line names<br/>the domain of every<br/>repository it names"]
     I022["I022 The self-hosted runner<br/>builds Rust from a cache on<br/>its own host"]
+    I024["I024 The self-hosted runner<br/>runs on an arm64 host beside<br/>the x86_64 one"]
+    I036["I036 Privacy runs on any<br/>runner where gitleaks runs,<br/>not only on x86_64"]
   end
   I001 --> I002
   I001 --> I003
@@ -787,7 +825,7 @@ flowchart TB
   classDef blocked fill:#f3f4f6,stroke:#6b7280,color:#374151,stroke-dasharray:4 3
   classDef planned fill:#f3f4f6,stroke:#6b7280,color:#374151
   class I001,I002,I003,I004,I005,I006,I007,I008,I009,I010,I011,I012,I013,I014,I015,I016,I017,I018,I019,I023 done
-  class I020,I021,I022 ready
+  class I020,I021,I022,I024,I036 ready
 ```
 
 <details><summary>Every issue, its status and what it waits for</summary>
@@ -817,6 +855,8 @@ flowchart TB
 | [I021](.ai/repo/project/issues/I021.yaml) | M004 | The SIG page and Markdown stay modern under a site-audit and a Markdown gate | ready | I017 |
 | [I022](.ai/repo/project/issues/I022.yaml) | M005 | The self-hosted runner builds Rust from a cache on its own host | ready | none |
 | [I023](.ai/repo/project/issues/I023.yaml) | M004 | The landing and the API name every MCP tool sig mcp serves | done | none |
+| [I024](.ai/repo/project/issues/I024.yaml) | M005 | The self-hosted runner runs on an arm64 host beside the x86_64 one | ready | none |
+| [I036](.ai/repo/project/issues/I036.yaml) | M005 | Privacy runs on any runner where gitleaks runs, not only on x86_64 | ready | none |
 
 </details>
 <!-- derived:end plan -->
