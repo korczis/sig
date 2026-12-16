@@ -56,6 +56,14 @@ const cases = [
       '["issues/I007.yaml","I007","context","Deterministic retrieval","",1.0478,["rozhodnuti"]]]'],
   [{ op: "know.search", query: "the and", limit: 5, records: [record("a.md", "a", "The", "", "and")] },
     (r) => Array.isArray(r.hits) && r.hits.length === 0],
+  // The case crates/sig-core/src/lib.rs (authority_check_through_eval) answers natively.
+  [{ op: "authority.check", domains, destinations: ["owner"], today: "2026-12-16",
+     authority: {
+       persona: { represents: "O", disclosure: "I am SIG, the assistant of O." },
+       capabilities: [{ id: "p", channel: "slack", operation: "post", domain: "client", effect: "act" }],
+       delegations: [{ id: "d1", capability: "p", domain: "personal", expires: "2027-01-31" }] } },
+    (r) => r.ok === false && r.refused[0].reason.startsWith("owner_not_a_destination") &&
+      r.refused[1].reason.startsWith("flow_widened") && r.delegations[0].state === "refused"],
 ];
 
 let failed = 0;

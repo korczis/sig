@@ -22,9 +22,9 @@ the records, not typed (see [the documents](#the-documents)):
 <!-- Derived by scripts/readme.mjs from crates/sig-cli/src/main.rs, crates/sig-core/src/lib.rs, share/intents, crates/sig-cli/src/mcp/mod.rs, site/api/webmcp.json, site/api/openapi.json, .ai/repo/features, .ai/repo/ci/gates.yaml, .ai/repo/project/milestones, .ai/repo/project/issues; edit the data, then run `just readme`. -->
 - **9 commands** of the `sig` host ([main.rs](crates/sig-cli/src/main.rs)): `sig setup`,
   `sig check`, `sig run`, `sig record`, `sig evidence`, `sig dev`, `sig know`, `sig ask`, `sig mcp`.
-- **7 core operations** of `sig_core::eval`, the same natively and in `sig_core.wasm`
+- **8 core operations** of `sig_core::eval`, the same natively and in `sig_core.wasm`
   ([lib.rs](crates/sig-core/src/lib.rs)): `policy.read`, `policy.flow`, `draft.compose`,
-  `plan.verify`, `dev.envrc`, `know.parse`, `know.search`.
+  `plan.verify`, `dev.envrc`, `know.parse`, `know.search`, `authority.check`.
 - **2 intents** as data plus Rhai under [share/intents](share/intents):
   [`receptionist.answer`](share/intents/receptionist.answer.yaml) (6 steps: Draft a reply to a
   question about the owner and the owner's projects from the .ai layers);
@@ -38,7 +38,7 @@ the records, not typed (see [the documents](#the-documents)):
 - **9 static API files** ([openapi.json](site/api/openapi.json)): `api/health.json`,
   `api/knowledge.json`, `api/features.json`, `api/projects.json`, `api/webmcp.json`, `api/mcp.json`,
   `api/search.json`, `api/ci.json`, `api/openapi.json`.
-- **16 features** ([.ai/repo/features](.ai/repo/features)):
+- **17 features** ([.ai/repo/features](.ai/repo/features)):
   [A page per entity](.ai/repo/features/entity-pages.md),
   [WebMCP tools](.ai/repo/features/webmcp-tools.md), [Ask SIG](.ai/repo/features/ask-sig-page.md),
   [Static API](.ai/repo/features/static-api.md), [The page](.ai/repo/features/sig-page.md),
@@ -48,6 +48,7 @@ the records, not typed (see [the documents](#the-documents)):
   [Ask](.ai/repo/features/receptionist-ask.md), [Search](.ai/repo/features/knowledge-search.md),
   [Dev Federation](.ai/repo/features/dev-federation.md),
   [Knowledge base](.ai/repo/features/knowledge-base.md),
+  [Authority](.ai/repo/features/persona-and-delegation.md),
   [Self-hosted runner](.ai/repo/features/self-hosted-runner.md),
   [Evidence](.ai/repo/features/evidence-and-record.md),
   [Intent run](.ai/repo/features/slack-proposal-run.md).
@@ -95,7 +96,7 @@ flowchart TB
     cmd_mcp["sig mcp [--audience DOMAIN]"]
   end
   subgraph pure["sig-core: eval(json), no I/O"]
-    ops["policy.read policy.flow<br/>draft.compose plan.verify<br/>dev.envrc know.parse<br/>know.search"]
+    ops["policy.read policy.flow<br/>draft.compose plan.verify<br/>dev.envrc know.parse<br/>know.search authority.check"]
   end
   subgraph private["$SIG_HOME: private, never in this repository"]
     home["config.yaml, templates,<br/>ledger/outbox, evidence,<br/>know/ index, dev/ registry"]
@@ -345,6 +346,37 @@ the same activation in the owner's notes is read back), the steps of
 `slack.proposal`, and drafts in a temporary outbox (a client's draft refused to the public, an
 edited draft reported as not `intact`, an unreadable one counted, the channel never shown).
 
+### Authority (`authority` in the private configuration)
+
+What SIG may do for the owner is data ([ADR 0009](.ai/repo/adrs/0009-sig-is-the-owner-s-digital-twin-secretary-and-servant-acting-within-delegation.md)):
+the `authority` block of `$SIG_HOME/config.yaml` (its shape, with placeholders, is in
+`share/config.example.yaml`) holds a Persona, Capabilities, Delegations, the revocation list and
+the counterpart rules, and `sig check` judges it first, through `sig-core`'s `authority.check`
+(also the wasm32 operation of that name).
+
+- **Persona:** whom SIG represents (`represents`) and its `disclosure`, one line that names SIG:
+  SIG speaks as the owner's assistant, never as the owner.
+- **Capability:** one operation on one channel with its domain and its effect: `read`, `draft`
+  (writes only SIG's own home: the outbox, the ledger, the evidence) or `act` (reaches someone on
+  the owner's behalf).
+- **Delegation:** what an `act` capability may do without asking: an immutable `id`, the
+  `domain` every recipient must be in, `counterparts` (exact or `*@host`), a daily `window`,
+  `max_per_day` and `expires` (`YYYY-MM-DD`). A Delegation that names an unknown or non-`act`
+  capability, lacks its id or expiry, or reaches a domain its capability's facts may not flow to
+  is refused by name. Only the owner writes one; its owner-presence `signature` is verified when
+  an action is judged (issue I050), and `revoked` keeps the ids of revoked ones.
+- **Counterparts:** the first rule whose pattern matches a counterpart names its domain; a
+  counterpart no rule names is `public`, never `personal`.
+- **`owner`** is reserved: the audience in which the owner reads every domain, never a domain, an
+  output or a Delegation's reach.
+
+`sig check` exits 2 with `authority_refused:` and every refused object, or reports the Persona,
+the number of Capabilities, the standing of every Delegation (`live`, `revoked`, `expired`) and
+the effect of every host function the Rhai engine offers an intent. Those are declared in
+`crates/sig-cli/src/run.rs` (`HOST_FUNCTIONS`): today each one reads or drafts, a registration
+that bypasses the declaration fails the build's tests, and no `act` host function exists until
+rule `project.sig-acts-only-within-delegation` (issue I049) is in force.
+
 ### Setup
 
 ```sh
@@ -352,7 +384,7 @@ cargo build --release
 export SIG_HOME="$HOME/.local/share/sig"     # the default
 ./target/release/sig setup                    # config.yaml, template, ledger (git + majordomus init)
 $EDITOR "$SIG_HOME/config.yaml" "$SIG_HOME/templates/slack.proposal.md"
-./target/release/sig check                    # majordomus, AlgoGlyph install digests, intent graphs
+./target/release/sig check                    # authority, majordomus, AlgoGlyph digests, intent graphs
 ```
 
 Requirements: `majordomus` on PATH and the AlgoGlyph MCP install

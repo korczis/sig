@@ -16,6 +16,7 @@ use crate::know::{self, ask};
 use rhai::{Dynamic, Engine, Map, Scope};
 use serde::Deserialize;
 use serde_json::{json, Value};
+use sig_core::authority::Effect;
 use sig_core::{plan, policy, Fact};
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
@@ -546,16 +547,49 @@ pub fn run(home: &Path, kind: &str, text: &str) -> Result<Value, String> {
     ))
 }
 
+/// Every host function the Rhai engine offers an intent, with its effect (ADR 0009): `read`
+/// reads, `draft` writes only SIG's own home (the outbox, the ledger, the evidence). No `act`
+/// function exists until rule `project.sig-acts-only-within-delegation` is in force (I049), and
+/// then only one that calls `delegation.judge` first.
+pub const HOST_FUNCTIONS: &[(&str, Effect)] = &[
+    ("read_sources", Effect::Read),
+    ("ask_knowledge", Effect::Read),
+    ("mj_start", Effect::Draft),
+    ("compose_draft", Effect::Draft),
+    ("compose_reply", Effect::Draft),
+    ("write_draft", Effect::Draft),
+    ("mj_finish", Effect::Draft),
+    ("mj_commit", Effect::Draft),
+];
+
+/// The name under which a host function is registered: it must be declared in
+/// [`HOST_FUNCTIONS`] with an effect that needs no Delegation, or the engine is never built.
+fn host_fn(name: &'static str) -> &'static str {
+    declared(HOST_FUNCTIONS, name)
+}
+
+fn declared(table: &[(&str, Effect)], name: &'static str) -> &'static str {
+    match table.iter().find(|(n, _)| *n == name) {
+        Some((_, Effect::Act)) => {
+            panic!("{name}: an act host function needs delegation.judge (rule I049)")
+        }
+        Some(_) => name,
+        None => panic!("{name}: a host function must declare its effect in HOST_FUNCTIONS"),
+    }
+}
+
 fn engine(host: &Rc<RefCell<Host>>) -> Engine {
     let mut e = Engine::new();
     e.set_max_operations(200_000);
     e.disable_symbol("eval");
 
     let h = host.clone();
-    e.register_fn("read_sources", move || h.borrow_mut().read_sources());
+    e.register_fn(host_fn("read_sources"), move || {
+        h.borrow_mut().read_sources()
+    });
 
     let h = host.clone();
-    e.register_fn("mj_start", move || -> Map {
+    e.register_fn(host_fn("mj_start"), move || -> Map {
         let mut s = h.borrow_mut();
         let title = s.intent.task.replace("{run}", &s.run);
         let r = majordomus::start(&s.mj(), &s.ledger, &title, &s.scope);
@@ -568,7 +602,7 @@ fn engine(host: &Rc<RefCell<Host>>) -> Engine {
     });
 
     let h = host.clone();
-    e.register_fn("compose_draft", move || -> Map {
+    e.register_fn(host_fn("compose_draft"), move || -> Map {
         match h.borrow_mut().compose() {
             Ok(()) => map(&[("ok", true.into())]),
             Err(reason) => map(&[("ok", false.into()), ("reason", reason.into())]),
@@ -576,7 +610,7 @@ fn engine(host: &Rc<RefCell<Host>>) -> Engine {
     });
 
     let h = host.clone();
-    e.register_fn("ask_knowledge", move || -> Map {
+    e.register_fn(host_fn("ask_knowledge"), move || -> Map {
         match h.borrow_mut().ask() {
             Ok((facts, refused)) => map(&[
                 ("ok", true.into()),
@@ -588,7 +622,7 @@ fn engine(host: &Rc<RefCell<Host>>) -> Engine {
     });
 
     let h = host.clone();
-    e.register_fn("compose_reply", move || -> Map {
+    e.register_fn(host_fn("compose_reply"), move || -> Map {
         match h.borrow_mut().compose_reply() {
             Ok(()) => map(&[("ok", true.into())]),
             Err(reason) => map(&[("ok", false.into()), ("reason", reason.into())]),
@@ -596,7 +630,7 @@ fn engine(host: &Rc<RefCell<Host>>) -> Engine {
     });
 
     let h = host.clone();
-    e.register_fn("write_draft", move || -> Map {
+    e.register_fn(host_fn("write_draft"), move || -> Map {
         match h.borrow_mut().write_draft() {
             Ok(path) => map(&[("ok", true.into()), ("path", path.into())]),
             Err(reason) => map(&[("ok", false.into()), ("reason", reason.into())]),
@@ -604,7 +638,7 @@ fn engine(host: &Rc<RefCell<Host>>) -> Engine {
     });
 
     let h = host.clone();
-    e.register_fn("mj_finish", move || -> Map {
+    e.register_fn(host_fn("mj_finish"), move || -> Map {
         let mut s = h.borrow_mut();
         let note = s.note(
             "completed",
@@ -617,7 +651,7 @@ fn engine(host: &Rc<RefCell<Host>>) -> Engine {
     });
 
     let h = host.clone();
-    e.register_fn("mj_commit", move || -> Map {
+    e.register_fn(host_fn("mj_commit"), move || -> Map {
         let s = h.borrow();
         let r = majordomus::commit(
             &s.ledger,
@@ -708,6 +742,55 @@ mod tests {
     fn template() -> String {
         std::fs::read_to_string(Path::new(SHARE).join("templates/receptionist.answer.example.md"))
             .unwrap()
+    }
+
+    /// ADR 0009: no host function acts, every registration declares its effect, and the
+    /// engine builds with exactly the declared functions.
+    #[test]
+    fn every_host_function_declares_an_effect_and_none_acts() {
+        assert!(
+            HOST_FUNCTIONS.iter().all(|(_, e)| *e != Effect::Act),
+            "an act host function exists before rule I049"
+        );
+        // The engine's source, before this test module: every registration names its function
+        // through host_fn, and the names are exactly the declared ones.
+        let full = include_str!("run.rs");
+        let src = &full[..full.find("#[cfg(test)]").unwrap()];
+        let reg = "e.register_fn(";
+        let registered: Vec<&str> = src
+            .match_indices(reg)
+            .map(|(i, _)| &src[i + reg.len()..])
+            .collect();
+        let mut through: Vec<&str> = registered
+            .iter()
+            .filter_map(|r| r.strip_prefix("host_fn(\""))
+            .map(|r| &r[..r.find('"').unwrap()])
+            .collect();
+        assert_eq!(
+            through.len(),
+            registered.len(),
+            "a register_fn bypasses host_fn"
+        );
+        let mut names: Vec<&str> = HOST_FUNCTIONS.iter().map(|(n, _)| *n).collect();
+        names.sort_unstable();
+        through.sort_unstable();
+        assert_eq!(through, names);
+        let tmp = tempfile::tempdir().unwrap();
+        let h = host(tmp.path(), &template());
+        let map = call(&h, "ask_knowledge");
+        assert!(map.contains_key("facts"), "{map:?}");
+    }
+
+    #[test]
+    #[should_panic(expected = "must declare its effect")]
+    fn an_undeclared_host_function_is_refused() {
+        host_fn("send_mail");
+    }
+
+    #[test]
+    #[should_panic(expected = "needs delegation.judge")]
+    fn an_act_host_function_is_refused() {
+        declared(&[("send_mail", Effect::Act)], "send_mail");
     }
 
     #[test]

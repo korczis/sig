@@ -7,6 +7,7 @@
 //! * [`plan`]: dependency edges of declared steps and independent verification of an order.
 //! * [`know`]: one document of a Majordomus `.ai/repo` layer read into a knowledge record.
 //! * [`search`]: knowledge records ranked for a question (BM25, diacritics folded).
+//! * [`authority`]: the Persona, Capabilities, Delegations and counterpart rules (ADR 0009).
 
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -15,6 +16,7 @@ use sha2::{Digest, Sha256};
 #[cfg(target_arch = "wasm32")]
 mod wasm;
 
+pub mod authority;
 pub mod dev;
 pub mod know;
 pub mod search;
@@ -305,6 +307,17 @@ enum Request {
         query: String,
         limit: usize,
     },
+    /// Judge the owner's authority set (ADR 0009): every refused object by name, and the
+    /// standing of every Delegation on `today` when it is given.
+    #[serde(rename = "authority.check")]
+    AuthorityCheck {
+        authority: authority::Authority,
+        domains: policy::Domains,
+        #[serde(default)]
+        destinations: Vec<String>,
+        #[serde(default)]
+        today: Option<String>,
+    },
 }
 
 /// One JSON request in, one JSON answer out: the whole core behind a single entry point, the
@@ -356,6 +369,17 @@ pub fn eval(request: &str) -> Result<String, String> {
             query,
             limit,
         } => json!({"hits": search::search(&records, &query, limit)}),
+        Request::AuthorityCheck {
+            authority,
+            domains,
+            destinations,
+            today,
+        } => json!(authority::check(
+            &authority,
+            &domains,
+            &destinations,
+            today.as_deref()
+        )),
     };
     Ok(answer.to_string())
 }
@@ -495,6 +519,33 @@ mod tests {
         assert_eq!(out["ok"], false);
         assert!(out["error"].as_str().unwrap().contains("b.md"));
         assert_eq!(sha256_hex(b"abc").len(), 64);
+    }
+
+    /// The case `scripts/wasm-check.mjs` sends to the wasm32 module.
+    #[test]
+    fn authority_check_through_eval() {
+        let req = json!({"op": "authority.check", "domains": domains(),
+            "destinations": ["owner"], "today": "2026-12-16",
+            "authority": {
+                "persona": {"represents": "O", "disclosure": "I am SIG, the assistant of O."},
+                "capabilities": [{"id": "p", "channel": "slack", "operation": "post",
+                                  "domain": "client", "effect": "act"}],
+                "delegations": [{"id": "d1", "capability": "p", "domain": "personal",
+                                 "expires": "2027-01-31"}]}});
+        let out: Value = serde_json::from_str(&eval(&req.to_string()).unwrap()).unwrap();
+        assert_eq!(out["ok"], false);
+        let reasons: Vec<&str> = out["refused"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|f| f["reason"].as_str().unwrap())
+            .collect();
+        assert!(
+            reasons[0].starts_with("owner_not_a_destination"),
+            "{reasons:?}"
+        );
+        assert!(reasons[1].starts_with("flow_widened"), "{reasons:?}");
+        assert_eq!(out["delegations"][0]["state"], "refused");
     }
 
     /// The fixture `scripts/wasm-check.mjs` sends to the wasm32 module: both must answer

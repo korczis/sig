@@ -105,8 +105,42 @@ fn setup(home: &Path) -> Result<Value, String> {
     )
 }
 
+/// Today (UTC) as `YYYY-MM-DD`, from the host's clock.
+fn today() -> String {
+    let secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    sig_core::authority::civil_date((secs / 86_400) as i64)
+}
+
+/// The owner's authority set judged by the core: every refused object named, or the standing
+/// of every Delegation and the effect of every host function.
+fn authority(cfg: &config::Config) -> Result<Value, String> {
+    let destinations: Vec<String> = cfg.outputs.values().map(|o| o.domain.clone()).collect();
+    let report =
+        sig_core::authority::check(&cfg.authority, &cfg.domains, &destinations, Some(&today()));
+    if !report.ok {
+        let refused: Vec<String> = report
+            .refused
+            .iter()
+            .map(|f| format!("{} {:?}: {}", f.object, f.id, f.reason))
+            .collect();
+        return Err(format!("authority_refused: {}", refused.join("; ")));
+    }
+    Ok(json!({
+        "persona": cfg.authority.persona.as_ref().map(|p| &p.represents),
+        "capabilities": cfg.authority.capabilities.len(),
+        "delegations": report.delegations,
+        "host_functions": run::HOST_FUNCTIONS
+            .iter()
+            .map(|(name, effect)| json!({"name": name, "effect": effect}))
+            .collect::<Vec<_>>(),
+    }))
+}
+
 fn check(home: &Path) -> Result<Value, String> {
     let cfg = config::load(home)?;
+    let authority = authority(&cfg)?;
     let mj = host::run(
         &cfg.capabilities.majordomus.command,
         &["--version".into()],
@@ -139,7 +173,7 @@ fn check(home: &Path) -> Result<Value, String> {
     }
     Ok(
         json!({"majordomus": mj.output.trim(), "majordomus_exit": mj.exit,
-        "algoglyph_install": install, "intents": intents,
+        "algoglyph_install": install, "intents": intents, "authority": authority,
         "domains": cfg.domains.keys().collect::<Vec<_>>()}),
     )
 }
