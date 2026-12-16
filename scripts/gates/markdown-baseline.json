@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "about": "The Markdown gate's known failures (scripts/gates/markdown.mjs, rule fleet.public-surfaces-stay-modern), one entry per check with the files it fails in and the plan issue that fixes it. Seeded empty on 2026-12-16: every published Markdown file passed. The gate refuses a failure not listed here, a listed one that passes, and a list that grows.",
+  "entries": []
+}

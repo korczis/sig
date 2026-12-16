@@ -1,5 +1,6 @@
 # The CI model of this repository, read by majordomus (doctor, check, finish): which gates exist,
-# which job of .github/workflows/ci.yml runs each, and which changed paths select them. Every
+# which job runs each (of .github/workflows/ci.yml, else `surfaces` of pages.yml and `verify` of
+# verify.yml), and which changed paths select them. Every
 # `runs` is executable as written from the repository root. pages.yml calls ci.yml before it
 # builds and deploys, then runs "Verify production" (verify.yml) against the live site.
 version: 1
@@ -31,10 +32,11 @@ gates:
     summary: every plan issue whose status is DONE reads as merged, released or deployed in `majordomus plan delivery --at HEAD`, unless scripts/gates/delivery-baseline.json lists it, which may only shrink
   # ADR 0007: one runs-on expression chooses the self-hosted runner, never for a fork.
   # ADR 0008: the runner follows its Docker host's architecture, one instance per Docker host.
+  # I022: a Rust job on the runner builds from a cargo cache volume on its own host.
   - id: runner-self-test
     job: gates
     runs: bash scripts/runner.sh --self-test
-    summary: the runner image is tagged by its pins and its Docker host's architecture, a JIT request names every label a job asks for (X64 or ARM64 from docker info, sig-ci-deploy on every runner, sig-ci off the deploy role, gitleaks only where the image's gitleaks answers the pin), an unknown role is refused, every self-hosted job routes main to the deploy label, an unknown architecture and an unreachable daemon are refused, an instance reads its env file and has its own unit and names, build hands docker the Rust, Playwright, Node, yarn and gitleaks pins and refuses a missing Rust, Node or gitleaks pin and two yarn versions, no workflow job is pinned past the runs-on expression, and none asks setup-node for a yarn cache
+    summary: the runner image is tagged by its pins and its Docker host's architecture, a JIT request names every label a job asks for (X64 or ARM64 from docker info, sig-ci-deploy on every runner, sig-ci off the deploy role, gitleaks only where the image's gitleaks answers the pin), an unknown role is refused, every self-hosted job routes main to the deploy label, an unknown architecture and an unreachable daemon are refused, an instance reads its env file and has its own unit and names, build hands docker the Rust, Playwright, Node, yarn and gitleaks pins and refuses a missing Rust, Node or gitleaks pin and two yarn versions, a job's container mounts its slot's cargo cache volume and is told so through SIG_RUNNER_CACHE (none with SIG_RUNNER_CACHE_GB=0), the job's cache step links registry, git and target into it only on the runner, drops an older toolchain and clears build output over the cap, every actions/cache waits for its answer, a malformed SIG_RUNNER_CACHE_GB, cache kind or SIG_RUNNER_PARALLEL is refused and two slots split the host's caps, no workflow job is pinned past the runs-on expression, and none asks setup-node for a yarn cache
   - id: delivery-self-test
     job: gates
     runs: bash scripts/gates/delivery.sh --self-test
@@ -106,7 +108,42 @@ gates:
     network: true
     runs: bash scripts/gates/published.sh
     summary: HEAD is on origin/main, https://korczis.github.io/sig/revision.txt names a build that contains it, and that build's pages.yml run passed Verify production (0 done, 10 not yet, 12 cannot tell)
+  # Rule fleet.public-surfaces-stay-modern: the owner's site-audit, vendored under
+  # scripts/vendor/site-audit/, on the build pages.yml deploys (job surfaces, a needs of deploy)
+  # and on production after it (verify.yml), and the Markdown gate; each against a baseline that
+  # only shrinks. The pre-commit hook runs the Markdown gate on what is staged; the pre-push hook
+  # runs both (scripts/gates/surfaces.sh) when a push changes a path of the class surfaces.
+  - id: markdown
+    job: surfaces
+    stage: [pre-commit, pre-push]
+    runs: node scripts/gates/markdown.mjs
+    summary: every published Markdown file (README.md and the public layer outside .ai/repo/rules/vendor) has no broken relative link or anchor, no skipped heading level and no stale derived region, unless scripts/gates/markdown-baseline.json lists it, which may only shrink
+  - id: markdown-self-test
+    job: surfaces
+    runs: node scripts/gates/markdown.mjs --self-test
+    summary: the Markdown gate refuses a planted broken link, a broken anchor (in the file and into another), a skipped heading level, a stale derived region, a listed check that passes, a grown baseline and an entry without its issue, and judges only what is staged in the hook, in a temporary copy of the tree
+  - id: site-audit
+    job: surfaces
+    stage: [pre-push]
+    runs: just site && node scripts/gates/site-audit.mjs --build _site
+    summary: site-audit (Chromium, axe-core, sig's in-page functions) of the build served under /sig/ fails no check that scripts/gates/site-audit-baseline.json does not list by check id and page, lists no check or page that passes, and the baseline did not grow; the vendored audit matches its recorded sha256
+  - id: site-audit-self-test
+    job: surfaces
+    runs: just site && node scripts/gates/site-audit.mjs --self-test --build _site
+    summary: the site gate refuses, on planted reports, an unlisted failure, a listed check that passes, a grown baseline, evidence cut short, an ERROR, an incomplete audit and an edited vendored audit; then the build passes with its baseline and fails without it, and a copy with a page without a canonical, a tap target under 44 px and a broken link is refused for each
+  - id: surfaces-self-test
+    job: surfaces
+    runs: bash scripts/gates/surfaces.sh --self-test
+    summary: the pre-push hook runs the Markdown gate and site-audit when a push changes site/ or published Markdown and neither for anything else, refuses the push on either refusal, and reads the pushed range (a new branch from its merge base, a deletion as nothing)
+  - id: site-audit-production
+    job: verify
+    network: true
+    runs: node scripts/gates/site-audit.mjs --url https://korczis.github.io/sig/
+    summary: after each deploy, verify.yml runs the same site-audit against production from a GitHub runner and judges it by the same baseline
 classes:
   - id: everything
     paths: ['**']
     gates: [rust, wasm, site, privacy, privacy-self-test, existence, existence-self-test, coverage, coverage-self-test, docs, docs-self-test, published-test, delivery, delivery-self-test, ci-runs-once, ci-runs-once-self-test, rules-resolve, rules-resolve-self-test, readme, readme-self-test, runner-self-test]
+  - id: surfaces
+    paths: ['site/**', '**/*.md', 'scripts/*.mjs', 'scripts/site.sh', 'scripts/tailwind.sh', 'scripts/knowledge.sh', 'scripts/gates/site-audit*', 'scripts/gates/markdown*', 'scripts/gates/baseline.mjs', 'scripts/gates/surfaces.sh', 'scripts/vendor/site-audit/**']
+    gates: [markdown, markdown-self-test, site-audit, site-audit-self-test, surfaces-self-test]
