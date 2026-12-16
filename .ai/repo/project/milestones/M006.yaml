@@ -1,0 +1,17 @@
+id: "M006"
+title: "The twin knows whom it represents and remembers when each fact held"
+slug: "the-twin-knows-whom-it-represents-and-remembers-when-each-fact-held"
+order: 6
+priority: "p1"
+problem: "SIG has no Persona: its identity is a name and a handle, and every knowledge record is timeless, so it cannot tell what still holds from what was superseded or only assumed."
+outcome: "Persona, Capability and Delegation are data the core checks, with the owner audience, the public default for unknown counterparts and the effect of every host function declared; every record SIG answers from carries when it held and whether it is current, superseded or an assumption; every draft speaks as the owner's assistant."
+acceptance_criteria:
+  - "I041 is done: on main, deployed and verified"
+  - "I042 is done: on main, deployed and verified"
+  - "I043 is done: on main, deployed and verified"
+validation:
+  - "majordomus plan status --milestone M006"
+evidence_required:
+  - "milestone_verified"
+depends_on: ["M003"]
+created_at: "2026-12-16"

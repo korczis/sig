@@ -1,0 +1,24 @@
+id: "I053"
+milestone: "M009"
+title: "sig explain shows a run's decision path"
+slug: "sig-explain-shows-a-run-s-decision-path"
+priority: "p1"
+profile: "implementation"
+objective: "sig explain <run> and the sig mcp tool explain_run (bounded by the session's audience) read a run's evidence back as its decision path: the steps in the order run, the sources read and denied, the flows refused, the facts cited with their files and standing, and the Delegation or approval behind each action (still resolvable after a revocation)."
+why: "ADR 0009: SIG is the owner's digital twin, secretary and servant; it speaks as the owner's assistant and acts only within a Delegation the owner wrote."
+scope:
+  - "crates/sig-cli"
+  - "crates/sig-cli/src/mcp"
+  - "crates/sig-cli/tests"
+  - "README.md"
+  - ".ai/repo/features"
+depends_on: ["I016", "I050"]
+acceptance_criteria:
+  - "Tests explain a completed run, a refused flow and a delegated action, and the MCP tool refuses a run whose domains do not flow to the session's audience"
+  - "Its feature record under .ai/repo/features passes the existence gate (node scripts/gates/existence.mjs)"
+validation:
+  - "just verify"
+  - "node scripts/gates/existence.mjs"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-16"

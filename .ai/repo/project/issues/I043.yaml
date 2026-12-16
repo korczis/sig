@@ -1,0 +1,27 @@
+id: "I043"
+milestone: "M006"
+title: "SIG speaks as the owner's assistant in every draft and reply"
+slug: "sig-speaks-as-the-owner-s-assistant-in-every-draft-and-reply"
+priority: "p1"
+profile: "implementation"
+objective: "draft.compose puts the Persona's disclosure (third person: SIG, the owner's assistant) on the first line of every message for someone else, no template can drop it, and no template carries inbound text into an outgoing message (the receptionist reply no longer quotes the question); README.md, the page and the feature records describe SIG's roles (twin, secretary, servant, receptionist) as ADR 0009 states them."
+why: "ADR 0009: SIG is the owner's digital twin, secretary and servant; it speaks as the owner's assistant and acts only within a Delegation the owner wrote."
+scope:
+  - "share/templates"
+  - "share/intents"
+  - "crates/sig-core"
+  - "crates/sig-cli"
+  - "README.md"
+  - "site"
+  - ".ai/repo/features"
+depends_on: ["I041"]
+acceptance_criteria:
+  - "A test refuses a template without the disclosure on its first line and a template that places inbound text, and a run whose draft lacks the disclosure"
+  - "Playwright sees the roles on the page at 1280 and 390 px, in light and dark, on production"
+  - "Its feature record under .ai/repo/features passes the existence gate (node scripts/gates/existence.mjs)"
+validation:
+  - "just verify"
+  - "just site-check"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-16"

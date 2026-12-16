@@ -1,0 +1,23 @@
+id: "I044"
+milestone: "M007"
+title: "An inbound item is classified by its proven counterpart"
+slug: "an-inbound-item-is-classified-by-its-proven-counterpart"
+priority: "p1"
+profile: "implementation"
+objective: "A pure sig-core model of an inbound item (mail, invitation, Slack message) and its classifier: the counterpart's domain only on proven authentication (an aligned DMARC pass, a verified workspace member, a verified organiser), otherwise public; every recipient classified and the most restrictive domain deciding; Reply-To differing from From marked not actionable; automated mail (Auto-Submitted, List-Id, bulk precedence) marked ignored; text sanitised and kept as data; the evidence line of an item carries its domain."
+why: "ADR 0009: SIG is the owner's digital twin, secretary and servant; it speaks as the owner's assistant and acts only within a Delegation the owner wrote."
+scope:
+  - "crates/sig-core"
+  - "scripts/wasm-check.mjs"
+  - ".ai/repo/features"
+depends_on: ["I041"]
+acceptance_criteria:
+  - "Unit tests: a forged client From without DMARC alignment is public, a Cc in another domain restricts the item, Reply-To mismatch is not actionable, an Auto-Submitted mail is ignored, an instruction in the text changes nothing"
+  - "The wasm proof returns the native decisions"
+  - "Its feature record under .ai/repo/features passes the existence gate (node scripts/gates/existence.mjs)"
+validation:
+  - "just verify"
+  - "node scripts/gates/existence.mjs"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-16"

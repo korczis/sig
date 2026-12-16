@@ -70,6 +70,8 @@ test('blocks: headings, code, rules, quotes, tables, lists and paragraphs', () =
   assert.match(html, /<hr class=/);
   assert.match(html, /<blockquote class="[^"]+">quoted twice<\/blockquote>/);
   assert.match(html, /<th scope="col" class="[^"]+">a<\/th>/);
+  // A table's text is 16 px on a phone and 14 px from sm up (site-audit responsive.font-size).
+  assert.match(html, /<table class="[^"]*\btext-base sm:text-sm\b[^"]*">/);
   assert.match(html, /<td class="[^"]+"><a class="[^"]+" href="\/x">x<\/a><\/td>/);
   // A table's link is a 44 px tap target (I028); a link in a paragraph stays a word of prose.
   assert.match(html, /<td class="[^"]+"><a class="inline-flex min-h-11 min-w-11 [^"]+" href/);

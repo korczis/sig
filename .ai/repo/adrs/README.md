@@ -33,4 +33,5 @@ the index when a decision is added or its status changes):
 | [0006](0006-sig-is-the-owner-s-receptionist-answering-from-the-ai-layers.md) | SIG is the owner's receptionist, answering from the .ai layers; the OSINT application moves to its own repository | accepted | 2026-12-11 |
 | [0007](0007-trusted-ci-and-deploys-run-on-a-self-hosted-runner-one-container-per-job.md) | Trusted CI and deploys run on a self-hosted runner, one fresh container per job | accepted | 2026-12-15 |
 | [0008](0008-the-self-hosted-runner-is-architecture-neutral-one-instance-per-docker-host.md) | The self-hosted runner is architecture-neutral, one instance per Docker host | accepted | 2026-12-15 |
+| [0009](0009-sig-is-the-owner-s-digital-twin-secretary-and-servant-acting-within-delegation.md) | SIG is the owner's digital twin, secretary and servant; it speaks as the owner's assistant and acts only within a Delegation the owner wrote | accepted | 2026-12-16 |
 <!-- derived:end adrs -->
