@@ -37,7 +37,9 @@ jobs:
       ${{ (vars.SIG_RUNNER && (github.event_name != 'pull_request'
       || github.event.pull_request.head.repo.full_name == github.repository))
       && vars.SIG_RUNNER || 'ubuntu-latest' }}
-    timeout-minutes: 30
+    # 60, not 30: the Rust jobs compile on the shared self-hosted host, where under load setup
+    # alone took 10 minutes and line coverage 22 (2026-12-16, ADR 0007).
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - name: Rust toolchain from .tool-versions
@@ -72,7 +74,7 @@ jobs:
       ${{ (vars.SIG_RUNNER && (github.event_name != 'pull_request'
       || github.event.pull_request.head.repo.full_name == github.repository))
       && vars.SIG_RUNNER || 'ubuntu-latest' }}
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -107,7 +109,7 @@ jobs:
       ${{ (vars.SIG_RUNNER && (github.event_name != 'pull_request'
       || github.event.pull_request.head.repo.full_name == github.repository))
       && vars.SIG_RUNNER || 'ubuntu-latest' }}
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
         with:
@@ -162,9 +164,10 @@ jobs:
       ${{ (vars.SIG_RUNNER && (github.event_name != 'pull_request'
       || github.event.pull_request.head.repo.full_name == github.repository))
       && vars.SIG_RUNNER || 'ubuntu-latest' }}
-    # 20, not 10: on the shared self-hosted host its checkout of the full history and the Node
-    # setup alone took 6 minutes while another repository linked Rust beside it (ADR 0007).
-    timeout-minutes: 20
+    # 40, not 10: on the shared self-hosted host its checkout of the full history and the Node
+    # setup alone took 6 minutes while another repository linked Rust beside it, and under the
+    # load of 2026-12-16 one run of it took 20 (ADR 0007).
+    timeout-minutes: 40
     env:
       MAJORDOMUS_VERSION: v1.5.0
     steps:
