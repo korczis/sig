@@ -26,7 +26,9 @@ env:
 
 # Every job runs where `runs-on` routes it (ADR 0007): on sig's self-hosted runner when the
 # repository variable SIG_RUNNER names its label, except a pull request from a fork, which
-# stays on GitHub-hosted runners with every job when the variable is unset.
+# stays on GitHub-hosted runners with every job when the variable is unset. On main (a deploy
+# calls this workflow) a job asks for `<label>-deploy`, which a runner reserved for deploys
+# carries and pull-request jobs never ask for, so a deploy does not wait behind them.
 jobs:
   # The Rust workspace (crates/sig-core, crates/sig-cli). The end-to-end tests in
   # crates/sig-cli/tests/e2e.rs need the majordomus CLI and an AlgoGlyph install, which a hosted
@@ -36,7 +38,8 @@ jobs:
     runs-on: >-
       ${{ (vars.SIG_RUNNER && (github.event_name != 'pull_request'
       || github.event.pull_request.head.repo.full_name == github.repository))
-      && vars.SIG_RUNNER || 'ubuntu-latest' }}
+      && (github.ref == 'refs/heads/main' && format('{0}-deploy', vars.SIG_RUNNER)
+      || vars.SIG_RUNNER) || 'ubuntu-latest' }}
     # 60, not 30: the Rust jobs compile on the shared self-hosted host, where under load setup
     # alone took 10 minutes and line coverage 22 (2026-12-16, ADR 0007).
     timeout-minutes: 60
@@ -73,7 +76,8 @@ jobs:
     runs-on: >-
       ${{ (vars.SIG_RUNNER && (github.event_name != 'pull_request'
       || github.event.pull_request.head.repo.full_name == github.repository))
-      && vars.SIG_RUNNER || 'ubuntu-latest' }}
+      && (github.ref == 'refs/heads/main' && format('{0}-deploy', vars.SIG_RUNNER)
+      || vars.SIG_RUNNER) || 'ubuntu-latest' }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
@@ -120,7 +124,8 @@ jobs:
     runs-on: >-
       ${{ (vars.SIG_RUNNER && (github.event_name != 'pull_request'
       || github.event.pull_request.head.repo.full_name == github.repository))
-      && vars.SIG_RUNNER || 'ubuntu-latest' }}
+      && (github.ref == 'refs/heads/main' && format('{0}-deploy', vars.SIG_RUNNER)
+      || vars.SIG_RUNNER) || 'ubuntu-latest' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
@@ -175,7 +180,8 @@ jobs:
     runs-on: >-
       ${{ (vars.SIG_RUNNER && (github.event_name != 'pull_request'
       || github.event.pull_request.head.repo.full_name == github.repository))
-      && vars.SIG_RUNNER || 'ubuntu-latest' }}
+      && (github.ref == 'refs/heads/main' && format('{0}-deploy', vars.SIG_RUNNER)
+      || vars.SIG_RUNNER) || 'ubuntu-latest' }}
     # 40, not 10: on the shared self-hosted host its checkout of the full history and the Node
     # setup alone took 6 minutes while another repository linked Rust beside it, and under the
     # load of 2026-12-16 one run of it took 20 (ADR 0007).
@@ -253,7 +259,8 @@ jobs:
     runs-on: >-
       ${{ (vars.SIG_RUNNER && (github.event_name != 'pull_request'
       || github.event.pull_request.head.repo.full_name == github.repository))
-      && vars.SIG_RUNNER || 'ubuntu-latest' }}
+      && (github.ref == 'refs/heads/main' && format('{0}-deploy', vars.SIG_RUNNER)
+      || vars.SIG_RUNNER) || 'ubuntu-latest' }}
     # 60, not 30: on the shared self-hosted host under load, checkout, Node, the cargo cache and the
     # site dependencies alone took 23 minutes before the build started (2026-12-16, ADR 0007).
     timeout-minutes: 60
@@ -361,13 +368,14 @@ jobs:
   # a leak at HEAD and an unrelated history.
   privacy:
     name: Privacy (gitleaks, full history)
-    # On the self-hosted runner it also asks for X64: gitleaks 8.30.1 (wazero) reads an ID register
-    # from user space, which the arm64 host's 4.9 kernel does not emulate, and dies with SIGILL
-    # (2026-12-16, ADR 0008).
+    # On the self-hosted runner it also asks for the `gitleaks` capability, which a runner carries
+    # only where the image's gitleaks runs: 8.30.1 (wazero) reads an ID register from user space,
+    # which an old arm64 kernel does not emulate, and dies with SIGILL (2026-12-16, ADR 0008).
     runs-on: >-
       ${{ (vars.SIG_RUNNER && (github.event_name != 'pull_request'
       || github.event.pull_request.head.repo.full_name == github.repository))
-      && fromJSON(format('["{0}","X64"]', vars.SIG_RUNNER)) || 'ubuntu-latest' }}
+      && fromJSON(format('["{0}","gitleaks"]', github.ref == 'refs/heads/main'
+      && format('{0}-deploy', vars.SIG_RUNNER) || vars.SIG_RUNNER)) || 'ubuntu-latest' }}
     timeout-minutes: 30
     env:
       GITLEAKS_VERSION: 8.30.1

@@ -55,10 +55,13 @@ arm64 job would have restored x86_64 build output.
 - Every cargo cache key names `runner.arch`. The privacy job pins one gitleaks SHA-256 per
   architecture, from the release's checksums file, and picks it by `RUNNER_ARCH`.
 - Both runners carry the label `sig-ci`, so every job may run on either; a job that must run
-  on one architecture asks for `X64` or `ARM64` beside it. The privacy job asks for `X64`: on
-  the arm64 host gitleaks 8.30.1 dies with SIGILL, because its wazero reads `ID_AA64ISAR0_EL1`
-  from user space and that host's 4.9 kernel does not emulate the read (mainline does from
-  4.11); its checksum matched, so the binary was the right one (run 49697448862, 2026-12-16).
+  on one architecture asks for `X64` or `ARM64` beside it. The privacy job asks for the
+  capability label `gitleaks`, which `serve` gives a runner only when the image's gitleaks
+  answers its pinned version on that Docker host (I027). On the arm64 host gitleaks 8.30.1 dies
+  with SIGILL, because its wazero reads `ID_AA64ISAR0_EL1` from user space and that host's 4.9
+  kernel does not emulate the read (mainline does from 4.11); its checksum matched, so the
+  binary was the right one (run 49697448862, 2026-12-16). Asking for `X64` instead (#31) also
+  kept Privacy off an arm64 host where gitleaks runs, so on a loaded x86_64 host it waited.
 - The job's own timeouts allow for a loaded shared host (#32); a runner on a quiet Docker host
   (a workstation through `serve`, without systemd) took a whole run in 28 minutes while the
   loaded host had not finished one job in an hour (Pages run 49788919419).

@@ -20,6 +20,13 @@
 # Docker host (DOCKER_HOST, and DOCKER_API_VERSION for an older daemon) and may set
 # SIG_RUNNER_CPUS and SIG_RUNNER_MEMORY. No file of this repository names a host.
 #
+# Labels (ADR 0007): every runner carries `<label>-deploy`, which the jobs of main (a deploy, a
+# scheduled production check) ask for; a pull request's jobs ask for `<label>`, which an instance
+# with SIG_RUNNER_ROLE=deploy does not carry, so such an instance is a slot no pull request can
+# take and a deploy never waits behind pull-request CI. `gitleaks` is a capability, not a guess
+# from the architecture: a runner carries it only when the image's gitleaks runs on its Docker
+# host at the pin (it dies with SIGILL on an old arm64 kernel, ADR 0008), and Privacy asks for it.
+#
 # The workflows use the runner only when the repository variable SIG_RUNNER names its label
 # (`gh variable set SIG_RUNNER --body sig-ci`), and never for a pull request from a fork; deleting
 # the variable sends every job back to GitHub-hosted runners without a commit.
@@ -28,6 +35,7 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
 INSTANCE=default
 ARCH=
+GITLEAKS=
 
 die() { echo "runner: $*" >&2; exit 1; }
 
@@ -50,6 +58,11 @@ select_instance() {
   LABEL="${SIG_RUNNER_LABEL:-sig-ci}"
   CPUS="${SIG_RUNNER_CPUS:-}"
   MEMORY="${SIG_RUNNER_MEMORY:-}"
+  ROLE="${SIG_RUNNER_ROLE:-any}"
+  case "$ROLE" in
+    any | deploy) ;;
+    *) die "SIG_RUNNER_ROLE is any (pull requests and deploys) or deploy (deploys only), not '$ROLE'" ;;
+  esac
 }
 
 unit() {
@@ -112,7 +125,19 @@ image() {
 # The labels a job asks for: GitHub adds none to a JIT runner, so they are all named here.
 jit_args() {
   printf '%s\n' -f "name=$1" -F runner_group_id=1 -f work_folder=_work \
-    -f 'labels[]=self-hosted' -f 'labels[]=Linux' -f "labels[]=$ARCH" -f "labels[]=$LABEL"
+    -f 'labels[]=self-hosted' -f 'labels[]=Linux' -f "labels[]=$ARCH" -f "labels[]=$LABEL-deploy"
+  [ "$ROLE" = deploy ] || printf '%s\n' -f "labels[]=$LABEL"
+  [ -z "$GITLEAKS" ] || printf '%s\n' -f 'labels[]=gitleaks'
+}
+
+# Whether the image's gitleaks runs on this Docker host at the pin: the capability label is
+# measured once per `serve`, on the host the jobs run on.
+probe_gitleaks() {
+  local got
+  got="$(docker run --rm --entrypoint gitleaks "$(image)" version 2>/dev/null)" || got=
+  if [ "$got" = "$(gitleaks_pin GITLEAKS_VERSION)" ]; then GITLEAKS=1; else GITLEAKS=; fi
+  if [ -n "$GITLEAKS" ]; then echo "runner: gitleaks runs here: label gitleaks" >&2
+  else echo "runner: gitleaks does not run on this Docker host: no gitleaks label" >&2; fi
 }
 
 build() {
@@ -156,6 +181,7 @@ one() {
 serve() {
   resolve_host
   docker image inspect "$(image)" >/dev/null 2>&1 || build
+  probe_gitleaks
   local delay=5
   while :; do
     if one; then delay=5; else delay=$((delay < 300 ? delay * 2 : 300)); fi
@@ -179,6 +205,7 @@ After=network-online.target docker.service
 
 [Service]
 Environment=SIG_REPO=$REPO SIG_RUNNER_LABEL=$LABEL SIG_RUNNER_CPUS=$CPUS SIG_RUNNER_MEMORY=$MEMORY
+Environment=SIG_RUNNER_ROLE=$ROLE
 ExecStart=$here/scripts/runner.sh serve $INSTANCE
 Restart=always
 RestartSec=10
@@ -201,6 +228,22 @@ uninstall() {
   systemctl --user disable --now "$(unit)" 2>/dev/null || true
   rm -f "$HOME/.config/systemd/user/$(unit)"
   systemctl --user daemon-reload
+}
+
+# Each `runs-on` that names SIG_RUNNER sends main to `<label>-deploy` and a pull request to
+# `<label>`; a job that asks for an architecture or omits the deploy label is listed.
+routing() {
+  awk '
+    /runs-on:/ { if (blk != "") check(); blk = ""; n = 5; at = FILENAME ":" FNR }
+    n > 0 { blk = blk $0 "\n"; n--; if (n == 0) check() }
+    function check() {
+      if (blk ~ /SIG_RUNNER/ && (blk !~ /refs\/heads\/main/ || blk !~ /-deploy/ || blk ~ /X64|ARM64/)) {
+        print "routing: " at; bad++
+      }
+      blk = ""
+    }
+    END { if (blk != "") check(); exit bad > 0 }
+  ' "$1"/*.yml
 }
 
 self_test() {
@@ -293,7 +336,37 @@ self_test() {
   (docker() { echo 'x86_64|8|16719253504'; }; select_instance default; build) 2>/dev/null \
     && bad "build ran without a rust pin" \
     || ok "build refuses a .tool-versions without rust"
+  # The deploy label on every runner, `<label>` only off the deploy role, and gitleaks only where
+  # the image's gitleaks answers the pin (a SIGILL exits 132; another version is no match).
+  local l; l="$(select_instance default; ARCH=X64; jit_args n | tr '\n' ' ')"
+  case "$l" in *" labels[]=sig-ci-deploy "*" labels[]=sig-ci "*) ok "a runner takes deploys and pull requests" ;;
+    *) bad "a default runner lacks sig-ci-deploy or sig-ci: $l" ;; esac
+  case "$l" in *gitleaks*) bad "a runner not probed carries gitleaks" ;; *) ;; esac
+  l="$(SIG_RUNNER_ROLE=deploy; select_instance default; ARCH=X64; jit_args n | tr '\n' ' ')"
+  case "$l" in *" labels[]=sig-ci "*) bad "a deploy-role runner takes pull requests: $l" ;;
+    *" labels[]=sig-ci-deploy "*) ok "a SIG_RUNNER_ROLE=deploy runner takes deploys only" ;;
+    *) bad "a deploy-role runner lacks sig-ci-deploy: $l" ;; esac
+  (SIG_RUNNER_ROLE=both; select_instance default) 2>/dev/null \
+    && bad "SIG_RUNNER_ROLE=both was accepted" || ok "an unknown SIG_RUNNER_ROLE is refused"
+  local probe want
+  for probe in 'echo 8.1.2|1' 'return 132|' 'echo 8.0.0|'; do
+    want="${probe#*|}"
+    got="$(docker() { eval "${probe%|*}"; }; select_instance default; ARCH=ARM64
+      probe_gitleaks 2>/dev/null; jit_args n | tr '\n' ' ')"
+    case "$got" in *'labels[]=gitleaks'*) [ -n "$want" ] || bad "gitleaks label after '${probe%|*}'" ;;
+      *) [ -z "$want" ] || bad "no gitleaks label after '${probe%|*}'" ;; esac
+  done
+  ok "the gitleaks label follows what the image's gitleaks answers on the Docker host"
+  # The routing: every job asks for `<label>-deploy` on main and `<label>` elsewhere, and Privacy
+  # asks for the gitleaks capability, not an architecture. A planted job routed the old way fails.
+  # shellcheck disable=SC2016 # the ${{ }} is a planted workflow expression, not a shell one
+  mkdir -p "$t/wf"; printf 'jobs:\n  a:\n    runs-on: >-\n      ${{ vars.SIG_RUNNER || %s }}\n' \
+    "'ubuntu-latest'" >"$t/wf/old.yml"
+  routing "$t/wf" >/dev/null 2>&1 && bad "a job without the deploy label passed the routing check" \
+    || ok "the routing check refuses a job main cannot send to the deploy label"
   here="$saved"
+  if routing "$here/.github/workflows"; then ok "every self-hosted job routes main to the deploy label"
+  else bad "a workflow job does not route main to the deploy label"; fi
   # Every workflow job that may run here routes through the one expression in the workflows.
   local wf; for wf in "$here"/.github/workflows/*.yml; do
     if grep -q 'runs-on: ubuntu-latest' "$wf"; then
