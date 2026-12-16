@@ -9,10 +9,15 @@
 //     GITHUB_TOKEN is set, else of raw.githubusercontent.com, one HEAD request per repository.
 //   - SIG_PROJECTS_FIXTURE names a recorded answer ({fetched_at, repos, supervised}) that replaces
 //     the network: the tests' fixture (scripts/fixtures/github.json) or an offline build.
-// Any failure of the API refuses the build with the reason (exit 1): the page never shows a list
-// it could not derive. Node only, no dependency.
+// When GitHub refuses for a rate limit (HTTP 403 or 429) or cannot be reached, the build carries
+// the last deployed copy (DEPLOYED, under the site's address) instead: its list, its source and
+// its fetched_at stay as they were read, and `fallback` says where it came from, why and when, so
+// the page never dates the list to this build. Any other failure (another status, an answer that
+// is not the expected JSON), or a deployed copy that fails too, refuses the build with the reason
+// (exit 1): the page never shows a list it could not derive. Node only, no dependency.
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { SITE } from './routes.mjs';
 
 export const SCHEMA = 'sig/projects/v1';
 export const OWNER = 'korczis';
@@ -22,9 +27,34 @@ const RAW = 'https://raw.githubusercontent.com';
 const MANIFEST = '.ai/manifest.yaml';
 const PAGE = 100;
 const PARALLEL = 8;
+/** The copy of api/projects.json production serves: the fallback when GitHub refuses. */
+export const DEPLOYED = new URL('api/projects.json', SITE).href;
+/** The statuses GitHub answers a rate limit with. */
+const RATE_LIMITED = new Set([403, 429]);
 
 function refuse(reason) {
   throw new Error(`projects: ${reason}`);
+}
+
+/**
+ * GitHub refused for a rate limit or could not be reached. `reason` names the address and the
+ * status only, and is what api/projects.json carries; the message adds GitHub's answer for stderr.
+ */
+export class Unavailable extends Error {
+  constructor(reason, message = reason) {
+    super(`projects: ${message}`);
+    this.reason = reason;
+  }
+}
+
+/** fetch, with a network failure turned into Unavailable. */
+async function request(fetch, url, init) {
+  try {
+    return await fetch(url, init);
+  } catch (e) {
+    const reason = `${url} could not be reached`;
+    throw new Unavailable(reason, `${reason}: ${e.message}`);
+  }
 }
 
 function headers(token, extra = {}) {
@@ -39,7 +69,11 @@ async function answered(response, what) {
   const hint = response.status === 401 || response.status === 403
     ? ' (a rate limit or a bad token: set GITHUB_TOKEN to a valid token)'
     : '';
-  return refuse(`${what} answered HTTP ${response.status}${hint}: ${body}`);
+  const message = `${what} answered HTTP ${response.status}${hint}: ${body}`;
+  if (RATE_LIMITED.has(response.status)) {
+    throw new Unavailable(`${what} answered HTTP ${response.status}`, message);
+  }
+  return refuse(message);
 }
 
 /** Every repository GET /users/<owner>/repos lists, page by page. */
@@ -50,7 +84,7 @@ export async function listRepos(owner, { fetch, token }) {
   do {
     page += 1;
     const url = `${API}/users/${owner}/repos?type=owner&per_page=${PAGE}&page=${page}`;
-    const response = await answered(await fetch(url, { headers: headers(token) }), url);
+    const response = await answered(await request(fetch, url, { headers: headers(token) }), url);
     batch = await response.json();
     if (!Array.isArray(batch)) refuse(`${url} did not answer a list`);
     repos.push(...batch);
@@ -69,7 +103,7 @@ async function manifestsByGraphql(owner, names, { fetch, token }) {
         `{ name manifest: object(expression: "HEAD:${MANIFEST}") { __typename } }`,
     );
     const url = `${API}/graphql`;
-    const response = await fetch(url, {
+    const response = await request(fetch, url, {
       method: 'POST',
       headers: headers(token, { 'content-type': 'application/json' }),
       body: JSON.stringify({ query: `query { ${fields.join(' ')} }` }),
@@ -88,9 +122,11 @@ async function manifestsByRaw(owner, names, { fetch }) {
   async function worker() {
     for (let name = queue.shift(); name !== undefined; name = queue.shift()) {
       const url = `${RAW}/${owner}/${name}/HEAD/${MANIFEST}`;
-      const response = await fetch(url, { method: 'HEAD' });
+      const response = await request(fetch, url, { method: 'HEAD' });
       if (response.status === 200) found.add(name);
-      else if (response.status !== 404) refuse(`${url} answered HTTP ${response.status}`);
+      else if (RATE_LIMITED.has(response.status)) {
+        throw new Unavailable(`${url} answered HTTP ${response.status}`);
+      } else if (response.status !== 404) refuse(`${url} answered HTTP ${response.status}`);
     }
   }
   await Promise.all(Array.from({ length: PARALLEL }, worker));
@@ -133,6 +169,32 @@ export function select(repos, supervised, { owner, exclude }) {
       };
     })
     .sort((a, b) => b.pushed_at.localeCompare(a.pushed_at) || a.name.localeCompare(b.name));
+}
+
+/**
+ * The last deployed api/projects.json, carried because GitHub was `unavailable`: as it was read,
+ * with `fallback` naming its address, the reason and when it was carried. Refuses when the copy
+ * cannot be read or is not a projects document of `owner`.
+ */
+export async function deployed(unavailable, { owner = OWNER, fetch, now, url = DEPLOYED }) {
+  let doc;
+  try {
+    const response = await fetch(url, { headers: { accept: 'application/json' } });
+    if (!response.ok) throw new Error(`answered HTTP ${response.status}`);
+    doc = await response.json();
+  } catch (e) {
+    refuse(`${unavailable.reason}, and the last deployed copy ${url} failed too: ${e.message}`);
+  }
+  const valid =
+    doc?.schema === SCHEMA &&
+    doc.owner === owner &&
+    typeof doc.source === 'string' &&
+    typeof doc.fetched_at === 'string' &&
+    Array.isArray(doc.projects) &&
+    doc.projects.length > 0;
+  if (!valid) refuse(`${unavailable.reason}, and ${url} is not a ${SCHEMA} document of ${owner}`);
+  // A copy that was itself carried keeps its list's own source and date; only `fallback` is new.
+  return { ...doc, fallback: { from: url, reason: unavailable.reason, at: now() } };
 }
 
 /** The document of api/projects.json. */
@@ -178,16 +240,28 @@ export async function main(argv, env = process.env, io = {}) {
     const fixture = env.SIG_PROJECTS_FIXTURE
       ? JSON.parse(fs.readFileSync(env.SIG_PROJECTS_FIXTURE, 'utf8'))
       : null;
-    const doc = await projects({
+    const run = {
       owner: option(argv, '--owner', OWNER),
       exclude: option(argv, '--exclude', EXCLUDE),
       fixture,
       fetch: io.fetch ?? globalThis.fetch,
       token: env.GITHUB_TOKEN || null,
       now: () => new Date().toISOString(),
-    });
+    };
+    let doc;
+    try {
+      doc = await projects(run);
+    } catch (e) {
+      if (!(e instanceof Unavailable)) throw e;
+      err.write(`${e.message}\nprojects: warning: carrying the last deployed copy, ${DEPLOYED}\n`);
+      doc = await deployed(e, run);
+    }
     fs.writeFileSync(args[0], `${JSON.stringify(doc, null, 2)}\n`);
-    const from = fixture ? `the fixture ${env.SIG_PROJECTS_FIXTURE}` : doc.source;
+    const from = fixture
+      ? `the fixture ${env.SIG_PROJECTS_FIXTURE}`
+      : doc.fallback
+        ? `${doc.fallback.from}, as read from ${doc.source} at ${doc.fetched_at}`
+        : doc.source;
     err.write(`projects: ${doc.projects.length} projects from ${from} -> ${args[0]}\n`);
     return 0;
   } catch (e) {

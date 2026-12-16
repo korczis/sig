@@ -8,7 +8,18 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { listRepos, main, manifests, pagesUrl, projects, SCHEMA, select } from './projects.mjs';
+import {
+  deployed,
+  DEPLOYED,
+  listRepos,
+  main,
+  manifests,
+  pagesUrl,
+  projects,
+  SCHEMA,
+  select,
+  Unavailable,
+} from './projects.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const FIXTURE = join(ROOT, 'scripts', 'fixtures', 'github.json');
@@ -168,6 +179,124 @@ test('projects derives the document from the API or the fixture', async () => {
   const other = await projects({ fixture, owner: 'korczis', exclude: 'example-pages' });
   const names = other.projects.map((p) => p.name);
   assert.ok(names.includes('sig') && !names.includes('example-pages'), 'the excluded one only');
+});
+
+/** The last deployed api/projects.json, as production serves it. */
+const LAST = {
+  schema: SCHEMA,
+  owner: 'korczis',
+  hub: 'https://korczis.github.io/',
+  source: 'https://api.github.com/users/korczis/repos',
+  fetched_at: '2026-12-15T09:00:00.000Z',
+  projects: [{ name: 'example-pages', pushed_at: '2026-12-13T10:00:00Z' }],
+};
+
+/** A GitHub that refuses with `status` (or cannot be reached) and a production that answers. */
+function refused(status, production = () => answer(200, LAST)) {
+  const calls = [];
+  const fetch = async (url, init = {}) => {
+    calls.push({ url, init });
+    if (url === DEPLOYED) return production();
+    if (status === 'offline') throw new TypeError('fetch failed');
+    return answer(status, 'API rate limit exceeded for user ID 1.');
+  };
+  return { fetch, calls };
+}
+
+test('the fallback is the deployed copy under the site address', () => {
+  assert.equal(DEPLOYED, 'https://korczis.github.io/sig/api/projects.json');
+});
+
+test('a rate limit or no network is Unavailable; any other failure is not', async () => {
+  const io = (gh, token = 't') => ({ fetch: gh.fetch, token, now: NOW });
+  for (const status of [403, 429]) {
+    const e = await projects(io(refused(status))).catch((x) => x);
+    assert.ok(e instanceof Unavailable, `HTTP ${status}`);
+    assert.match(e.reason, /^https:\/\/api\.github\.com\/users\/korczis\/repos\?.* HTTP \d+$/);
+    assert.match(e.message, /API rate limit exceeded/, 'stderr hears GitHub, the page does not');
+  }
+  const offline = await projects(io(refused('offline'))).catch((x) => x);
+  assert.ok(offline instanceof Unavailable);
+  assert.match(offline.reason, /could not be reached$/);
+  assert.match(offline.message, /could not be reached: fetch failed/);
+  const raw = (url) => (url.includes('raw.githubusercontent') ? answer(429, '') : null);
+  const limited = await projects({ fetch: github({ fail: raw }).fetch, token: null, now: NOW })
+    .catch((x) => x);
+  assert.ok(limited instanceof Unavailable, 'raw.githubusercontent.com rate-limited too');
+  for (const status of [401, 404, 500]) {
+    const e = await projects(io(refused(status))).catch((x) => x);
+    assert.ok(!(e instanceof Unavailable), `HTTP ${status} refuses`);
+  }
+  const notJson = { ok: true, status: 200, json: () => JSON.parse('<') };
+  const malformed = github({ fail: (url) => (url.includes('/repos?') ? notJson : null) });
+  const bad = await projects(io(malformed)).catch((x) => x);
+  assert.ok(bad instanceof SyntaxError, 'an answer that is not JSON refuses');
+});
+
+test('deployed carries the last deployed copy as read, marked, and refuses a bad one', async () => {
+  const why = new Unavailable('https://api.github.com/users/korczis/repos answered HTTP 403');
+  const gh = refused(403);
+  const doc = await deployed(why, { fetch: gh.fetch, now: NOW });
+  assert.deepEqual(doc, {
+    ...LAST,
+    fallback: { from: DEPLOYED, reason: why.reason, at: NOW() },
+  });
+  assert.deepEqual(gh.calls.map((c) => c.url), [DEPLOYED]);
+  // A copy that was itself carried keeps its list's own date; only the mark is new.
+  const again = refused(403, () => answer(200, doc));
+  const later = () => '2026-12-17T08:00:00.000Z';
+  const twice = await deployed(why, { fetch: again.fetch, now: later });
+  assert.equal(twice.fetched_at, LAST.fetched_at);
+  assert.equal(twice.fallback.at, later());
+  const fails = async (production, pattern) =>
+    assert.rejects(deployed(why, { fetch: refused(403, production).fetch, now: NOW }), pattern);
+  await fails(
+    () => answer(404, 'Not Found'),
+    /HTTP 403, and the last deployed copy https:\/\/korczis\.github\.io\/\S+ failed too: \D+404/,
+  );
+  await fails(() => {
+    throw new TypeError('fetch failed');
+  }, /failed too: fetch failed/);
+  await fails(() => ({ ok: true, status: 200, json: () => JSON.parse('<') }), /failed too: /);
+  const not = /is not a sig\/projects\/v1 document of korczis/;
+  await fails(() => answer(200, null), not);
+  await fails(() => answer(200, { ...LAST, schema: 'x' }), not);
+  await fails(() => answer(200, { ...LAST, owner: 'someone' }), not);
+  await fails(() => answer(200, { ...LAST, source: 1 }), not);
+  await fails(() => answer(200, { ...LAST, fetched_at: null }), not);
+  await fails(() => answer(200, { ...LAST, projects: {} }), not);
+  await fails(() => answer(200, { ...LAST, projects: [] }), not);
+});
+
+test('the command line carries the deployed copy when GitHub refuses, else fails', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'sig-projects-'));
+  const out = join(dir, 'projects.json');
+  let err = sink();
+  assert.equal(await main([out], { GITHUB_TOKEN: 't' }, { err, fetch: refused(403).fetch }), 0);
+  const written = JSON.parse(readFileSync(out, 'utf8'));
+  assert.equal(written.fetched_at, LAST.fetched_at, 'the date of the read, never of this build');
+  assert.equal(written.source, LAST.source);
+  assert.equal(written.fallback.from, DEPLOYED);
+  assert.match(written.fallback.reason, /answered HTTP 403$/);
+  assert.doesNotMatch(JSON.stringify(written), /user ID/, "GitHub's answer stays on stderr");
+  assert.match(err.text, /HTTP 403 .*API rate limit exceeded/);
+  assert.match(err.text, /warning: carrying the last deployed copy, https:\/\/korczis\.github\.io/);
+  assert.match(
+    err.text,
+    /1 projects from https:\/\/korczis\.github\.io\/sig\/api\/projects\.json, as read from /,
+  );
+  assert.match(
+    err.text,
+    /as read from https:\/\/api\.github\.com\/users\/korczis\/repos at 2026-12-15T09:00:00\.000Z/,
+  );
+  err = sink();
+  const nothing = refused('offline', () => answer(503, ''));
+  assert.equal(await main([out], {}, { err, fetch: nothing.fetch }), 1);
+  assert.match(err.text, /could not be reached, and the last deployed copy .* failed too/);
+  err = sink();
+  assert.equal(await main([out], { GITHUB_TOKEN: 't' }, { err, fetch: refused(404).fetch }), 1);
+  assert.match(err.text, /HTTP 404/);
+  assert.doesNotMatch(err.text, /carrying/, 'another status never reaches for the deployed copy');
 });
 
 test('the command line writes api/projects.json, refuses bad use, reports a failure', async () => {
