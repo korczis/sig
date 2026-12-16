@@ -77,9 +77,21 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
+      # The self-hosted image carries the Node .node-version pins (I026), so setup-node runs only
+      # where the runner's node is another version (a hosted runner).
+      - name: The runner's Node, when it is the pinned one
+        id: node
+        run: |
+          have=false; [ "$(node --version 2>/dev/null)" = "v$(cat .node-version)" ] && have=true
+          echo "have=$have" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v7
+        if: steps.node.outputs.have != 'true'
         with:
           node-version-file: .node-version
+      - name: Node is the pinned version
+        run: |
+          test "v$(cat .node-version)" = "$(node --version)" \
+            || { echo "node $(node --version) is not .node-version $(cat .node-version)"; exit 1; }
       - name: Rust toolchain from .tool-versions, with the wasm32 target
         run: |
           rust="$(awk '$1 == "rust" {print $2}' .tool-versions)"
@@ -175,7 +187,15 @@ jobs:
         with:
           # the existence baseline is compared with the one at the merge base with origin/main
           fetch-depth: 0
+      # The self-hosted image carries the Node .node-version pins (I026), so setup-node runs only
+      # where the runner's node is another version (a hosted runner).
+      - name: The runner's Node, when it is the pinned one
+        id: node
+        run: |
+          have=false; [ "$(node --version 2>/dev/null)" = "v$(cat .node-version)" ] && have=true
+          echo "have=$have" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v7
+        if: steps.node.outputs.have != 'true'
         with:
           node-version-file: .node-version
       - name: Node is the pinned version
@@ -239,7 +259,15 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
+      # The self-hosted image carries the Node .node-version pins (I026), so setup-node runs only
+      # where the runner's node is another version (a hosted runner).
+      - name: The runner's Node, when it is the pinned one
+        id: node
+        run: |
+          have=false; [ "$(node --version 2>/dev/null)" = "v$(cat .node-version)" ] && have=true
+          echo "have=$have" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v7
+        if: steps.node.outputs.have != 'true'
         with:
           node-version-file: .node-version
       - name: Node is the pinned version
@@ -353,6 +381,10 @@ jobs:
 
       - name: Install gitleaks ${{ env.GITLEAKS_VERSION }}
         run: |
+          # The self-hosted image carries it at this pin (I025); a hosted runner downloads it.
+          if [ "$(gitleaks version 2>/dev/null)" = "$GITLEAKS_VERSION" ]; then
+            echo "the runner's gitleaks $GITLEAKS_VERSION, nothing to download"; exit 0
+          fi
           case "$RUNNER_ARCH" in
             X64) arch=x64 sha="$GITLEAKS_SHA256_X64" ;;
             ARM64) arch=arm64 sha="$GITLEAKS_SHA256_ARM64" ;;

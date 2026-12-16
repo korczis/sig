@@ -443,7 +443,9 @@ Every job's `runs-on` is one expression (ADR 0007): while the repository variabl
 self-hosted runners; a pull request from a fork, and every job while the variable is unset, runs
 on GitHub-hosted `ubuntu-latest`. `scripts/runner.sh` runs on a machine whose `gh` has admin on
 the repository: `build` makes the image (`ci/runner/Dockerfile`: GitHub's runner image, a C
-toolchain, the Rust of `.tool-versions` and Chromium's libraries), `serve` gives each job a
+toolchain, the Rust of `.tool-versions`, Chromium's libraries, and the Node, yarn and gitleaks
+the workflows pin, so a job on it sets up no Node and downloads no gitleaks, and the image tag
+names every pin so a changed one builds a new image), `serve` gives each job a
 one-time JIT runner in a fresh container under the host name `sig-ci` (3 CPUs and 6 GiB, less on
 a smaller host), `install` keeps `serve` running as a systemd user unit, and `status` and
 `uninstall` do what they say.
@@ -509,7 +511,7 @@ flowchart LR
 | [`privacy`](scripts/gates/privacy.sh) | CI job `privacy`, `pre-push` hook (`--pre-push`) | `bash scripts/gates/privacy.sh` | no secret in any commit GitHub holds (CI's clone, every ref) or this checkout would add (HEAD and origin's branches); the pre-push hook scans what a push sends (rule project.no-private-data-public) |
 | [`privacy-self-test`](scripts/gates/privacy.sh) | CI job `privacy` | `bash scripts/gates/privacy.sh --self-test` | the privacy gate passes beside a leaking branch never pushed, refuses a leak at HEAD, a push of that branch and a push of unrelated history, in a temporary repository |
 | [`delivery`](scripts/gates/delivery.sh) | CI job `gates` | `bash scripts/gates/delivery.sh` | every plan issue whose status is DONE reads as merged, released or deployed in `majordomus plan delivery --at HEAD`, unless scripts/gates/delivery-baseline.json lists it, which may only shrink |
-| [`runner-self-test`](scripts/runner.sh) | CI job `gates` | `bash scripts/runner.sh --self-test` | the runner image is tagged by its pins and its Docker host's architecture, a JIT request names every label a job asks for (X64 or ARM64 from docker info), an unknown architecture and an unreachable daemon are refused, an instance reads its env file and has its own unit and names, a missing Rust pin is refused, and no workflow job is pinned past the runs-on expression |
+| [`runner-self-test`](scripts/runner.sh) | CI job `gates` | `bash scripts/runner.sh --self-test` | the runner image is tagged by its pins and its Docker host's architecture, a JIT request names every label a job asks for (X64 or ARM64 from docker info), an unknown architecture and an unreachable daemon are refused, an instance reads its env file and has its own unit and names, build hands docker the Rust, Playwright, Node, yarn and gitleaks pins and refuses a missing Rust, Node or gitleaks pin and two yarn versions, no workflow job is pinned past the runs-on expression, and none asks setup-node for a yarn cache |
 | [`delivery-self-test`](scripts/gates/delivery.sh) | CI job `gates` | `bash scripts/gates/delivery.sh --self-test` | the delivery gate refuses a DONE issue no merge names, a listed issue that is proven, an unknown id and a grown baseline, against a stub majordomus |
 | [`ci-runs-once`](scripts/gates/ci-runs-once.py) | CI job `gates` | `python3 scripts/gates/ci-runs-once.py --worktree .` | no workflow that triggers on pull_request also runs on push to a branch other than main |
 | [`ci-runs-once-self-test`](scripts/gates/ci-runs-once.py) | CI job `gates` | `python3 scripts/gates/ci-runs-once.py --self-test` | the check refuses branches-ignore, an unfiltered push and feature patterns, and admits trunk, tags and an exempt line |

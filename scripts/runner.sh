@@ -95,9 +95,18 @@ runner_version() { sed -n 's/^ARG RUNNER_VERSION=//p' "$here/ci/runner/Dockerfil
 playwright_version() {
   sed -n 's/.*"@playwright\/test": *"\([0-9.]*\)".*/\1/p' "$here/e2e/package.json" | head -n 1
 }
+node_version() { cat "$here/.node-version" 2>/dev/null; }
+# The privacy job's gitleaks pin (ci.yml's env), the one source the image is built from.
+gitleaks_pin() { sed -n "s/^ *$1: *//p" "$here/.github/workflows/ci.yml" | head -1; }
+# The yarn every workflow installs; more than one version is refused.
+yarn_version() {
+  local v; v="$(grep -ho 'yarn@[0-9][0-9.]*' "$here"/.github/workflows/*.yml | sort -u)"
+  [ "$(wc -l <<<"$v")" -eq 1 ] && echo "${v#yarn@}"
+}
+# The tag names every pin the image carries, so a changed pin builds a new image (serve).
 image() {
   local arch; arch="$(tr '[:upper:]' '[:lower:]' <<<"$ARCH")"
-  echo "sig-ci-runner:$(rust_version)-$(runner_version)-pw$(playwright_version)-$arch"
+  echo "sig-ci-runner:$(rust_version)-$(runner_version)-pw$(playwright_version)-n$(node_version)-gl$(gitleaks_pin GITLEAKS_VERSION)-$arch"
 }
 
 # The labels a job asks for: GitHub adds none to a JIT runner, so they are all named here.
@@ -111,10 +120,18 @@ build() {
   [ -n "$rust" ] || die ".tool-versions pins no rust"
   local pw; pw="$(playwright_version)"
   [ -n "$pw" ] || die "e2e/package.json pins no @playwright/test"
+  local node; node="$(node_version)"
+  [ -n "$node" ] || die ".node-version pins no Node"
+  local yarn; yarn="$(yarn_version)" || die "the workflows install no single yarn@<version>"
+  local gl key; gl=(--build-arg "GITLEAKS_VERSION=$(gitleaks_pin GITLEAKS_VERSION)")
+  for key in GITLEAKS_VERSION GITLEAKS_SHA256_X64 GITLEAKS_SHA256_ARM64; do
+    [ -n "$(gitleaks_pin "$key")" ] || die "ci.yml pins no $key"
+    gl+=(--build-arg "$key=$(gitleaks_pin "$key")")
+  done
   [ -n "$ARCH" ] || resolve_host
   docker build --pull -t "$(image)" --build-arg "RUST_VERSION=$rust" \
-    --build-arg "PLAYWRIGHT_VERSION=$pw" --build-arg "NODE_VERSION=$(cat "$here/.node-version")" \
-    "$here/ci/runner"
+    --build-arg "PLAYWRIGHT_VERSION=$pw" --build-arg "NODE_VERSION=$node" \
+    --build-arg "YARN_VERSION=$yarn" "${gl[@]}" "$here/ci/runner"
 }
 
 # One job: register a one-time runner, run it in a fresh container, then remove its
@@ -196,6 +213,9 @@ self_test() {
   printf 'ARG RUNNER_VERSION=4.5.6\nFROM x\n' >"$t/ci/runner/Dockerfile"
   printf '{\n  "devDependencies": {\n    "@playwright/test": "7.8.9"\n  }\n}\n' \
     >"$t/e2e/package.json"
+  mkdir -p "$t/.github/workflows"; printf '24.1.0\n' >"$t/.node-version"
+  printf '    env:\n      GITLEAKS_VERSION: 8.1.2\n      GITLEAKS_SHA256_X64: aa\n      GITLEAKS_SHA256_ARM64: bb\n        run: npm install --global yarn@1.2.3\n' \
+    >"$t/.github/workflows/ci.yml"
   local saved="$here"; here="$t"
 
   # Each architecture as the Docker host reports it (a stub stands in for `docker info`).
@@ -209,7 +229,7 @@ self_test() {
       echo "$ARCH $(image) $CPUS/$MEMORY $(jit_args n1 | tr '\n' ' ')"
     )" || true
     case "$got" in
-      "$want_arch sig-ci-runner:1.2.3-4.5.6-pw7.8.9-$want_tag $want_caps "*) ;;
+      "$want_arch sig-ci-runner:1.2.3-4.5.6-pw7.8.9-n24.1.0-gl8.1.2-$want_tag $want_caps "*) ;;
       *) bad "docker info '$stub' gives '${got%% -f*}'"; continue ;;
     esac
     local w
@@ -249,6 +269,26 @@ self_test() {
   done
   ok "an instance name outside [a-z0-9-] is refused"
 
+  # build hands docker every pin: a stub records the arguments it was given.
+  got="$(docker() { [ "$1" = info ] && echo 'x86_64|8|16719253504' || echo "$*"; }
+    select_instance default; build)" || true
+  for w in RUST_VERSION=1.2.3 PLAYWRIGHT_VERSION=7.8.9 NODE_VERSION=24.1.0 YARN_VERSION=1.2.3 \
+    GITLEAKS_VERSION=8.1.2 GITLEAKS_SHA256_X64=aa GITLEAKS_SHA256_ARM64=bb; do
+    case "$got" in *"--build-arg $w"*) ;; *) bad "build does not pass $w" ;; esac
+  done
+  ok "build passes the rust, Playwright, Node, yarn and gitleaks pins"
+  # A second yarn version, and a missing gitleaks checksum, are refused before a build.
+  printf '        run: npm install --global yarn@9.9.9\n' >"$t/.github/workflows/pages.yml"
+  (docker() { echo 'x86_64|8|16719253504'; }; select_instance default; build) >/dev/null 2>&1 \
+    && bad "build ran with two yarn versions" || ok "build refuses two yarn versions"
+  rm "$t/.github/workflows/pages.yml"
+  sed -i.bak '/GITLEAKS_SHA256_ARM64/d' "$t/.github/workflows/ci.yml"
+  (docker() { echo 'x86_64|8|16719253504'; }; select_instance default; build) >/dev/null 2>&1 \
+    && bad "build ran without an arm64 gitleaks checksum" \
+    || ok "build refuses a missing gitleaks checksum"
+  : >"$t/.node-version"
+  (docker() { echo 'x86_64|8|16719253504'; }; select_instance default; build) 2>/dev/null \
+    && bad "build ran without a Node pin" || ok "build refuses a .node-version without Node"
   : >"$t/.tool-versions"
   (docker() { echo 'x86_64|8|16719253504'; }; select_instance default; build) 2>/dev/null \
     && bad "build ran without a rust pin" \

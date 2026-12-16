@@ -51,7 +51,15 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
+      # The self-hosted image carries the Node .node-version pins (I026), so setup-node runs only
+      # where the runner's node is another version (a hosted runner).
+      - name: The runner's Node, when it is the pinned one
+        id: node
+        run: |
+          have=false; [ "$(node --version 2>/dev/null)" = "v$(cat .node-version)" ] && have=true
+          echo "have=$have" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v7
+        if: steps.node.outputs.have != 'true'
         with:
           node-version-file: .node-version
       - name: Node is the pinned version
