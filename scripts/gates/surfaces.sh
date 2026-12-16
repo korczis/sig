@@ -47,6 +47,12 @@ judge() {
     return 0
   fi
   echo "surfaces: $hit (and maybe more) is a public surface: the Markdown gate, then site-audit"
+  # A hook runs with GIT_DIR and friends set: the gates' own git calls must find the repository
+  # from the work tree, as they do outside a hook. Left set, site.sh failed in a linked worktree
+  # and scripts/knowledge.sh's `git init` of a temporary tree re-initialized the shared git
+  # directory as bare (core.bare = true for every worktree).
+  # shellcheck disable=SC2046 # one variable name per word
+  unset $(git rev-parse --local-env-vars)
   if [ -n "${SURFACES_MARKDOWN:-}" ]; then
     bash -c "$SURFACES_MARKDOWN" || { echo "surfaces: the Markdown gate refused the push" >&2; return 1; }
   else
@@ -114,6 +120,9 @@ self_test() {
     $'README.md\n' "SURFACES_MARKDOWN=exit 1" "$site"
   expect 1 "site-audit refused the push" "a site-audit refusal refuses the push" \
     $'site/src/site.css\n' "$ok" "SURFACES_SITE=exit 1"
+  # shellcheck disable=SC2016 # expanded by the gate's shell, not here
+  expect 0 "clean-env" "the gates run without the hook's GIT_DIR" $'site/layout.html\n' \
+    "$ok" 'SURFACES_SITE=test -z "${GIT_DIR:-}" && echo clean-env' GIT_DIR=/nonexistent
   # The pushed range: a repository with origin/main, a branch that changes README.md.
   local repo="$tmp/repo" base head
   git init -q "$repo"
