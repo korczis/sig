@@ -264,8 +264,10 @@ jobs:
             target
           key: cargo-site-${{ runner.os }}-${{ env.RUST_VERSION }}-${{ hashFiles('Cargo.lock') }}
           restore-keys: cargo-site-${{ runner.os }}-${{ env.RUST_VERSION }}-
+      # --network-timeout: under the runner host's IO pressure yarn's 30 s default timed out on a
+      # 12 MB tarball the host itself fetched in 0.6 s (ESOCKETTIMEDOUT, 2026-12-16, ADR 0007).
       - name: Flowbite, Alpine, ECharts and Inter (site/yarn.lock)
-        run: yarn --cwd site install --frozen-lockfile --non-interactive
+        run: yarn --cwd site install --frozen-lockfile --non-interactive --network-timeout 600000
       # scripts/og.mjs renders every page's Open Graph card with rsvg-convert (librsvg).
       - name: rsvg-convert for the Open Graph cards
         # The self-hosted image carries it (ADR 0007); a hosted runner installs it.
@@ -295,7 +297,7 @@ jobs:
       - name: Playwright suite (e2e/yarn.lock)
         working-directory: e2e
         run: |
-          yarn install --frozen-lockfile --non-interactive
+          yarn install --frozen-lockfile --non-interactive --network-timeout 600000
           yarn typecheck
           # The self-hosted image carries Chromium's system libraries (ADR 0007): no apt there.
           if [ "$RUNNER_ENVIRONMENT" = github-hosted ]; then
