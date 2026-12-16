@@ -1,0 +1,20 @@
+id: "I031"
+milestone: "M005"
+title: "sig records a release for what landed since v0.2.4"
+slug: "sig-records-a-release-since-v0-2-4"
+priority: "p2"
+profile: "implementation"
+objective: "majordomus doctor warns that 160 landed commits in 101 landings wait past the tag v0.2.4-intelligent-agents with no release record. Cut the next release through Majordomus's release seat, with its record and notes derived from the landings, and keep the doctor's release check clean."
+why: "majordomus doctor, 2026-12-16: WARN clone release, past the 6 hours a release may wait."
+scope:
+  - ".ai/repo"
+  - "CHANGELOG.md"
+depends_on: []
+acceptance_criteria:
+  - "majordomus doctor reports no release warning"
+  - "The release's notes name every PR merged since v0.2.4"
+validation:
+  - "majordomus doctor"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-16"

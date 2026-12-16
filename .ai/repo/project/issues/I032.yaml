@@ -1,0 +1,21 @@
+id: "I032"
+milestone: "M004"
+title: "Every CI gate has its own page"
+slug: "every-ci-gate-has-its-own-page"
+priority: "p2"
+profile: "implementation"
+objective: "The 23 gates of .ai/repo/ci/gates.yaml have no page: give each one a route derived from the file (what it refuses, its class, its command, its self-test, the jobs that run it), linked from the gates table, in the sitemap, the search index and the API."
+why: "Owner law (2026-12-14): every entity a product's data holds has its own derived, linked page."
+scope:
+  - "site"
+  - "scripts"
+  - "e2e"
+depends_on: []
+acceptance_criteria:
+  - "One page per gate, derived from gates.yaml, and the unit gate refuses a gate without one"
+  - "Playwright loads every gate page and follows a link from the landing to one"
+validation:
+  - "just site-check"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-16"

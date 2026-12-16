@@ -1,0 +1,21 @@
+id: "I035"
+milestone: "M004"
+title: "The self-hosted runner is a feature on the page and in the existence matrix"
+slug: "the-self-hosted-runner-is-a-feature"
+priority: "p2"
+profile: "implementation"
+objective: "ADR 0007 and 0008 run sig's CI and deploys on a self-hosted runner, and the feature registry does not name it: add it as a feature with its tests, docs, gate and page evidence, so the existence matrix judges it like every other capability."
+why: "Owner order (2026-12-05): tested, documented, enforced and visible, or it does not exist."
+scope:
+  - "site"
+  - "scripts"
+  - ".ai/repo"
+depends_on: []
+acceptance_criteria:
+  - "The feature registry names the runner and its existence-matrix row has no gap"
+  - "The landing's feature list shows it with a link to ADR 0007"
+validation:
+  - "just site-check"
+evidence_required:
+  - "acceptance"
+created_at: "2026-12-16"
